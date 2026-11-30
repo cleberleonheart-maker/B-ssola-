@@ -42,6 +42,55 @@ const STORAGE_KEY = '@bussola/emfSurvey';
  */
 const MAX_POINTS = 500;
 
+export type EmfSurveySummary = {
+  count: number;
+  min: number;
+  max: number;
+  avg: number;
+};
+
+export const summarizeEmfSurvey = (
+  points: EmfSurveyPoint[],
+): EmfSurveySummary | null => {
+  if (points.length === 0) return null;
+  let min = points[0].value;
+  let max = points[0].value;
+  let sum = 0;
+  for (const p of points) {
+    if (p.value < min) min = p.value;
+    if (p.value > max) max = p.value;
+    sum += p.value;
+  }
+  return {
+    count: points.length,
+    min: Math.round(min * 10) / 10,
+    max: Math.round(max * 10) / 10,
+    avg: Math.round((sum / points.length) * 10) / 10,
+  };
+};
+
+const csvCell = (value: string | number | null): string => {
+  if (value == null) return '';
+  const text = String(value);
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+};
+
+export const formatEmfSurveyCsv = (points: EmfSurveyPoint[]): string => {
+  const header = 'id,created_at,lat,lon,value_uT,delta_uT,ratio';
+  const rows = points.map(p =>
+    [
+      csvCell(p.id),
+      csvCell(new Date(p.createdAt).toISOString()),
+      csvCell(p.lat),
+      csvCell(p.lon),
+      csvCell(p.value),
+      csvCell(p.delta),
+      csvCell(p.ratio),
+    ].join(','),
+  );
+  return [header, ...rows].join('\n');
+};
+
 const isValidPoint = (point: unknown): point is EmfSurveyPoint => {
   if (!point || typeof point !== 'object') return false;
   const p = point as Partial<EmfSurveyPoint>;

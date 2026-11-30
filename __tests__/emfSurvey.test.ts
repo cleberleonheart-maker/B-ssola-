@@ -3,9 +3,11 @@ import {
   addEmfSurveyPoint,
   clearEmfSurvey,
   createEmfSurveyId,
+  formatEmfSurveyCsv,
   loadEmfSurvey,
   removeEmfSurveyPoint,
   saveEmfSurvey,
+  summarizeEmfSurvey,
   type EmfSurveyPoint,
 } from '../src/services/emfSurveyService';
 import { emfLevel, EMF_LOW_RATIO, EMF_HIGH_RATIO } from '../src/utils/emf';
@@ -88,6 +90,25 @@ describe('levantamento de EMF', () => {
     expect(list).toHaveLength(500);
     expect(list[0].value).toBe(1);
     expect(list[499].value).toBe(500);
+  });
+
+  it('resume min/max/média do levantamento', () => {
+    expect(summarizeEmfSurvey([])).toBeNull();
+    const summary = summarizeEmfSurvey([
+      point({ value: 10 }),
+      point({ value: 20 }),
+      point({ value: 40 }),
+    ]);
+    expect(summary).toEqual({ count: 3, min: 10, max: 40, avg: 23.3 });
+  });
+
+  it('exporta CSV com cabeçalho e valores escapados', () => {
+    const csv = formatEmfSurveyCsv([
+      point({ id: 'a,"b', value: 12.3, delta: null, ratio: 0.5, createdAt: 0 }),
+    ]);
+    expect(csv.split('\n')[0]).toBe('id,created_at,lat,lon,value_uT,delta_uT,ratio');
+    expect(csv).toContain('"a,""b"');
+    expect(csv).toContain(',12.3,,0.5');
   });
 });
 

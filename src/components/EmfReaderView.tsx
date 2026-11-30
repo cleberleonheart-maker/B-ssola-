@@ -8,6 +8,7 @@ import {
   Vibration,
   ScrollView,
   Dimensions,
+  Share,
 } from 'react-native';
 import {
   magnetometer,
@@ -35,8 +36,10 @@ import {
   addEmfSurveyPoint,
   clearEmfSurvey,
   createEmfSurveyId,
+  formatEmfSurveyCsv,
   loadEmfSurvey,
   removeEmfSurveyPoint,
+  summarizeEmfSurvey,
   type EmfSurveyPoint,
 } from '../services/emfSurveyService';
 import type { LocationFix } from '../services/locationService';
@@ -297,6 +300,20 @@ const EmfReaderView = ({
     () => survey.slice(-SURVEY_LIST_MAX).reverse(),
     [survey],
   );
+  const surveySummary = useMemo(() => summarizeEmfSurvey(survey), [survey]);
+
+  const exportSurvey = useCallback(async () => {
+    if (survey.length === 0) return;
+    const csv = formatEmfSurveyCsv(survey);
+    try {
+      await Share.share(
+        { message: csv, title: t('emf_survey_export') },
+        Platform.OS === 'android' ? { dialogTitle: t('emf_survey_export') } : undefined,
+      );
+    } catch {
+      // partilha cancelada ou indisponível
+    }
+  }, [survey, t]);
 
   const beepActive = active && !frozen && ratio > 0.08;
   const beepFreq = 240 + Math.pow(ratio, 1.4) * 660;
@@ -552,14 +569,36 @@ const EmfReaderView = ({
                   </View>
                 ))}
 
-                {survey.length > 0 && (
-                  <Pressable
-                    onPress={clearSurvey}
-                    style={[styles.resetButton, { borderColor: colors.border }]}>
-                    <Text style={[styles.resetText, { color: colors.text }]}>
-                      {t('emf_survey_clear')}
+                {surveySummary && (
+                  <View style={[styles.surveySummaryBox, { backgroundColor: colors.surfaceAlt }]}>
+                    <Text style={[styles.surveySummaryText, { color: colors.textMuted }]}>
+                      {t('emf_survey_summary', {
+                        n: String(surveySummary.count),
+                        min: surveySummary.min.toFixed(1),
+                        avg: surveySummary.avg.toFixed(1),
+                        max: surveySummary.max.toFixed(1),
+                      })}
                     </Text>
-                  </Pressable>
+                  </View>
+                )}
+
+                {survey.length > 0 && (
+                  <View style={styles.surveyActions}>
+                    <Pressable
+                      onPress={exportSurvey}
+                      style={[styles.resetButton, { borderColor: colors.primary }]}>
+                      <Text style={[styles.resetText, { color: colors.primary }]}>
+                        {t('emf_survey_export')}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={clearSurvey}
+                      style={[styles.resetButton, { borderColor: colors.border }]}>
+                      <Text style={[styles.resetText, { color: colors.text }]}>
+                        {t('emf_survey_clear')}
+                      </Text>
+                    </Pressable>
+                  </View>
                 )}
               </>
             )}
@@ -834,6 +873,25 @@ const createStyles = (colors: ColorScheme) =>
     },
     surveyRemove: {
       fontSize: 13,
+    },
+    surveySummaryBox: {
+      alignSelf: 'stretch',
+      marginTop: spacing.sm,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      borderRadius: radius.md,
+    },
+    surveySummaryText: {
+      fontSize: 11,
+      fontWeight: '700',
+      fontVariant: ['tabular-nums'],
+    },
+    surveyActions: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+      marginTop: spacing.sm,
+      flexWrap: 'wrap',
+      justifyContent: 'center',
     },
   });
 
