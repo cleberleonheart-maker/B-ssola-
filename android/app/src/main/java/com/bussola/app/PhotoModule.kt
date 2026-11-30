@@ -62,7 +62,7 @@ class PhotoModule(private val reactContext: ReactApplicationContext) :
       return
     }
     try {
-      val dir = File(reactContext.cacheDir, "photos")
+      val dir = File(reactContext.filesDir, "photos")
       if (!dir.exists()) dir.mkdirs()
       val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
       val file = File(dir, "fn-$stamp.jpg")

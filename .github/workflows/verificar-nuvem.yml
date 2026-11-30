@@ -38,7 +38,7 @@ name: Schema do Supabase
 #      razoes: um commit so de SQL nao deve gastar sete minutos a compilar o
 #      mesmo APK, e uma falha de rede nao pode partir uma release.
 #
-# Os seis ficheiros sao aplicados pela ordem do `verificar-sql.mjs`, que os
+# Os oito ficheiros sao aplicados pela ordem do `verificar-sql.mjs`, que os
 # corre duas vezes contra um Postgres a serio em cada `npm test` -- e' por isso
 # que a ordem e' a mesma e' por isso que repetir e' seguro.
 
@@ -60,6 +60,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Confere o schema versionado
+        run: node scripts/verificar-schema.mjs scripts/schema/000001_base.sql
 
       - name: Confere tabelas, funcoes e colunas
         # `bash -e` (o default do GitHub) + `pipefail` faziam deste passo o
@@ -90,7 +93,7 @@ jobs:
         if: ${{ env.SUPABASE_ACCESS_TOKEN != '' }}
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_URL: ${{ secrets.SUPABASE_PROJECT_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_PROJECT_URL || secrets.SUPABASE_URL }}
         run: |
           set -euo pipefail
           # Aplica tudo, pela ordem do verificar-sql.mjs. Cada ficheiro e'
@@ -115,7 +118,7 @@ jobs:
         if: ${{ env.SUPABASE_ACCESS_TOKEN != '' }}
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_URL: ${{ secrets.SUPABASE_PROJECT_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_PROJECT_URL || secrets.SUPABASE_URL }}
         run: ./scripts/garantir-manual-linking.sh
 
       - name: Confirma que a aplicacao chegou a buen fim

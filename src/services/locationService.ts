@@ -2,39 +2,66 @@ import Geolocation, {
   type GeolocationOptions,
 } from '@react-native-community/geolocation';
 import { PermissionsAndroid, Platform, Linking } from 'react-native';
+import { createTranslator, type Lang, type Translator } from '../i18n/strings';
+import { migrateKey } from '../utils/storage';
 import { cacheFix } from './sosSender';
 
 export type PermissionStatus = 'granted' | 'denied';
 
+const LANG_KEY = '@bussola/kefera/lang';
+const LEGACY_LANG_KEY = '@bussola/virgin/lang';
+
+const LOCATION_PERMISSIONS = [
+  PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
+  PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION,
+];
+
+const translatorFor = async (t?: Translator): Promise<Translator> => {
+  if (t) return t;
+  try {
+    const stored = await migrateKey(LEGACY_LANG_KEY, LANG_KEY);
+    if (stored) return createTranslator(stored as Lang);
+  } catch {
+    return createTranslator('pt');
+  }
+  return createTranslator('pt');
+};
+
+const localized = (t: Translator, key: string, fallback: string): string => {
+  const text = t(key);
+  return text === key ? t(fallback) : text;
+};
+
 export const checkLocationPermission = async (): Promise<PermissionStatus> => {
   if (Platform.OS !== 'android') return 'granted';
   try {
-    const granted = await PermissionsAndroid.check(
-      PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-    );
-    return granted ? 'granted' : 'denied';
+    for (const permission of LOCATION_PERMISSIONS) {
+      if (await PermissionsAndroid.check(permission)) return 'granted';
+    }
+    return 'denied';
   } catch {
     return 'denied';
   }
 };
 
-export const requestLocationPermission = async (): Promise<PermissionStatus> => {
+export const requestLocationPermission = async (
+  t?: Translator,
+): Promise<PermissionStatus> => {
   if (Platform.OS !== 'android') return 'granted';
+  const translate = await translatorFor(t);
+  const rationale = {
+    title: translate('locgate_need_title'),
+    message: translate('locgate_need_body'),
+    buttonNeutral: localized(translate, 'locgate_later', 'ui_locgate_again'),
+    buttonNegative: localized(translate, 'locgate_cancel', 'ui_wp_cancel'),
+    buttonPositive: translate('locgate_allow'),
+  };
   try {
-    const result = await PermissionsAndroid.request(
-      PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-      {
-        title: 'Localização da Bússola',
-        message:
-          'Precisamos da sua localização para mostrar coordenadas, precisão e velocidade.',
-        buttonNeutral: 'Depois',
-        buttonNegative: 'Cancelar',
-        buttonPositive: 'Permitir',
-      },
-    );
-    return result === PermissionsAndroid.RESULTS.GRANTED
-      ? 'granted'
-      : 'denied';
+    for (const permission of LOCATION_PERMISSIONS) {
+      const result = await PermissionsAndroid.request(permission, rationale);
+      if (result === PermissionsAndroid.RESULTS.GRANTED) return 'granted';
+    }
+    return 'denied';
   } catch {
     return 'denied';
   }

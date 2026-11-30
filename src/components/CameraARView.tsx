@@ -506,6 +506,8 @@ const CameraARView = ({
           <Text style={styles.coverTitle}>{t('cam_denied')}</Text>
           <Pressable
             onPress={() => Linking.openSettings()}
+            accessibilityRole="button"
+            accessibilityLabel={t('cam_open_settings')}
             style={styles.neonButton}>
             <Text style={[styles.neonButtonText, { color: colors.background }]}>
               {t('cam_open_settings')}
@@ -535,9 +537,11 @@ const CameraARView = ({
               📷 devs:{allDevices.length} · back:{hasBack ? 1 : 0} · perm:
               {hasPermission ? 1 : 0} · can:{canRequestPermission ? 1 : 0}
             </Text>
-            <Pressable
-              onPress={tryCameraAgain}
-              style={[styles.fallbackRetry, { borderColor: colors.primary }]}>
+          <Pressable
+            onPress={tryCameraAgain}
+            accessibilityRole="button"
+            accessibilityLabel={t('cam_retry')}
+            style={[styles.fallbackRetry, { borderColor: colors.primary }]}>
               <Text style={[styles.fallbackRetryText, { color: colors.primary }]}>
                 {t('cam_retry')}
               </Text>
@@ -569,7 +573,8 @@ const CameraARView = ({
         <Pressable
           onPress={cycleMode}
           style={styles.debugWrap}
-          accessibilityRole="button">
+          accessibilityRole="button"
+          accessibilityLabel={`${t('ui_mode_ar')} · ${previewMode}`}>
           <Text style={styles.debugText}>
             {previewMode === 'performance' ? 'SURF' : 'TEX'} ·{' '}
             {previewLive ? 'vivo' : 'parado'} · devs:{allDevices.length} ·
@@ -584,6 +589,7 @@ const CameraARView = ({
         <Pressable
           onPress={cycleZoom}
           accessibilityRole="button"
+          accessibilityLabel={`${t('wn_campro_title')} ${formatZoomLabel(displayZoom)}`}
           style={[styles.zoomWrap, { borderColor: colors.accent + '66' }]}>
           <Text style={[styles.zoomText, { color: colors.accent }]}>
             {formatZoomLabel(displayZoom)}
@@ -601,6 +607,8 @@ const CameraARView = ({
         <View style={styles.topControls}>
           <Pressable
             onPress={toggleGraphical}
+            accessibilityRole="button"
+            accessibilityLabel={t('cam_graphical')}
             style={[styles.controlPill, { borderColor: colors.border }]}>
             <Text style={styles.controlPillIcon}>
               {effectiveGraphical ? '📷' : '🗺️'}
@@ -613,6 +621,8 @@ const CameraARView = ({
           {showCamera && !graphical && (
             <Pressable
               onPress={() => setTorchOn(on => !on)}
+              accessibilityRole="button"
+              accessibilityLabel={`${t('wn_campro_title')} ${torchOn ? 'ON' : 'OFF'}`}
               style={[
                 styles.controlPill,
                 torchOn ? styles.torchPillOn : styles.torchPillOff,
@@ -640,6 +650,7 @@ const CameraARView = ({
           <Pressable
             onPress={() => bumpFov(-FOV_STEP)}
             accessibilityRole="button"
+            accessibilityLabel={`${t('wn_fov_title')} −`}
             style={[styles.fovBtn, { borderColor: colors.border }]}>
             <Text style={[styles.fovBtnText, { color: colors.primary }]}>−</Text>
           </Pressable>
@@ -647,6 +658,7 @@ const CameraARView = ({
           <Pressable
             onPress={() => bumpFov(FOV_STEP)}
             accessibilityRole="button"
+            accessibilityLabel={`${t('wn_fov_title')} +`}
             style={[styles.fovBtn, { borderColor: colors.border }]}>
             <Text style={[styles.fovBtnText, { color: colors.primary }]}>+</Text>
           </Pressable>

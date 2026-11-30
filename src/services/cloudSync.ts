@@ -40,9 +40,10 @@ import {
  * três coleções (pontos, anotações, trilhas):
  *
  *   1. lê o local e o da nuvem (uma só conta anónima, a de `ensureCloudUser`);
- *   2. junta por `id` — o local ganha no empate, porque é o que o usuário tem
- *      à frente, e os itens que só existem na nuvem entram (é o que recupera um
- *      aparelho novo);
+ *   2. junta por `id` — os itens que só existem na nuvem entram (é o que
+ *      recupera um aparelho novo), e quando os dois lados mudaram desde a última
+ *      sincronização o vencedor é determinístico e o empate é devolvido em
+ *      `conflicts`;
  *   3. grava o resultado localmente e sobe só o que mudou (comparação do
  *      payload) — um arranque sem novidades não empurra trilhas inteiras de
  *      novo;
@@ -62,29 +63,44 @@ import {
 export type SyncState = 'ok' | 'offline' | 'fail';
 
 /** O que o `cloud.ts` devolve por linha: o `id` da chave e o payload em `data`. */
-type CloudRecordLite = { id: string; data: unknown };
+type CloudRecordLite = { id: string; data: unknown; updatedAt: string | null };
+
+export type SyncConflict = {
+  collection: SyncCollection;
+  id: string;
+  updatedAt: string | null;
+  winner: 'local' | 'remote';
+};
 
 export type CloudSyncResult = {
   waypoints: Waypoint[];
   notes: FieldNote[];
   tracks: RecordedTrack[];
   state: SyncState;
+  conflicts: SyncConflict[];
 };
 
-let lastSync: { at: number; state: SyncState } | null = null;
+type SeenItem = { updatedAt: string | null; payload: string };
+type SeenMap = Partial<Record<SyncCollection, Record<string, SeenItem>>>;
+
+let lastSync: { at: number; state: SyncState; conflicts: SyncConflict[] } | null =
+  null;
+const seen: SeenMap = {};
 
 /** Estado do último sync, para o painel de Configurações (ideia #99). */
-export const cloudSyncStatus = (): { at: number; state: SyncState } | null =>
-  lastSync;
+export const cloudSyncStatus = (): {
+  at: number;
+  state: SyncState;
+  conflicts: SyncConflict[];
+} | null => lastSync;
 
 /**
- * Junta duas listas por `id`, com o local a ganhar no empate.
+ * Junta duas listas por `id` sem olhar para timestamps.
  *
  * É o mesmo desenho do `mergeById` do backup (#70), mas com o vencedor ao
  * contrário: ali quem restaura quer o que trouxe; aqui o item local é o estado
- * mais recente do aparelho que a pessoa está a usar, e o da nuvem só serve para
- * preencher o que falta. A ordem do local preserva-se; os itens só da nuvem
- * entram no fim.
+ * que a pessoa tem à frente. A ordem do local preserva-se; os itens só da nuvem
+ * entram no fim. A resolução de conflitos usa `mergeCloudItemsWithConflicts`.
  */
 export const mergeCloudItems = <T extends { id: string }>(
   local: T[],
@@ -94,6 +110,57 @@ export const mergeCloudItems = <T extends { id: string }>(
   for (const item of local) byId.set(item.id, item);
   for (const item of remote) if (!byId.has(item.id)) byId.set(item.id, item);
   return [...byId.values()];
+};
+
+export const mergeCloudItemsWithConflicts = <T extends { id: string }>(args: {
+  collection: SyncCollection;
+  local: T[];
+  remote: T[];
+  remoteRecords: CloudRecordLite[];
+  previous: Record<string, SeenItem>;
+  encode: (item: T) => unknown;
+  onConflict: (conflict: SyncConflict) => void;
+}): T[] => {
+  const merged = mergeCloudItems(args.local, args.remote);
+  for (const item of args.local) {
+    const record = args.remoteRecords.find(r => r.id === item.id);
+    if (!record) continue;
+    const anterior = args.previous[item.id];
+    if (!anterior) continue;
+    const payloadLocal = JSON.stringify(args.encode(item));
+    const payloadRemoto = JSON.stringify(record.data);
+    if (payloadLocal === payloadRemoto) continue;
+    const localMudou = payloadLocal !== anterior.payload;
+    const remotoMudou =
+      record.updatedAt !== anterior.updatedAt || payloadRemoto !== anterior.payload;
+    if (!localMudou && !remotoMudou) continue;
+
+    let winner: 'local' | 'remote';
+    if (!localMudou) {
+      winner = 'remote';
+    } else if (!remotoMudou) {
+      winner = 'local';
+    } else if (record.updatedAt !== anterior.updatedAt) {
+      winner = (record.updatedAt ?? '') > (anterior.updatedAt ?? '') ? 'remote' : 'local';
+    } else {
+      winner = payloadLocal > payloadRemoto ? 'local' : 'remote';
+    }
+
+    if (localMudou && remotoMudou) {
+      args.onConflict({
+        collection: args.collection,
+        id: item.id,
+        updatedAt: record.updatedAt,
+        winner,
+      });
+    }
+    if (winner === 'remote') {
+      const remoto = args.remote.find(r => r.id === item.id);
+      const indice = merged.findIndex(m => m.id === item.id);
+      if (remoto && indice >= 0) merged[indice] = remoto;
+    }
+  }
+  return merged;
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -213,13 +280,13 @@ type CollectionPlan<T> = {
 
 const syncCollection = async <T extends { id: string }>(
   plan: CollectionPlan<T>,
-): Promise<{ list: T[]; state: SyncState }> => {
+): Promise<{ list: T[]; state: SyncState; conflicts: SyncConflict[] }> => {
   const local = await plan.load();
   const userId = await ensureCloudUser();
   if (!userId) {
     // Sem conta/sessão não há nuvem para falar. O local fica como está — é o
     // mesmo caminho da memória da assistente quando a nuvem está desligada.
-    return { list: local, state: 'offline' };
+    return { list: local, state: 'offline', conflicts: [] };
   }
 
   const remoteRecords = await plan.fetch(userId);
@@ -228,15 +295,49 @@ const syncCollection = async <T extends { id: string }>(
 
   const remote: T[] = [];
   const remoteData = new Map<string, unknown>();
+  const registos: CloudRecordLite[] = [];
   for (const record of remoteRecords) {
+    const updatedAt =
+      typeof (record as { updated_at?: unknown }).updated_at === 'string'
+        ? String((record as { updated_at: string }).updated_at)
+        : null;
+    const lite: CloudRecordLite = {
+      id: record.id,
+      data: record.data,
+      updatedAt,
+    };
+    registos.push(lite);
     remoteData.set(record.id, record.data);
     if (mortos.has(record.id)) continue;
     const item = plan.decode(record);
     if (item) remote.push(item);
   }
 
-  const merged = mergeCloudItems(local, remote);
+  const previous = seen[plan.name] ?? {};
+  const conflicts: SyncConflict[] = [];
+  const merged = mergeCloudItemsWithConflicts({
+    collection: plan.name,
+    local,
+    remote,
+    remoteRecords: registos,
+    previous,
+    encode: plan.encode,
+    onConflict: conflict => {
+      conflicts.push(conflict);
+      console.warn('[cloudSync] conflito', conflict);
+    },
+  });
   await plan.replace(merged);
+
+  const proximoVisto: Record<string, SeenItem> = {};
+  for (const item of merged) {
+    const lite = registos.find(r => r.id === item.id);
+    proximoVisto[item.id] = {
+      updatedAt: lite?.updatedAt ?? previous[item.id]?.updatedAt ?? null,
+      payload: JSON.stringify(plan.encode(item)),
+    };
+  }
+  seen[plan.name] = proximoVisto;
 
   let state: SyncState = 'ok';
 
@@ -261,7 +362,7 @@ const syncCollection = async <T extends { id: string }>(
     else state = 'fail';
   }
 
-  return { list: merged, state };
+  return { list: merged, state, conflicts };
 };
 
 const WAYPOINTS_PLAN: CollectionPlan<Waypoint> = {
@@ -313,12 +414,18 @@ export const syncAllCollections = async (): Promise<CloudSyncResult> => {
   const notes = await syncCollection(NOTES_PLAN);
   const tracks = await syncCollection(TRACKS_PLAN);
   const state = pior([waypoints.state, notes.state, tracks.state]);
-  lastSync = { at: Date.now(), state };
+  const conflicts = [
+    ...waypoints.conflicts,
+    ...notes.conflicts,
+    ...tracks.conflicts,
+  ];
+  lastSync = { at: Date.now(), state, conflicts };
   return {
     waypoints: waypoints.list,
     notes: notes.list,
     tracks: tracks.list,
     state,
+    conflicts,
   };
 };
 
@@ -330,6 +437,10 @@ export const syncAllCollections = async (): Promise<CloudSyncResult> => {
  */
 export const syncWaypoints = async (): Promise<Waypoint[]> => {
   const result = await syncCollection(WAYPOINTS_PLAN);
-  lastSync = { at: Date.now(), state: result.state };
+  lastSync = {
+    at: Date.now(),
+    state: result.state,
+    conflicts: result.conflicts,
+  };
   return result.list;
 };

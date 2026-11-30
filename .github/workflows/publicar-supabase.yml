@@ -19,7 +19,7 @@ jobs:
           # (foi o que aconteceu na única execução deste workflow, em
           # 2026-10-26).
           GH_TOKEN: ${{ github.token }}
-          SUPABASE_URL: ${{ secrets.SUPABASE_PROJECT_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_PROJECT_URL || secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           set -euo pipefail
@@ -56,14 +56,10 @@ jobs:
 
           URL="https://github.com/$REPO/releases/download/$TAG/$ASSET"
           BODY="{\"version_code\":$CODE,\"version_name\":\"$NAME\",\"update_url\":\"$URL\",\"message\":\"Nova versão disponível\",\"required\":false"
-          # A coluna do hash escreve-se sempre. Um PATCH que a omite não a
-          # limpa: deixa o hash da release anterior na linha, e a linha passa a
-          # dizer "v212" com o hash do APK 211 — o app compara o ficheiro novo
-          # com o hash de outro e recusa-se a instalar.
           if [ -n "$SHA" ]; then
             BODY="$BODY,\"apk_sha256\":\"$SHA\""
           else
-            BODY="$BODY,\"apk_sha256\":null"
+            echo "::warning::sem digest do asset; o PATCH omite apk_sha256 para nao limpar o hash da release"
           fi
           BODY="$BODY}"
 

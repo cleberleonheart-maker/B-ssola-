@@ -140,7 +140,6 @@ class GeofenceModule(private val reactContext: ReactApplicationContext) :
     }
   }
 
-  @SuppressLint("MissingPermission")
   @ReactMethod
   fun removeGeofence(id: String) {
     try {

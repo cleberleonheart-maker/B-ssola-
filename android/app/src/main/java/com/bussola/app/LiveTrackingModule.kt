@@ -280,7 +280,10 @@ class LiveTrackingService : Service(), SensorEventListener {
   }
 
   override fun onSensorChanged(event: SensorEvent) {
-    if (event.sensor.type != Sensor.TYPE_ROTATION_VECTOR) return
+    if (
+      event.sensor.type != Sensor.TYPE_ROTATION_VECTOR &&
+      event.sensor.type != Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR
+    ) return
     SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
     SensorManager.getOrientation(rotationMatrix, orientation)
     magnetic = normalizeDegrees(Math.toDegrees(orientation[0].toDouble()))

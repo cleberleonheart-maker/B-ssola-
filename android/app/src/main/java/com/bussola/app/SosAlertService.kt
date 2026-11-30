@@ -65,6 +65,7 @@ class SosAlertService : Service() {
     // A notificação tem de estar no ecrã antes de o Android nos matar: o
     // `startForeground` tem de vir nos primeiros segundos.
     startForegroundCompat(buildNotification())
+    handler.removeCallbacks(tick)
     remaining = COUNTDOWN_SECONDS
     handler.postDelayed(tick, 1000L)
     return START_NOT_STICKY

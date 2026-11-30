@@ -28,6 +28,8 @@ export type AvailableUpdate = {
 const GITHUB_RELEASE_URL =
   'https://api.github.com/repos/cleberleonheart-maker/B-ssola-/releases/tags/bussola-apk';
 
+const RELEASE_REQUEST_TIMEOUT = 10000;
+
 type ReleaseAsset = {
   code: number;
   name: string;
@@ -83,12 +85,15 @@ const resolveHash = (
 };
 
 const fetchLatestDirectAsset = async (): Promise<ReleaseAsset | null> => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), RELEASE_REQUEST_TIMEOUT);
   try {
     const res = await fetch(GITHUB_RELEASE_URL, {
       headers: {
         Accept: 'application/vnd.github+json',
         'User-Agent': 'Bussola-App',
       },
+      signal: controller.signal,
     });
     if (!res.ok) {
       return null;
@@ -97,6 +102,8 @@ const fetchLatestDirectAsset = async (): Promise<ReleaseAsset | null> => {
     return pickBestDirectAsset(release?.assets);
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 };
 

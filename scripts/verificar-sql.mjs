@@ -28,6 +28,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
+import { verificarSchema } from './verificar-schema.mjs';
 
 const SQL_DIR = join(dirname(fileURLToPath(import.meta.url)));
 
@@ -48,6 +49,8 @@ const FICHEIROS = [
   'track_shares.sql',
   'account_delete.sql',
 ];
+
+const MIGRACOES = ['schema/000001_base.sql'];
 
 /** O que o `cloud.ts` toca, e o que o `web/live.html` chama sem login.
  *  Das funções comparo a assinatura com o nome do argumento (`p_token`), e não
@@ -296,6 +299,10 @@ for (const { table_name: tabela } of comUserId) {
     }
   }
 }
+
+const schema = await verificarSchema({ dbProducao: db });
+ok.push(...schema.ok.map(linha => `schema versionado: ${linha}`));
+falhas.push(...schema.falhas.map(linha => `schema versionado: ${linha}`));
 
 for (const linha of ok) console.log(`  ok    ${linha}`);
 for (const linha of falhas) console.log(`  FALHA ${linha}`);

@@ -10,6 +10,26 @@ const escapeXml = (value: string) =>
 
 const toIso = (ms: number) => new Date(ms).toISOString();
 
+export const elevationProfile = (
+  points: readonly { alt: number | null }[],
+  maxBars = 60,
+): number[] => {
+  const withAlt = points.filter(
+    (p): p is { alt: number } =>
+      p.alt != null && Number.isFinite(p.alt),
+  );
+  if (withAlt.length < 2) return [];
+  if (withAlt.length <= maxBars) return withAlt.map(p => p.alt);
+  const limit = Math.max(2, maxBars);
+  const step = (withAlt.length - 1) / (limit - 1);
+  const out: number[] = [];
+  for (let i = 0; i < limit; i += 1) {
+    const index = Math.min(withAlt.length - 1, Math.round(i * step));
+    out.push(withAlt[index].alt);
+  }
+  return out;
+};
+
 export const serializeTrackToGpx = (track: RecordedTrack): string => {
   const name = escapeXml(track.name);
   const pts = track.points

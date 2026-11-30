@@ -11,6 +11,12 @@ export type GeofenceInput = {
 
 export const geofenceSupported = Platform.OS === 'android' && !!NativeModules.Geofence;
 
+export type GeofenceFailure = 'unsupported' | 'native_error';
+
+export type GeofenceResult =
+  | { ok: true }
+  | { ok: false; reason: GeofenceFailure; detail?: string };
+
 export const requestNotificationPermission = async (): Promise<boolean> => {
   if (!geofenceSupported) return true;
   if (Platform.OS === 'android' && Platform.Version < 33) return true;
@@ -24,8 +30,8 @@ export const requestNotificationPermission = async (): Promise<boolean> => {
   }
 };
 
-export const addGeofence = async (geo: GeofenceInput): Promise<boolean> => {
-  if (!geofenceSupported) return false;
+export const addGeofence = async (geo: GeofenceInput): Promise<GeofenceResult> => {
+  if (!geofenceSupported) return { ok: false, reason: 'unsupported' };
   try {
     await NativeModules.Geofence.addGeofence(
       String(geo.id),
@@ -35,13 +41,17 @@ export const addGeofence = async (geo: GeofenceInput): Promise<boolean> => {
       geo.longitude,
       geo.radius,
     );
-    return true;
-  } catch {
-    return false;
+    return { ok: true };
+  } catch (error) {
+    return {
+      ok: false,
+      reason: 'native_error',
+      detail: error instanceof Error ? error.message : String(error),
+    };
   }
 };
 
 export const removeGeofence = async (id: string): Promise<void> => {
   if (!geofenceSupported) return;
-  NativeModules.Geofence.removeGeofence(String(id));
+  await NativeModules.Geofence.removeGeofence(String(id));
 };

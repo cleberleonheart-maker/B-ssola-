@@ -19,7 +19,8 @@ import {
   toPixel,
 } from '../utils/trackProjection';
 import { cardinalOf, formatAzimuth } from '../utils/compass';
-import { serializeTrackToGpx } from '../utils/gpx';
+import { elevationProfile, serializeTrackToGpx } from '../utils/gpx';
+import TrendChart from './TrendChart';
 import { shareTrackGpx } from '../services/trackShare';
 import { shareTrackLink } from '../services/trackLinkShare';
 import TargetNavBar from './TargetNavBar';
@@ -78,6 +79,10 @@ const TrackView = ({ location, heading = 0, mils = false }: Props) => {
   const colors = useThemeColors();
   const { t } = useLanguage();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const label = (key: string, fallback: string) => {
+    const text = t(key);
+    return text === key ? fallback : text;
+  };
 
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -231,6 +236,7 @@ const TrackView = ({ location, heading = 0, mils = false }: Props) => {
   }, [location, recording]);
 
   const liveStats = useMemo(() => computeTrackStats(points), [points]);
+  const liveProfile = useMemo(() => elevationProfile(points), [points]);
 
   // Pôr do sol na posição atual (ideia #23). Só depende do sítio: dentro do
   // mesmo dia, a hora-limite muda por causa do ritmo, não do sol.
@@ -599,6 +605,15 @@ const TrackView = ({ location, heading = 0, mils = false }: Props) => {
           </View>
         )}
 
+        {liveProfile.length >= 2 && (
+          <View style={[styles.profileBox, { borderColor: colors.border }]}>
+            <Text style={[styles.profileLabel, { color: colors.textMuted }]}>
+              {label('track_elevation_profile', 'Perfil de elevação')}
+            </Text>
+            <TrendChart data={liveProfile} color={colors.accent} height={54} />
+          </View>
+        )}
+
         {navActive && navPath.length >= 2 ? (
           <View style={styles.navWrap}>
             {navTarget && (
@@ -763,10 +778,12 @@ const TrackView = ({ location, heading = 0, mils = false }: Props) => {
             {t('track_saved')}
           </Text>
 
-          {saved.map(track => (
-            <View
-              key={track.id}
-              style={[styles.savedRow, { borderColor: colors.border }]}>
+          {saved.map(track => {
+            const profile = elevationProfile(track.points);
+            return (
+              <View key={track.id} style={styles.savedBlock}>
+                <View
+                  style={[styles.savedRow, { borderColor: colors.border }]}>
               <View style={styles.savedInfo}>
                 <Text style={[styles.savedName, { color: colors.text }]}>
                   {track.name}
@@ -821,8 +838,22 @@ const TrackView = ({ location, heading = 0, mils = false }: Props) => {
                   {t('track_delete')}
                 </Text>
               </Pressable>
-            </View>
-          ))}
+                </View>
+                {profile.length >= 2 ? (
+                  <View style={[styles.profileBox, { borderColor: colors.border }]}>
+                    <Text style={[styles.profileLabel, { color: colors.textMuted }]}>
+                      {label('track_elevation_profile', 'Perfil de elevação')}
+                    </Text>
+                    <TrendChart data={profile} color={colors.accent} height={54} />
+                  </View>
+                ) : track.points.length >= 2 ? (
+                  <Text style={[styles.profileHint, { color: colors.textMuted }]}>
+                    {label('track_no_elevation', 'Sem dados de altitude')}
+                  </Text>
+                ) : null}
+              </View>
+            );
+          })}
 
           {cloudMsg && (
             <Text style={[styles.cloudMsg, { color: colors.primary }]}>
@@ -1056,12 +1087,32 @@ const createStyles = (colors: {
       fontSize: 14,
       fontWeight: '800',
     },
+    profileBox: {
+      borderWidth: 1,
+      borderRadius: radius.md,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: spacing.sm,
+      marginTop: spacing.sm,
+    },
+    profileLabel: {
+      fontSize: 11,
+      fontWeight: '800',
+      marginBottom: 6,
+    },
+    profileHint: {
+      fontSize: 11,
+      textAlign: 'center',
+      marginTop: 6,
+    },
     savedCard: {
       borderWidth: 1,
       borderRadius: radius.lg,
       padding: spacing.md,
       marginTop: spacing.md,
       backgroundColor: colors.surface + 'B3',
+    },
+    savedBlock: {
+      marginBottom: spacing.sm,
     },
     sectionTitle: {
       fontSize: 16,

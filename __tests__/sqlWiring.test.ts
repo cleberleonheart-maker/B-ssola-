@@ -88,3 +88,46 @@ describe('o verificador da nuvem', () => {
     }
   });
 });
+
+describe('o schema versionado', () => {
+  const migraçõesEm = (arquivo: string) => {
+    const m = ler(arquivo).match(/const MIGRACOES = \[([\s\S]*?)\]/);
+    if (!m) throw new Error(`${arquivo} perdeu a lista MIGRACOES`);
+    return [...m[1].matchAll(/'([^']+\.sql)'/g)].map(x => x[1]);
+  };
+
+  const migraçõesNoDisco = fs
+    .readdirSync(path.join(raiz, 'scripts', 'schema'))
+    .filter(f => f.endsWith('.sql'))
+    .map(f => `schema/${f}`);
+
+  const migraçõesNoWorkflow = (() => {
+    const m = ler('.github/workflows/verificar-nuvem.yml').match(
+      /verificar-schema\.mjs\s+((?:scripts\/schema\/[\w.-]+\s*)+)/,
+    );
+    if (!m) throw new Error('o workflow deixou de passar as migrações ao verificador de schema');
+    return [...m[1].matchAll(/scripts\/(schema\/[\w.-]+\.sql)/g)].map(x => x[1]);
+  })();
+
+  it('o verificador de schema e o pretest conhecem as mesmas migrações', () => {
+    expect(migraçõesEm('scripts/verificar-schema.mjs')).toEqual(
+      migraçõesEm('scripts/verificar-sql.mjs'),
+    );
+  });
+
+  it('o workflow conhece as migrações na mesma ordem do verificador', () => {
+    expect(migraçõesNoWorkflow).toEqual(migraçõesEm('scripts/verificar-schema.mjs'));
+  });
+
+  it('as migrações do disco estão todas na lista, na mesma ordem', () => {
+    expect([...migraçõesNoDisco].sort()).toEqual(
+      [...migraçõesEm('scripts/verificar-schema.mjs')].sort(),
+    );
+  });
+
+  it('o dump não entra na lista de SQL aplicados na nuvem', () => {
+    for (const migração of migraçõesEm('scripts/verificar-schema.mjs')) {
+      expect(listaDoVerificadorLocal).not.toContain(migração.replace(/^schema\//, ''));
+    }
+  });
+});

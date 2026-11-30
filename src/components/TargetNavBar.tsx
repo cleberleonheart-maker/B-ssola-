@@ -4,7 +4,7 @@ import { useThemeColors } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { spacing, radius } from '../theme/colors';
 import { formatDistance } from '../utils/geo';
-import { formatAzimuth } from '../utils/compass';
+import { formatAzimuth, normalizeHeading } from '../utils/compass';
 
 type Props = {
   name: string;
@@ -18,9 +18,22 @@ const TargetNavBar = ({ name, distance, relative, arrived, mils = false }: Props
   const colors = useThemeColors();
   const { t } = useLanguage();
   const styles = useMemo(() => createStyles(colors, arrived), [colors, arrived]);
+  const label = arrived
+    ? t('ui_nav_arrived', { name })
+    : t('ui_target_banner', {
+        name,
+        deg: mils
+          ? formatAzimuth(relative, true)
+          : String(Math.round(normalizeHeading(relative))),
+        distance: formatDistance(distance),
+      });
 
   return (
-    <View style={styles.bar}>
+    <View
+      style={styles.bar}
+      accessible
+      accessibilityRole="text"
+      accessibilityLabel={label}>
       <View style={styles.arrowBox}>
         <Text
           style={[

@@ -62,7 +62,7 @@ jobs:
         # `|| status=$?` e volta-se a sair com o codigo verdadeiro no fim,
         # como no workflow do caminho do crash.
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_PROJECT_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_PROJECT_URL || secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           set -uo pipefail

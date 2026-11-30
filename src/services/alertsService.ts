@@ -197,6 +197,41 @@ export const fetchNearbyQuakes = async (
   }
 };
 
+type RawIpmaAlert = {
+  text?: string;
+  awarenessTypeName?: string;
+  awarenessLevelID?: string;
+  idAreaAviso?: string;
+  startTime?: string;
+  endTime?: string;
+};
+
+const IPMA_AREAS: { code: string; lat: number; lon: number }[] = [
+  { code: 'AVR', lat: 40.6413, lon: -8.6535 },
+  { code: 'BJA', lat: 38.02, lon: -7.87 },
+  { code: 'BRG', lat: 41.5475, lon: -8.4227 },
+  { code: 'BGC', lat: 41.8076, lon: -6.7606 },
+  { code: 'CBO', lat: 39.8217, lon: -7.4957 },
+  { code: 'CBR', lat: 40.2081, lon: -8.4194 },
+  { code: 'EVR', lat: 38.5701, lon: -7.9104 },
+  { code: 'FAR', lat: 37.0146, lon: -7.9331 },
+  { code: 'GDA', lat: 40.5379, lon: -7.2647 },
+  { code: 'LRA', lat: 39.7473, lon: -8.8069 },
+  { code: 'LSB', lat: 38.766, lon: -9.1286 },
+  { code: 'PTG', lat: 39.29, lon: -7.42 },
+  { code: 'PTO', lat: 41.158, lon: -8.6294 },
+  { code: 'STM', lat: 39.2, lon: -8.74 },
+  { code: 'STB', lat: 38.5246, lon: -8.8856 },
+  { code: 'VCT', lat: 41.6952, lon: -8.8365 },
+  { code: 'VRL', lat: 41.3053, lon: -7.744 },
+  { code: 'VIS', lat: 40.6585, lon: -7.912 },
+  { code: 'MCS', lat: 32.6485, lon: -16.9084 },
+  { code: 'MPS', lat: 33.07, lon: -16.34 },
+  { code: 'AOR', lat: 37.7415, lon: -25.6677 },
+  { code: 'ACE', lat: 38.5325, lon: -28.5237 },
+  { code: 'AOC', lat: 39.45, lon: -31.13 },
+];
+
 type Pt = number[];
 
 export const inmetRings = (geojson: string): Pt[][] => {
@@ -291,16 +326,81 @@ export const fetchInmetAlerts = async (
   }
 };
 
+export const parseIpmaAlerts = (
+  data: unknown,
+  latitude: number,
+  longitude: number,
+): WeatherAlert[] => {
+  if (!Array.isArray(data)) return [];
+  let area: string | null = null;
+  let bestDistance = Infinity;
+  for (const candidate of IPMA_AREAS) {
+    const distance = haversine(
+      latitude,
+      longitude,
+      candidate.lat,
+      candidate.lon,
+    );
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      area = candidate.code;
+    }
+  }
+  if (area === null || bestDistance > 250_000) return [];
+  const now = Date.now();
+  return data
+    .filter(
+      (raw): raw is RawIpmaAlert =>
+        !!raw &&
+        typeof raw === 'object' &&
+        String((raw as RawIpmaAlert).idAreaAviso ?? '').toUpperCase() === area,
+    )
+    .map((raw): WeatherAlert => {
+      const severity = parseSeverity(raw.awarenessLevelID);
+      return {
+        event: raw.awarenessTypeName ?? 'Aviso IPMA',
+        headline: raw.text || null,
+        description: raw.text || null,
+        instruction: null,
+        severity,
+        awareness_type: 'IPMA',
+        effective: toTime(raw.startTime),
+        expires: toTime(raw.endTime),
+      };
+    })
+    .filter(
+      alert =>
+        alert.severity !== 'green' &&
+        (alert.expires === null || alert.expires > now),
+    )
+    .slice(0, 6);
+};
+
+export const fetchIpmaAlerts = async (
+  latitude: number,
+  longitude: number,
+): Promise<WeatherAlert[]> => {
+  try {
+    const data = await fetchJson(
+      'https://api.ipma.pt/open-data/forecast/warnings/warnings_www.json',
+    );
+    return parseIpmaAlerts(data, latitude, longitude);
+  } catch {
+    return [];
+  }
+};
+
 export const fetchCivilAlerts = async (
   latitude: number,
   longitude: number,
 ): Promise<CivilAlerts> => {
-  const [weather, quakes, inmet] = await Promise.all([
+  const [weather, quakes, inmet, ipma] = await Promise.all([
     fetchWeatherAlerts(latitude, longitude),
     fetchNearbyQuakes(latitude, longitude),
     fetchInmetAlerts(latitude, longitude),
+    fetchIpmaAlerts(latitude, longitude),
   ]);
-  return { weather: [...weather, ...inmet], quakes };
+  return { weather: [...weather, ...inmet, ...ipma], quakes };
 };
 
 export const isSevere = (alerts: CivilAlerts): boolean =>

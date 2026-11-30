@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Text, StyleSheet, View } from 'react-native';
 import { useThemeColors } from '../theme/ThemeContext';
+import { useLanguage } from '../i18n/LanguageContext';
 import { DIRECTIONS, normalizeHeading } from '../utils/compass';
 
 type Props = {
@@ -32,6 +33,7 @@ const CompassDial = ({
   target,
 }: Props) => {
   const colors = useThemeColors();
+  const { t } = useLanguage();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const radius = size / 2;
 
@@ -114,7 +116,11 @@ const CompassDial = ({
           styles.dialGlow,
         ]}
         accessible
-        accessibilityLabel={`Bússola ${normalizeHeading(rotation).toFixed(0)} graus`}>
+        accessibilityRole="image"
+        accessibilityLabel={
+          `Bússola ${normalizeHeading(rotation).toFixed(0)} graus` +
+          (target ? ` · ${t('ui_destination')} ${target.name}` : '')
+        }>
         <Animated.View
           style={[
             styles.plate,

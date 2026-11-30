@@ -157,10 +157,165 @@ export type BackupSummary = {
 
 export type BackupInspection =
   | { ok: true; summary: BackupSummary; data: BackupData }
-  | { ok: false; error: BackupError };
+  | { ok: false; error: BackupError; detail?: string };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
+
+const isNumero = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value);
+
+const validateWaypoint = (value: unknown, caminho: string): string | null => {
+  if (!isRecord(value)) return `${caminho}: esperado um objeto`;
+  if (typeof value.id !== 'string' || value.id.length === 0) {
+    return `${caminho}.id: esperado texto não vazio`;
+  }
+  if (typeof value.name !== 'string') {
+    return `${caminho}.name: esperado texto`;
+  }
+  const atual = isNumero(value.latitude) && isNumero(value.longitude);
+  const antigo = isNumero(value.lat) && isNumero(value.lon);
+  if (!atual && !antigo) {
+    return `${caminho}: coordenadas inválidas`;
+  }
+  if (value.altitude != null && !isNumero(value.altitude)) {
+    return `${caminho}.altitude: esperado número ou nulo`;
+  }
+  if (value.createdAt != null && !isNumero(value.createdAt)) {
+    return `${caminho}.createdAt: esperado número`;
+  }
+  return null;
+};
+
+const validatePoint = (value: unknown, caminho: string): string | null => {
+  if (!isRecord(value)) return `${caminho}: esperado um objeto`;
+  if (!isNumero(value.lat) || !isNumero(value.lon)) {
+    return `${caminho}: lat/lon inválidos`;
+  }
+  if (!isNumero(value.ts)) {
+    return `${caminho}.ts: esperado número`;
+  }
+  if (value.alt != null && !isNumero(value.alt)) {
+    return `${caminho}.alt: esperado número ou nulo`;
+  }
+  return null;
+};
+
+const validatePoi = (value: unknown, caminho: string): string | null => {
+  if (!isRecord(value)) return `${caminho}: esperado um objeto`;
+  if (typeof value.id !== 'string' || value.id.length === 0) {
+    return `${caminho}.id: esperado texto não vazio`;
+  }
+  if (!isNumero(value.lat) || !isNumero(value.lon)) {
+    return `${caminho}: lat/lon inválidos`;
+  }
+  if (!isNumero(value.ts)) {
+    return `${caminho}.ts: esperado número`;
+  }
+  if (typeof value.note !== 'string') {
+    return `${caminho}.note: esperado texto`;
+  }
+  if (value.photoPath != null && typeof value.photoPath !== 'string') {
+    return `${caminho}.photoPath: esperado texto ou nulo`;
+  }
+  return null;
+};
+
+const validateTrack = (value: unknown, caminho: string): string | null => {
+  if (!isRecord(value)) return `${caminho}: esperado um objeto`;
+  if (typeof value.id !== 'string' || value.id.length === 0) {
+    return `${caminho}.id: esperado texto não vazio`;
+  }
+  if (typeof value.name !== 'string') {
+    return `${caminho}.name: esperado texto`;
+  }
+  if (!Array.isArray(value.points)) {
+    return `${caminho}.points: esperada uma lista`;
+  }
+  for (let i = 0; i < value.points.length; i += 1) {
+    const erro = validatePoint(value.points[i], `${caminho}.points[${i}]`);
+    if (erro) return erro;
+  }
+  if (value.pois !== undefined) {
+    if (!Array.isArray(value.pois)) return `${caminho}.pois: esperada uma lista`;
+    for (let i = 0; i < value.pois.length; i += 1) {
+      const erro = validatePoi(value.pois[i], `${caminho}.pois[${i}]`);
+      if (erro) return erro;
+    }
+  }
+  for (const campo of [
+    'startedAt',
+    'endedAt',
+    'distance',
+    'eleGain',
+    'eleLoss',
+    'maxSpeedKmh',
+  ]) {
+    if (value[campo] !== undefined && !isNumero(value[campo])) {
+      return `${caminho}.${campo}: esperado número`;
+    }
+  }
+  for (const campo of ['maxAlt', 'minAlt']) {
+    if (value[campo] != null && !isNumero(value[campo])) {
+      return `${caminho}.${campo}: esperado número ou nulo`;
+    }
+  }
+  return null;
+};
+
+const validateNote = (value: unknown, caminho: string): string | null => {
+  if (!isRecord(value)) return `${caminho}: esperado um objeto`;
+  if (typeof value.id !== 'string' || value.id.length === 0) {
+    return `${caminho}.id: esperado texto não vazio`;
+  }
+  if (typeof value.text !== 'string') {
+    return `${caminho}.text: esperado texto`;
+  }
+  if (!isNumero(value.lat) || !isNumero(value.lon)) {
+    return `${caminho}: lat/lon inválidos`;
+  }
+  if (value.at !== undefined && !isNumero(value.at)) {
+    return `${caminho}.at: esperado número`;
+  }
+  if (value.alt != null && !isNumero(value.alt)) {
+    return `${caminho}.alt: esperado número ou nulo`;
+  }
+  if (value.photoPath != null && typeof value.photoPath !== 'string') {
+    return `${caminho}.photoPath: esperado texto ou nulo`;
+  }
+  if (value.heading != null && !isNumero(value.heading)) {
+    return `${caminho}.heading: esperado número ou nulo`;
+  }
+  if (value.cloudSynced !== undefined && typeof value.cloudSynced !== 'boolean') {
+    return `${caminho}.cloudSynced: esperado booleano`;
+  }
+  return null;
+};
+
+const validateBackupData = (
+  value: Record<string, unknown>,
+): { ok: true; data: Partial<BackupData> } | { ok: false; detail: string } => {
+  const colecoes: {
+    chave: string;
+    validar: (item: unknown, caminho: string) => string | null;
+  }[] = [
+    { chave: 'waypoints', validar: validateWaypoint },
+    { chave: 'tracks', validar: validateTrack },
+    { chave: 'notes', validar: validateNote },
+  ];
+  for (const { chave, validar } of colecoes) {
+    const itens = value[chave];
+    if (itens === undefined) continue;
+    if (!Array.isArray(itens)) {
+      return { ok: false, detail: `${chave}: esperada uma lista` };
+    }
+    for (let i = 0; i < itens.length; i += 1) {
+      const erro = validar(itens[i], `${chave}[${i}]`);
+      if (erro) return { ok: false, detail: erro };
+    }
+  }
+  return { ok: true, data: value as Partial<BackupData> };
+};
 
 /**
  * Valida o envelope e devolve o `data` já tipado. Partilhado por
@@ -169,7 +324,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
  */
 const parseEnvelope = (
   raw: string,
-): { ok: true; data: Partial<BackupData> } | { ok: false; error: BackupError } => {
+):
+  | { ok: true; data: Partial<BackupData> }
+  | { ok: false; error: BackupError; detail?: string } => {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
@@ -188,7 +345,11 @@ const parseEnvelope = (
   if (!isRecord(parsed.data)) {
     return { ok: false, error: 'invalid' };
   }
-  return { ok: true, data: parsed.data as Partial<BackupData> };
+  const conteudo = validateBackupData(parsed.data);
+  if (!conteudo.ok) {
+    return { ok: false, error: 'invalid', detail: conteudo.detail };
+  }
+  return conteudo;
 };
 
 /**
@@ -199,7 +360,9 @@ const parseEnvelope = (
 export const inspectBackup = (raw: string): BackupInspection => {
   const parsed = parseEnvelope(raw);
   if (!parsed.ok) {
-    return { ok: false, error: parsed.error };
+    return parsed.detail
+      ? { ok: false, error: parsed.error, detail: parsed.detail }
+      : { ok: false, error: parsed.error };
   }
   const data = parsed.data;
   return {
@@ -235,7 +398,9 @@ export const applyBackup = async (
 ): Promise<BackupResult> => {
   const parsed = parseEnvelope(raw);
   if (!parsed.ok) {
-    return { ok: false, error: parsed.error };
+    return parsed.detail
+      ? { ok: false, error: parsed.error, detail: parsed.detail }
+      : { ok: false, error: parsed.error };
   }
   const data = parsed.data;
   const mode = options.mode ?? 'replace';

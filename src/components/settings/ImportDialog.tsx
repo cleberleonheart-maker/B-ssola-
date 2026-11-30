@@ -8,7 +8,22 @@ import {
   type BackupMode,
   type BackupSummary,
 } from '../../services/backupService';
+import {
+  createTrackId,
+  saveTrack,
+  type RecordedTrack,
+} from '../../services/trackService';
+import {
+  detectTrackFormat,
+  parseTrackImport,
+  type TrackImportFormat,
+} from '../../utils/trackImport';
 import { primaryAction, styles, themedInput } from './styles';
+
+type TrackPreview = {
+  format: TrackImportFormat;
+  tracks: RecordedTrack[];
+};
 
 type Props = {
   value: string;
@@ -28,9 +43,34 @@ const ImportDialog = ({ value, onChange, onClose, onRestore }: Props) => {
   const { t } = useLanguage();
   const colors = useThemeColors();
   const [summary, setSummary] = useState<BackupSummary | null>(null);
+  const [trackPreview, setTrackPreview] = useState<TrackPreview | null>(null);
   const canRestore = value.trim().length > 0;
 
+  const label = (
+    key: string,
+    fallback: string,
+    params?: Record<string, string | number>,
+  ) => {
+    const text = t(key, params);
+    return text === key ? fallback : text;
+  };
+
   const handleInspect = () => {
+    if (detectTrackFormat(value)) {
+      const result = parseTrackImport(value, {
+        defaultName: label('track_import_default_name', 'Trilha importada'),
+      });
+      if (!result.ok) {
+        Alert.alert(
+          label('backup_import_title', 'Importar'),
+          label('track_import_bad', 'Não foi possível ler essa trilha.'),
+        );
+        return;
+      }
+      setSummary(null);
+      setTrackPreview({ format: result.format, tracks: result.tracks });
+      return;
+    }
     const result = inspectBackup(value);
     if (!result.ok) {
       Alert.alert(
@@ -44,12 +84,39 @@ const ImportDialog = ({ value, onChange, onClose, onRestore }: Props) => {
     setSummary(result.summary);
   };
 
+  const confirmTrack = async () => {
+    if (!trackPreview) return;
+    try {
+      for (const track of trackPreview.tracks) {
+        await saveTrack({ ...track, id: createTrackId() });
+      }
+      Alert.alert(
+        label('backup_import_title', 'Importar'),
+        label('track_import_ok', '{n} trilha(s) importada(s).', {
+          n: trackPreview.tracks.length,
+        }),
+      );
+      onChange('');
+      setTrackPreview(null);
+      onClose();
+    } catch {
+      Alert.alert(
+        label('backup_import_title', 'Importar'),
+        label('track_import_bad', 'Não foi possível guardar essa trilha.'),
+      );
+    }
+  };
+
   const confirm = (mode: BackupMode) => {
-    const label = mode === 'merge' ? t('backup_merge') : t('backup_replace');
-    Alert.alert(label, mode === 'merge' ? t('backup_merge_confirm') : t('backup_restore_confirm'), [
-      { text: t('backup_cancel'), style: 'cancel' },
-      { text: label, onPress: () => onRestore(mode) },
-    ]);
+    const actionLabel = mode === 'merge' ? t('backup_merge') : t('backup_replace');
+    Alert.alert(
+      actionLabel,
+      mode === 'merge' ? t('backup_merge_confirm') : t('backup_restore_confirm'),
+      [
+        { text: t('backup_cancel'), style: 'cancel' },
+        { text: actionLabel, onPress: () => onRestore(mode) },
+      ],
+    );
   };
 
   return (
@@ -59,10 +126,13 @@ const ImportDialog = ({ value, onChange, onClose, onRestore }: Props) => {
         <Text style={[styles.pinTitle, { color: colors.text }]}>
           {t('backup_import_title')}
         </Text>
-        {summary == null ? (
+        {summary == null && trackPreview == null ? (
           <>
             <Text style={[styles.pinSub, { color: colors.textMuted }]}>
               {t('backup_import_sub')}
+            </Text>
+            <Text style={[styles.pinSub, { color: colors.textMuted }]}>
+              {label('track_import_hint', 'Também aceita trilhas GPX, KML ou GeoJSON.')}
             </Text>
             <TextInput
               multiline
@@ -88,6 +158,52 @@ const ImportDialog = ({ value, onChange, onClose, onRestore }: Props) => {
               </Pressable>
             </View>
           </>
+        ) : trackPreview ? (
+          <>
+            <Text style={[styles.pinSub, { color: colors.textMuted }]}>
+              {label(
+                'track_import_found',
+                'Trilha encontrada: {name} ({format})',
+                {
+                  name: trackPreview.tracks[0].name,
+                  format: trackPreview.format.toUpperCase(),
+                },
+              )}
+            </Text>
+            <View style={[styles.previewBox, { borderColor: colors.border }]}>
+              <PreviewRow
+                icon="🥾"
+                label={t('backup_preview_tracks', { n: trackPreview.tracks.length })}
+                color={colors.text}
+              />
+              <PreviewRow
+                icon="📍"
+                label={t('backup_preview_waypoints', {
+                  n: trackPreview.tracks.reduce(
+                    (total, track) => total + track.points.length,
+                    0,
+                  ),
+                })}
+                color={colors.text}
+              />
+            </View>
+            <View style={styles.importActions}>
+              <Pressable
+                onPress={() => setTrackPreview(null)}
+                style={styles.pinCancel}>
+                <Text style={[styles.pinCancelText, { color: colors.textMuted }]}>
+                  {t('backup_back')}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={confirmTrack}
+                style={[styles.restoreButton, { backgroundColor: colors.primary }]}>
+                <Text style={styles.restoreButtonText}>
+                  {label('track_import_add', 'Adicionar trilha')}
+                </Text>
+              </Pressable>
+            </View>
+          </>
         ) : (
           <>
             <Text style={[styles.pinSub, { color: colors.textMuted }]}>
@@ -96,17 +212,19 @@ const ImportDialog = ({ value, onChange, onClose, onRestore }: Props) => {
             <View style={[styles.previewBox, { borderColor: colors.border }]}>
               <PreviewRow
                 icon="📍"
-                label={t('backup_preview_waypoints', { n: summary.waypoints })}
+                label={t('backup_preview_waypoints', {
+                  n: summary?.waypoints ?? 0,
+                })}
                 color={colors.text}
               />
               <PreviewRow
                 icon="🥾"
-                label={t('backup_preview_tracks', { n: summary.tracks })}
+                label={t('backup_preview_tracks', { n: summary?.tracks ?? 0 })}
                 color={colors.text}
               />
               <PreviewRow
                 icon="📝"
-                label={t('backup_preview_notes', { n: summary.notes })}
+                label={t('backup_preview_notes', { n: summary?.notes ?? 0 })}
                 color={colors.text}
               />
             </View>
