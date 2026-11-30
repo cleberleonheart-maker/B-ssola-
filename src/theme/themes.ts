@@ -21,7 +21,8 @@ export type ThemeName =
   | 'adventure'
   | 'neon'
   | 'night'
-  | 'sun';
+  | 'sun'
+  | 'hyperglass';
 
 export const themes: Record<ThemeName, ColorScheme> = {
   space: {
@@ -141,6 +142,20 @@ export const themes: Record<ThemeName, ColorScheme> = {
     danger: '#C40000',
     warning: '#8A5A00',
   },
+  hyperglass: {
+    background: '#08111F',
+    surface: '#101B2E',
+    surfaceAlt: '#17263D',
+    text: '#F4F8FF',
+    textMuted: '#97AACA',
+    primary: '#5BE7FF',
+    accent: '#A78BFA',
+    north: '#FF5C7A',
+    border: '#243B5E',
+    success: '#34D399',
+    danger: '#FF5C7A',
+    warning: '#FBBF24',
+  },
 };
 
 export const THEME_OPTIONS: { key: ThemeName; label: string }[] = [
@@ -152,4 +167,5 @@ export const THEME_OPTIONS: { key: ThemeName; label: string }[] = [
   { key: 'adventure', label: 'Aventura' },
   { key: 'neon', label: 'Neon' },
   { key: 'night', label: 'Noturno' },
+  { key: 'hyperglass', label: 'HyperGlass' },
 ];

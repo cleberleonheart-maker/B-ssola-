@@ -1068,6 +1068,7 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     as_utm_unavailable: 'Não consegui calcular o UTM agora.',
 
     ui_theme_night: 'Noturno',
+    ui_theme_hyperglass: 'HyperGlass',
     ui_theme_sun: 'Sol forte',
     ui_theme_auto: 'Automático',
     set_theme_auto_hint: 'Segue o horário e troca sozinho. Escolha a estratégia:',
@@ -2315,6 +2316,7 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     as_utm_unavailable: 'I could not compute UTM right now.',
 
     ui_theme_night: 'Night',
+    ui_theme_hyperglass: 'HyperGlass',
     ui_theme_sun: 'Strong sun',
     ui_theme_auto: 'Automatic',
     set_theme_auto_hint: 'Follows the clock and switches on its own. Choose the strategy:',
@@ -3565,6 +3567,7 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     as_utm_unavailable: 'No pude calcular el UTM ahora.',
 
     ui_theme_night: 'Nocturno',
+    ui_theme_hyperglass: 'HyperGlass',
     ui_theme_sun: 'Sol fuerte',
     ui_theme_auto: 'Automático',
     set_theme_auto_hint: 'Sigue el horario y cambia solo. Elige la estrategia:',

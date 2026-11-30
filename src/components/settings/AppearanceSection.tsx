@@ -23,6 +23,7 @@ const THEME_LABEL_KEYS: Record<string, string> = {
   adventure: 'ui_theme_adventure',
   neon: 'ui_theme_neon',
   night: 'ui_theme_night',
+  hyperglass: 'ui_theme_hyperglass',
 };
 
 // As três estratégias do tema automático (ideia #15).
