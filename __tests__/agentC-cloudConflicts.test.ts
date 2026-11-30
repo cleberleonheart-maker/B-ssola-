@@ -1,3 +1,5 @@
+export {};
+
 type Row = { user_id: string; id: string; data: unknown; updated_at: string };
 
 const store: Record<string, Row[]> = {};

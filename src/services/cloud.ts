@@ -473,7 +473,7 @@ export type AppVersion = {
   apk_sha256?: string | null;
 };
 
-type CloudRecord = {
+export type CloudRecord = {
   id: string;
   data: unknown;
   updated_at: string;

@@ -10,6 +10,8 @@
  * dois teriam cópias diferentes e o teste passava a testar outra coisa.
  */
 
+export {};
+
 type Row = { user_id: string; id: string; data: unknown; updated_at: string };
 
 type FakeOptions = {

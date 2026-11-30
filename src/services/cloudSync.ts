@@ -7,6 +7,7 @@ import {
   pushNotes,
   pushTracks,
   pushWaypoints,
+  type CloudRecord,
 } from './cloud';
 import {
   clearDeletedIds,
@@ -268,8 +269,8 @@ const encodeTrack = (track: RecordedTrack): unknown => ({
 type CollectionPlan<T> = {
   name: SyncCollection;
   load: () => Promise<T[]>;
-  replace: (list: T[]) => Promise<T[]>;
-  fetch: (userId: string) => Promise<CloudRecordLite[]>;
+  replace: (items: T[]) => Promise<void>;
+  fetch: (userId: string) => Promise<CloudRecord[]>;
   push: (
     userId: string,
     items: { id: string; data: unknown }[],
@@ -297,19 +298,15 @@ const syncCollection = async <T extends { id: string }>(
   const remoteData = new Map<string, unknown>();
   const registos: CloudRecordLite[] = [];
   for (const record of remoteRecords) {
-    const updatedAt =
-      typeof (record as { updated_at?: unknown }).updated_at === 'string'
-        ? String((record as { updated_at: string }).updated_at)
-        : null;
     const lite: CloudRecordLite = {
       id: record.id,
       data: record.data,
-      updatedAt,
+      updatedAt: record.updated_at,
     };
     registos.push(lite);
     remoteData.set(record.id, record.data);
     if (mortos.has(record.id)) continue;
-    const item = plan.decode(record);
+    const item = plan.decode(lite);
     if (item) remote.push(item);
   }
 
@@ -368,7 +365,9 @@ const syncCollection = async <T extends { id: string }>(
 const WAYPOINTS_PLAN: CollectionPlan<Waypoint> = {
   name: 'waypoints',
   load: loadWaypoints,
-  replace: replaceWaypoints,
+  replace: async items => {
+    await replaceWaypoints(items);
+  },
   fetch: fetchCloudWaypoints,
   push: pushWaypoints,
   decode: decodeWaypoint,
@@ -378,7 +377,9 @@ const WAYPOINTS_PLAN: CollectionPlan<Waypoint> = {
 const NOTES_PLAN: CollectionPlan<FieldNote> = {
   name: 'notes',
   load: loadNotes,
-  replace: replaceNotes,
+  replace: async items => {
+    await replaceNotes(items);
+  },
   fetch: fetchCloudNotes,
   push: pushNotes,
   decode: decodeNote,
@@ -388,7 +389,9 @@ const NOTES_PLAN: CollectionPlan<FieldNote> = {
 const TRACKS_PLAN: CollectionPlan<RecordedTrack> = {
   name: 'tracks',
   load: loadTracks,
-  replace: replaceTracks,
+  replace: async items => {
+    await replaceTracks(items);
+  },
   fetch: fetchCloudTracks,
   push: pushTracks,
   decode: decodeTrack,
