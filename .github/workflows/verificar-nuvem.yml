@@ -61,6 +61,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
       - name: Confere o schema versionado
         run: node scripts/verificar-schema.mjs scripts/schema/000001_base.sql
 
