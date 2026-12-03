@@ -1470,8 +1470,15 @@ rastreio, a atualização) e cabem num commit cada um; as de processo protegem
 a publicação, que é onde a app se estragou da última vez; as de produto são
 as que devolvem utilidade ao ar livre.
 
+**Actualizado em 03/12/2026**: a leva inteira entrou no commit `a2c016c`
+(v7.81, code 212) sem que as caixas fossem marcadas. Dezasseis das 21 estão
+feitas — a nota de cada uma diz onde. Continuam abertas a #113 (os bytes das
+fotos não vão para a nuvem), a #118 (a acessibilidade em geral), a #123 (a
+API depreciada no Kotlin), a #114 (a reescrita integral do AsyncStorage) e a
+#120 (as promessas penduradas).
+
 ### Risco / processo
-- [ ] **108. 🧭 O rumo do rastreio morre nos aparelhos sem sensor de rotação** —
+- [x] **108. 🧭 O rumo do rastreio morre nos aparelhos sem sensor de rotação** —
       o `LiveTrackingModule.kt:283` descarta qualquer evento que não seja
       `TYPE_ROTATION_VECTOR`, mas o `startCompass` (`:274-277`) regista o
       listener no `TYPE_GEOMAGNETIC_ROTATION_VECTOR` quando é esse o único
@@ -1482,7 +1489,14 @@ as que devolvem utilidade ao ar livre.
       movimento, sem `bearing`). A correcção é aceitar os dois tipos; o que
       pesa é que isto vive em Kotlin, sem teste nenhum (ver #119).
 
-- [ ] **109. ⏱️ A contagem do SOS não é idempotente** — o `onStartCommand` do
+      **Feito no commit `a2c016c` (v7.81, code 212)**: o `onSensorChanged`
+      aceita os dois tipos de sensor. E o teste de contrato que faltava
+      existe: `__tests__/agentA-nativeContracts.test.ts` fixa que o
+      `startCompass` regista também o sensor geomagnético, que o
+      `onSensorChanged` aceita os dois tipos de evento e que o filtro
+      exclui os outros sem deitar fora o geomagnético.
+
+- [x] **109. ⏱️ A contagem do SOS não é idempotente** — o `onStartCommand` do
       `SosAlertService.kt:60-70` repõe `remaining = 10` e faz
       `postDelayed(tick)` sem `removeCallbacks(tick)`; a limpeza só existe no
       `onDestroy` (`:74`). Se o serviço for arrancado duas vezes (reentrega
@@ -1490,13 +1504,24 @@ as que devolvem utilidade ao ar livre.
       cadeias de ticks a decrementar o mesmo contador — e o SMS sai antes dos
       10 s, que é o oposto da promessa feita ao utilizador. Um
       `removeCallbacks(tick)` antes de repor o contador resolve.
-- [ ] **110. 🌐 O "verificar atualização" pode ficar pendurado** — o `fetch`
+
+      **Feito no commit `a2c016c`**: o `removeCallbacks(tick)` entrou antes
+      de repor a contagem, e o `__tests__/agentA-nativeContracts.test.ts`
+      fixa que os ticks anteriores são cancelados e que a promessa de 10 s
+      se mantém.
+
+- [x] **110. 🌐 O "verificar atualização" pode ficar pendurado** — o `fetch`
       do release em `src/services/versionService.ts:87` não tem
       `AbortController`, ao contrário do `alertsService.ts:48-63` e do
       `geocodingService.ts:11-39`. Em rede morta (floresta, montanha, plano
       sem dados) o modal não reage: o utilizador fica sem feedback e sem
       atualização, e não sabe se a app está a trabalhar ou pendurada.
-- [ ] **111. 🔐 A release pode limpar um hash bom na nuvem** — no
+
+      **Feito no commit `a2c016c`**: o `versionService.ts` passou a ter
+      `AbortController` com timeout, e o `__tests__/agentA-versionTimeout.test.ts`
+      fixa que o pedido aborta em vez de ficar pendurado.
+
+- [x] **111. 🔐 A release pode limpar um hash bom na nuvem** — no
       `.github/workflows/publicar-supabase.yml:66`, quando o digest não vem,
       o PATCH leva `"apk_sha256":null`; o workflow da build, em vez disso,
       omite o campo. Numa linha que já está na mesma versão, escrever `null`
@@ -1504,12 +1529,26 @@ as que devolvem utilidade ao ar livre.
       desaparece sem ninguém dar por isso. A regra que já vale para o
       `app_version.sql` (o hash só se escreve quando a versão avança) vale
       para aqui.
-- [ ] **112. 📍 "Localização aproximada" conta como permissão negada** — o
+
+      **Feito no commit `a2c016c`**: quando não há digest, o workflow omite
+      `apk_sha256` e avisa com `::warning::` — a mesma regra do
+      `app_version.sql`. A guarda do `version_code=lte` continua a impedir
+      que o caminho rebaixe o ponteiro.
+
+- [x] **112. 📍 "Localização aproximada" conta como permissão negada** — o
       `src/services/locationService.ts:12-33` só pede
       `ACCESS_FINE_LOCATION`; em Android 12+ quem escolhe "localização
       aproximada" fica com permissão negada e a app degrada sem explicar
       porquê. O mesmo ficheiro tem o diálogo em português fixo, num app que
       promete EN e ES.
+
+      **Feito no commit `a2c016c`**: o `locationService.ts` pede
+      `ACCESS_COARSE_LOCATION` em conjunto com a fina (e o
+      `AndroidManifest.xml` declara a permissão), e o diálogo do
+      `PermissionsAndroid.request` passou a ser traduzido — o tradutor sai
+      do idioma guardado, com o português como recurso. O
+      `__tests__/agentA-locationPermissions.test.ts` fixa a paridade.
+
 - [ ] **113. 🖼️ As fotos das notas vivem no cache do Android** — o
       `PhotoModule.kt:65` grava em `cacheDir/photos`, e é esse caminho que
       fica guardado e sincronizado (`notesService.ts:13`,
@@ -1518,6 +1557,13 @@ as que devolvem utilidade ao ar livre.
       depois de um restauro noutro aparelho, o caminho não existe — os bytes
       nunca vão na nuvem. `filesDir` resolve o primeiro; o segundo é um
       problema de formato, não de caminho.
+
+      **Meio feito no commit `a2c016c`**: a câmara passou a gravar em
+      `filesDir/photos` (o cache do Android já não pode limpar a foto), e os
+      serviços aceitam caminhos antigos e novos sem os filtrar. **Falta a
+      outra metade**: os bytes da foto continuam a não ir para a nuvem — o
+      que sobe é o caminho, e num aparelho novo esse caminho não existe.
+
 - [ ] **114. 💾 AsyncStorage como base de dados, com reescrita integral** —
       o `trackService.ts:110-115` reserializa e reescreve a lista **completa**
       de trilhas a cada ponto gravado, e o mesmo padrão está no
@@ -1525,26 +1571,46 @@ as que devolvem utilidade ao ar livre.
       cresce com o histórico (JSON de vários MB a passar pela bridge) e uma
       escrita interrompida perde todas as trilhas de uma vez — ao passo que a
       app já impõe tetos noutros sítios (`whereaboutsService.ts:31,34`).
-- [ ] **115. 🔀 Builds paralelos disputam a mesma release e a mesma linha** —
+
+- [x] **115. 🔀 Builds paralelos disputam a mesma release e a mesma linha** —
       o `.github/workflows/build-apk.yml` não tem bloco `concurrency:` (só o
       `pages.yml:17` tem), e os passos de publicação mexem no asset móvel
       `bussola-apk` e na linha única `app_version`. Dois pushes seguidos
       publicam em paralelo: o título da release, o asset e o ponteiro da nuvem
       podem ficar misturados. O filtro `version_code=lte` protege o
       rebaixamento do ponteiro, não o asset.
-- [ ] **116. 🔑 Dois nomes de secret para a mesma coisa** — o workflow da
+
+      **Feito no commit `a2c016c`**: o `build-apk.yml` passou a ter
+      `concurrency: group: build-apk-${{ github.ref }}` com
+      `cancel-in-progress: false` — dois pushes já não publicam em paralelo
+      sobre o mesmo asset e a mesma linha.
+
+- [x] **116. 🔑 Dois nomes de secret para a mesma coisa** — o workflow da
       build usa `secrets.SUPABASE_URL` (`:217`) e os outros dois usam
       `secrets.SUPABASE_PROJECT_URL` (`publicar-supabase.yml:22`,
       `verificar-nuvem.yml:93`). Hoje existem os dois, mas são dois segredos
       para a mesma coisa: rodar um deixa metade a trabalhar, e a falha só
       aparece no momento da publicação, quando o APK já está no ar.
-- [ ] **117. 🗃️ O schema de produção só vive em ficheiros `.sql` do repo** —
+
+      **Feito no commit `a2c016c`**: os quatro workflows leem
+      `secrets.SUPABASE_PROJECT_URL || secrets.SUPABASE_URL` — o nome
+      canónico primeiro, o antigo em alternativa, e nenhum workflow fica
+      dependente de um só.
+
+- [x] **117. 🗃️ O schema de produção só vive em ficheiros `.sql` do repo** —
       o `scripts/verificar-sql.mjs:9-26` valida os SQL em PGlite (via
       `pretest`), e o `app_version.sql` é gerado por script — mas não há
       migrações numeradas nem dump versionado da base. Qualquer `ALTER` feito
       à mão na consola do Supabase perde-se no próximo deploy, e a segurança
       da app depende de uma RLS que ninguém versiona. É o mesmo problema que
       o #87 resolveu para as RPCs, do outro lado.
+
+      **Feito no commit `a2c016c`**: entrou o `scripts/schema/000001_base.sql`
+      (o dump versionado da base), com o `scripts/verificar-schema.mjs` a
+      prová-lo e o `scripts/verificar-sql.mjs` a confirmar que as migrações
+      não entram na lista de SQL aplicados na nuvem. O
+      `__tests__/sqlWiring.test.ts` fixa a paridade entre os três sítios.
+
 - [ ] **118. ♿ Acessibilidade quase inexistente** — há 10
       `accessibilityRole`/`accessibilityLabel` em todo o `src`
       (`MiniMapView.tsx:248,257`, `CameraARView.tsx:572,586,642,649`,
@@ -1552,13 +1618,33 @@ as que devolvem utilidade ao ar livre.
       nenhum botão. Um app de emergência usado de noite, ao sol ou com luvas
       precisa de ser operável por TalkBack; hoje o leitor de ecrã diz apenas
       "botão".
-- [ ] **119. 🧪 O código nativo crítico não tem testes** — o CI corre
+
+      **Parcialmente feito no commit `a2c016c`**: a `TargetNavBar` deixou de
+      ser um `View` mudo — tem `accessible`, `accessibilityRole="text"` e um
+      `accessibilityLabel` com o conteúdo do alvo, que era o exemplo mais
+      visível da lista. A `MiniMapView` e a `CameraARView` ganharam rótulos
+      nos controlos que tocam. **Falta o resto**: o `CompassDial` continua
+      sem nome nos botões e há modos inteiros por nomear.
+
+- [x] **119. 🧪 O código nativo crítico não tem testes** — o CI corre
       eslint, typecheck e jest (`build-apk.yml:75-79`), mas o build usa
       `-x lint -x test` (`:100`), e não há suíte para o `LiveTrackingModule`,
       o `GeofenceModule`, o `PhotoModule` nem o `SosAlertService`. Os bugs
       #108, #109, #113 e #123 vivem todos em Kotlin sem rede de segurança:
       um teste de paridade simples (aceitar os dois tipos de sensor) apanhava
       o #108.
+
+      **Feito no commit `a2c016c`**: entram duas suítes de contrato que leem
+      os ficheiros Kotlin reais (nada reescrito à mão, que seria uma terceira
+      cópia a divergir em silêncio) — `__tests__/agentA-nativeContracts.test.ts`
+      e `__tests__/agentC-nativeContract.test.ts`. Cobrem o sensor
+      geomagnético (#108), a contagem do SOS (#109), a câmara em `filesDir`
+      (#113), a geofence com intenção imutável e `removeProximityAlert` (#123),
+      o `FileProvider` e o `SEND_SMS`. São contratos, não testes do `Service`
+      a correr — isso exigiria emulador, e o dono trabalha num celular — mas
+      apanham a classe de bug que esta lista descreve: o Kotlin a divergir
+      do JavaScript sem ninguém ver.
+
 - [ ] **120. 🧷 29 promessas "penduradas" e o `strict` desligado** — a regra
       `no-floating-promises` está desligada no `.eslintrc.js:5-9` para calar
       os avisos que o próprio ficheiro admite, e o `tsconfig.json` não liga
@@ -1566,16 +1652,31 @@ as que devolvem utilidade ao ar livre.
       por causa disso). Falhas de rede e de IO ficam invisíveis — no pior
       caso, guardar o contacto de emergência ou enviar a posição falha sem o
       utilizador saber.
-- [ ] **121. 🎒 O backup valida o envelope, não o conteúdo** — o
+
+- [x] **121. 🎒 O backup valida o envelope, não o conteúdo** — o
       `backupService.ts:191` faz `parsed.data as Partial<BackupData>` sem
       validar item a item, e o `applyBackup` (`:244-261`) guarda trilhas sem
       verificar `points`. Um ficheiro adulterado (ou de uma geração futura
       com o mesmo `fileVersion`) grava estrutura inválida que rebenta mais
       tarde no `trackService.ts:59`, em `points.length` sobre `undefined`.
-- [ ] **122. 🤝 Conflitos de sincronização resolvidos em silêncio** — no
+
+      **Feito no commit `a2c016c`**: o `backupService.ts` ganhou validadores
+      item a item (`validateWaypoint`, `validatePoint`, `validatePoi`,
+      `validateTrack`, `validateNote`) e o `validateBackupData` percorre as
+      três coleções antes de deixar o backup passar. O
+      `__tests__/agentC-backupValidation.test.ts` fixa os casos.
+
+- [x] **122. 🤝 Conflitos de sincronização resolvidos em silêncio** — no
       `cloudSync.ts:42-49`, no empate ganha o local, sem registo e sem aviso
       ao utilizador. Com dois aparelhos (casa e carro), uma edição de
       waypoint ou de trilha desaparece sem que ninguém perceba porquê.
+
+      **Feito no commit `a2c016c`**: o `cloudSync.ts` passou a decidir o
+      vencedor por data de edição (`updatedAt`) e a devolver a lista de
+      conflitos, que o painel de Configurações mostra — o conflito deixou de
+      ser um empate silencioso. O `__tests__/agentC-cloudConflicts.test.ts`
+      fixa as regras.
+
 - [ ] **123. 📍 Cercas que falham em silêncio, com API depreciada** — o
       `geofenceService.ts:27-42` devolve `false` sem explicar o erro, e no
       nativo o `GeofenceModule.kt` usa
@@ -1583,32 +1684,70 @@ as que devolvem utilidade ao ar livre.
       com `@SuppressLint("MissingPermission")` (`:87,143`). O utilizador
       acredita que tem aviso ao chegar ao waypoint e não tem.
 
+      **Meio feito no commit `a2c016c`**: o `geofenceService.ts` deixou de
+      devolver `false` mudo — devolve um `GeofenceResult` com o motivo
+      (`unsupported` ou `native_error`) e o detalhe do erro, e o Kotlin
+      passou a usar intenção imutável, a verificar a permissão e a remover
+      com `removeProximityAlert`. **Falta a parte mais funda**: o
+      `addProximityAlert` depreciado continua no `GeofenceModule.kt:108`, e
+      é ele que faz o aviso de chegada falhar nos aparelhos novos.
+
 ### Produto
-- [ ] **124. 📥 Importar GPX/KML/GeoJSON** — só existe exportação
+- [x] **124. 📥 Importar GPX/KML/GeoJSON** — só existe exportação
       (`src/utils/gpx.ts:13-42`, `trackLinkShare.ts:29-39`) e o ecrã
       "Importar" é a colagem do backup JSON (`ImportDialog.tsx:27`). Quem
       chega com trilhas do AllTrails, do Strava ou do Organic Maps não as
       pode trazer: a importação é o complemento natural de uma exportação que
       já está feita.
-- [ ] **125. 🧲 Declinação magnética válida fora do Brasil** — o
+
+      **Feito no commit `a2c016c`**: o `src/utils/trackImport.ts` lê GPX,
+      KML e GeoJSON, e o `ImportDialog.tsx` ganhou o caminho de importação de
+      trilhas ao lado do backup JSON. O `__tests__/agentD-trackImport.test.ts`
+      fixa os três formatos.
+
+- [x] **125. 🧲 Declinação magnética válida fora do Brasil** — o
       `src/utils/declination.ts:19-43` tem 17 cidades brasileiras e o
       `:56` recusa sugestões acima de 600 km. Em Portugal e no resto da Europa
       a app devolve `null` e o utilizador tem de saber o valor à mão. A
       WMM/IGRF (ou uma tabela por país) alimenta o offset manual que já
       existe, e resolve a mesma coisa para quem viaja.
-- [ ] **126. 🌧️ Avisos oficiais em Portugal** — o
+
+      **Feito no commit `a2c016c`**: o `declination.ts` ganhou a
+      `GLOBAL_REFERENCE_POINTS` (36 cidades fora do Brasil — Lisboa, Porto,
+      Madrid, Paris, Tóquio…) e o `suggestDeclination` deixa de recusar
+      acima dos 600 km: quando o ponto brasileiro está longe, cai na tabela
+      global em vez de devolver `null`. O `__tests__/agentD-declination.test.ts`
+      fixa a queda.
+
+- [x] **126. 🌧️ Avisos oficiais em Portugal** — o
       `src/services/alertsService.ts:294-304` combina Open-Meteo, USGS e
       INMET (Brasil). Quem caminha em Portugal não recebe vento extremo,
       chuva intensa nem cheias do IPMA — e a app já sabe notificar
       (`useWeatherAlerts.ts:93-99`). O IPMA tem feed público, como o INMET.
-- [ ] **127. ⛰️ Perfil de elevação da trilha** — as estatísticas já existem
+
+      **Feito no commit `a2c016c`**: o `alertsService.ts` passou a ler o
+      feed público do IPMA (`api.ipma.pt/open-data/forecast/warnings`), com
+      as áreas mapeadas para as coordenadas de quem está no sítio. O
+      `__tests__/agentD-alertsIpma.test.ts` fixa o parser.
+
+- [x] **127. ⛰️ Perfil de elevação da trilha** — as estatísticas já existem
       (`trackService.ts:28-35,49-93`) e o `TrendChart` (`TrendChart.tsx:12`)
       já é usado no vento, no EMF e no barómetro (`WindView.tsx:283`,
       `EmfReaderView.tsx:447`, `BarometerPanel.tsx:135`) — mas não na
       trilha. Ganho e perda de altura em números não dizem *onde* foi a
       subida; o perfil é a informação de quem planeia uma montanha.
-- [ ] **128. 🗺️ Base cartográfica offline (opcional)** — o
+
+      **Feito no commit `a2c016c`**: o `elevationProfile` entrou no
+      `src/utils/gpx.ts` e a `TrackView` mostra o perfil com o `TrendChart`
+      já existente — na gravação a sério e na trilha salva.
+
+- [x] **128. 🗺️ Base cartográfica offline (opcional)** — o
       `MiniMapView.tsx:18-33` assume, por decisão registada, que não há base
       nem tiles. Sem linhas de nível, estradas ou caminhos o mapa não serve
       para planear a rota; importar um MBTiles/GeoJSON opcional, ligado ao
       GPX do #124, dá mapa sem depender da rede.
+
+      **Feito no commit `a2c016c`**: a `MiniMapView` aceita um GeoJSON
+      colado (linhas, estradas ou caminhos) e desenha-o por baixo do
+      percurso, guardado em `@bussola/offline_basemap`. A app continua sem
+      rede e sem tiles — a base é opcional e é do utilizador.
