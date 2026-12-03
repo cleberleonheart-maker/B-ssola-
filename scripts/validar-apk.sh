@@ -22,8 +22,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PKG="com.bussola.app"
 ACT="$PKG/.MainActivity"
 REPO="cleberleonheart-maker/B-ssola-"
-ASSET="bussola-v211.apk"
-SHA="386cb3472fb31f3a5f2ed2f748f99d0e4e1a9f63d48691f3a05dca8cfeecd2f7"
+ASSET="bussola-v213.apk"
+SHA="a3619dad22e5c8d5979e3edfee26a62a31eefa16a05a976f95c6356b90e02834"
 VIGIA_S=45
 
 APK="${1:-}"
@@ -101,9 +101,10 @@ fi
 echo
 echo "== o guião que falta (à mão, no aparelho) =="
 cat <<'GUIA'
-1. "O que foi feito": no build 211 devem aparecer 3 linhas — as coordenadas no
-   hemisfério sul, os minutos e segundos que não mentem, e a atualização que
-   volta a instalar.
+1. "O que foi feito": no build 213 deve aparecer 1 linha — o tema HyperGlass.
+   Em Definições > Aparência, a lista de temas tem de mostrar "HyperGlass":
+   escolhe-o e a interface inteira muda para a paleta azul profunda (detalhes
+   ciano, destaque violeta). Escolhe outro tema e tem de voltar.
 2. Modo de assalto: em Definições > SOS, toca em "📨 Envio de SMS em silêncio" e
    permite a permissão. Põe a tile "🚨 Assalto" no painel de Definições
    Rápidas e bloqueia o telemóvel. Toca na tile: a app NÃO pode abrir, o ecrã

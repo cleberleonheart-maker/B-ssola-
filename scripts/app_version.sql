@@ -8,7 +8,7 @@
 -- nuvem. O workflow "Schema do Supabase" aplica os scripts/*.sql em qualquer
 -- commit que os toque, e este ficheiro fica desatualizado entre releases:
 --
---   1. 'where version_code <= 211' — impede que a versao antiga
+--   1. 'where version_code <= 213' — impede que a versao antiga
 --      volte a ser reposta. Sem ela, a linha ficava a dizer 197 com o hash do
 --      APK 210.
 --
@@ -23,10 +23,10 @@
 -- publicado: ./scripts/publicar-supabase.sh
 -- =====================================================================
 update app_version
-set version_code = 211,
-    version_name = '7.80',
-    update_url = 'https://github.com/cleberleonheart-maker/B-ssola-/releases/download/bussola-apk/bussola-v211.apk',
+set version_code = 213,
+    version_name = '7.82',
+    update_url = 'https://github.com/cleberleonheart-maker/B-ssola-/releases/download/bussola-apk/bussola-v213.apk',
     message = 'Nova versão disponível',
     required = false,
-    apk_sha256 = case when version_code < 211 then '386cb3472fb31f3a5f2ed2f748f99d0e4e1a9f63d48691f3a05dca8cfeecd2f7' else apk_sha256 end
-where id = 1 and version_code <= 211;
+    apk_sha256 = case when version_code < 213 then 'a3619dad22e5c8d5979e3edfee26a62a31eefa16a05a976f95c6356b90e02834' else apk_sha256 end
+where id = 1 and version_code <= 213;
