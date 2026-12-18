@@ -8,7 +8,7 @@
 # Uso (no Termux do telemóvel):
 #   bash validar-termux.sh                 # descarrega o APK do release e instala
 #   bash validar-termux.sh caminho.apk     # instala um APK já descarregado
-#   ASSET=bussola-v213.apk bash validar-termux.sh
+#   ASSET=bussola-v214.apk bash validar-termux.sh
 #
 # A instalação é por cima ("-r") e o APK é do mesmo key de produção: os pontos,
 # as notas, o PIN e o levantamento de EMF ficam como estavam.
@@ -17,8 +17,8 @@ set -euo pipefail
 PKG="com.bussola.app"
 ACT="$PKG/.MainActivity"
 REPO="cleberleonheart-maker/B-ssola-"
-ASSET="${ASSET:-bussola-v213.apk}"
-SHA="${SHA:-a3619dad22e5c8d5979e3edfee26a62a31eefa16a05a976f95c6356b90e02834}"
+ASSET="${ASSET:-bussola-v214.apk}"
+SHA="${SHA:-64f17f02bc98b85d7a237f3f31038265fa83f75db4cc7433de15cfdc5ff60e45}"
 DIR="${DIR:-$HOME/bussola}"
 
 APK="${1:-$DIR/$ASSET}"
@@ -74,10 +74,9 @@ echo "   logcat -s ReactNativeJS:V AndroidRuntime:E | tail -100"
 echo
 echo "== o guião (à mão, no aparelho) =="
 cat <<'GUIA'
-1. "What was done": in build 213 there should be 1 line — the HyperGlass theme.
-   In Settings > Appearance the theme list must show "HyperGlass": pick it and
-   the whole interface changes to the deep blue palette (cyan accents, violet
-   highlight). Pick another theme and it must go back.
+1. "What was done": in build 214 there should be 3 lines — more reliable arrival
+   alerts, an accessible compass and Christmas across the app. Check that the
+   Christmas symbols appear on screens and modals through December 25.
 2. Attack mode: in Settings > SOS, tap "📨 Quiet SMS sending" and allow the
    permission. Put the "🚨 SOS" tile in the Quick Settings panel and lock the
    phone. Tap the tile: the app must NOT open, the screen must not light up,

@@ -7,7 +7,7 @@
 # escrito, porque nenhuma máquina sabe se a impressão digital destravou.
 #
 # Uso:
-#   bash scripts/validar-apk.sh                    # usa o APK do release 200
+#   bash scripts/validar-apk.sh                    # usa o APK do release 214
 #   bash scripts/validar-apk.sh /caminho/app.apk   # usa um APK local
 #   SKIP_INSTALL=1 bash scripts/validar-apk.sh     # não instala, só vigia
 #
@@ -22,8 +22,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PKG="com.bussola.app"
 ACT="$PKG/.MainActivity"
 REPO="cleberleonheart-maker/B-ssola-"
-ASSET="bussola-v213.apk"
-SHA="a3619dad22e5c8d5979e3edfee26a62a31eefa16a05a976f95c6356b90e02834"
+ASSET="bussola-v214.apk"
+SHA="64f17f02bc98b85d7a237f3f31038265fa83f75db4cc7433de15cfdc5ff60e45"
 VIGIA_S=45
 
 APK="${1:-}"
@@ -101,10 +101,9 @@ fi
 echo
 echo "== o guião que falta (à mão, no aparelho) =="
 cat <<'GUIA'
-1. "O que foi feito": no build 213 deve aparecer 1 linha — o tema HyperGlass.
-   Em Definições > Aparência, a lista de temas tem de mostrar "HyperGlass":
-   escolhe-o e a interface inteira muda para a paleta azul profunda (detalhes
-   ciano, destaque violeta). Escolhe outro tema e tem de voltar.
+1. "O que foi feito": no build 214 devem aparecer 3 linhas — avisos de chegada
+   mais fiáveis, bússola acessível e Natal em toda a app. Confirma que os
+   símbolos natalinos aparecem nas telas e nos modais até 25 de dezembro.
 2. Modo de assalto: em Definições > SOS, toca em "📨 Envio de SMS em silêncio" e
    permite a permissão. Põe a tile "🚨 Assalto" no painel de Definições
    Rápidas e bloqueia o telemóvel. Toca na tile: a app NÃO pode abrir, o ecrã
