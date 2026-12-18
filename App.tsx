@@ -44,7 +44,7 @@ function Root() {
   const backgroundedAt = useRef<number | null>(null);
 
   useEffect(() => {
-    Promise.all([loadLockPin(), loadLockBiometric()]).then(([pin, biometric]) =>
+    void Promise.all([loadLockPin(), loadLockBiometric()]).then(([pin, biometric]) =>
       setLock({ pin, unlocked: pin == null, biometric }),
     );
   }, []);
@@ -91,7 +91,7 @@ function Root() {
   );
 
   useEffect(() => {
-    loadChangelogSeen().then(from => {
+    void loadChangelogSeen().then(from => {
       if (from !== APP_VERSION_CODE) {
         setChangelogFrom(from);
         setShowUpdate(true);
@@ -104,13 +104,13 @@ function Root() {
   const closeWhatsNew = useCallback(() => {
     setShowUpdate(false);
     setChangelogFrom(null);
-    markChangelogSeen(APP_VERSION_CODE);
+    void markChangelogSeen(APP_VERSION_CODE);
   }, []);
 
   useEffect(() => {
-    checkForUpdate().then(update => {
+    void checkForUpdate().then(update => {
       if (update) {
-        rememberUpdateOffer(update.versionCode);
+        void rememberUpdateOffer(update.versionCode);
         setAvailableUpdate(update);
       }
     });
@@ -118,7 +118,7 @@ function Root() {
 
   const closeUpdate = useCallback(() => {
     if (availableUpdate) {
-      rememberUpdateOffer(availableUpdate.versionCode);
+      void rememberUpdateOffer(availableUpdate.versionCode);
     }
     setAvailableUpdate(null);
   }, [availableUpdate]);

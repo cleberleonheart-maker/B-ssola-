@@ -115,7 +115,7 @@ const WindView = ({ active }: Props) => {
         handleReading(ema);
       }, SAMPLE_INTERVAL);
     };
-    start();
+    void start();
     return () => {
       cancelled = true;
       clearCapture();

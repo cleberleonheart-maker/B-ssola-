@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Modal,
   View,
   Text,
   Pressable,
@@ -8,6 +7,7 @@ import {
   ScrollView,
   ActivityIndicator,
 } from 'react-native';
+import Modal from './ChristmasModal';
 import { useThemeColors } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { spacing, radius } from '../theme/colors';
@@ -53,7 +53,7 @@ const AlertsModal = ({ visible, latitude, longitude, onClose }: Props) => {
   useEffect(() => {
     if (visible) {
       setAlerts(null);
-      load();
+      void load();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, latitude, longitude]);
@@ -68,10 +68,15 @@ const AlertsModal = ({ visible, latitude, longitude, onClose }: Props) => {
       transparent
       animationType="fade"
       onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
+      <Pressable
+        style={styles.backdrop}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel={t('a11y_close_dialog')}>
         <Pressable
           style={[styles.card, { backgroundColor: colors.surface }]}
-          onPress={() => {}}>
+          onPress={() => {}}
+          accessible={false}>
           <View style={styles.header}>
             <View style={[styles.badge, { backgroundColor: colors.warning }]}>
               <Text style={styles.badgeText}>🚨</Text>

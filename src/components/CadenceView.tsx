@@ -176,6 +176,8 @@ const CadenceView = ({ active = false }: Props) => {
       <View style={styles.modeRow}>
         <Pressable
           onPress={() => changeMode('timer')}
+          accessibilityRole="button"
+          accessibilityState={{ selected: mode === 'timer' }}
           style={[
             styles.modeChip,
             mode === 'timer' ? styles.modeChipActive : styles.modeChipIdle,
@@ -192,6 +194,8 @@ const CadenceView = ({ active = false }: Props) => {
         </Pressable>
         <Pressable
           onPress={() => changeMode('step')}
+          accessibilityRole="button"
+          accessibilityState={{ selected: mode === 'step' }}
           style={[
             styles.modeChip,
             mode === 'step' ? styles.modeChipActive : styles.modeChipIdle,
@@ -214,6 +218,9 @@ const CadenceView = ({ active = false }: Props) => {
             onPress={() => changeBpm(bpm - BPM_STEP)}
             disabled={bpm <= BPM_MIN}
             hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t('a11y_decrease_bpm')}
+            accessibilityState={{ disabled: bpm <= BPM_MIN }}
             style={[
               styles.stepButton,
               {
@@ -240,6 +247,9 @@ const CadenceView = ({ active = false }: Props) => {
             onPress={() => changeBpm(bpm + BPM_STEP)}
             disabled={bpm >= BPM_MAX}
             hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t('a11y_increase_bpm')}
+            accessibilityState={{ disabled: bpm >= BPM_MAX }}
             style={[
               styles.stepButton,
               {

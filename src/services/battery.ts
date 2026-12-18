@@ -5,6 +5,19 @@ type BatteryNative = {
   getBatteryLevel?: () => Promise<number | null>;
 };
 
+/**
+ * A WebView (ou o Chrome WebView no Android) expõe a bateria pela Battery
+ * Status API. O `navigator` global do Node não a declara, por isso o acesso
+ * passa por um tipo próprio em vez de `any`.
+ */
+type BatteryStatusLike = {
+  level: number;
+};
+
+type NavigatorWithBattery = {
+  getBattery?: () => Promise<BatteryStatusLike>;
+};
+
 export const getBatteryLevel = async (): Promise<number | null> => {
   if (Platform.OS !== 'android') {
     return null;
@@ -25,7 +38,8 @@ export const getBatteryLevel = async (): Promise<number | null> => {
     // ignore
   }
   try {
-    const battery = (navigator as any)?.getBattery?.();
+    const nav = navigator as unknown as NavigatorWithBattery | undefined;
+    const battery = nav?.getBattery?.();
     if (battery && typeof battery.then === 'function') {
       const b = await battery;
       if (typeof b?.level === 'number') {

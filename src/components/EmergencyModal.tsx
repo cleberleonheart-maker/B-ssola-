@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Modal,
   View,
   Text,
   Pressable,
@@ -11,6 +10,7 @@ import {
   Alert,
   Vibration,
 } from 'react-native';
+import Modal from './ChristmasModal';
 import {
   startLiveShare,
   stopLiveShare,
@@ -124,7 +124,7 @@ const EmergencyModal = ({
       const ni = await getNetworkInfo();
       if (mounted) setNetwork(ni);
     };
-    refresh();
+    void refresh();
     const id = setInterval(refresh, 60000);
     return () => {
       mounted = false;
@@ -324,7 +324,7 @@ const EmergencyModal = ({
 
   useEffect(() => {
     let mounted = true;
-    (async () => {
+    void (async () => {
       const active = await getActiveLiveSession();
       if (!mounted || !active) return;
       const owner = await ensureService(active, false);
@@ -346,7 +346,7 @@ const EmergencyModal = ({
    */
   useEffect(() => {
     let mounted = true;
-    (async () => {
+    void (async () => {
       const saved = await loadLiveDuration();
       if (mounted) setLiveMinutes(saved);
     })();
@@ -568,10 +568,15 @@ const EmergencyModal = ({
       transparent
       animationType="slide"
       onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
+      <Pressable
+        style={styles.backdrop}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel={t('a11y_close_dialog')}>
         <Pressable
           style={[styles.card, { backgroundColor: colors.surface }]}
-          onPress={() => {}}>
+          onPress={() => {}}
+          accessible={false}>
           <Text style={[styles.title, { color: colors.text }]}>🆘 {t('em_title')}</Text>
 
           <Pressable
@@ -639,6 +644,8 @@ const EmergencyModal = ({
                         <Pressable
                           key={minutes}
                           onPress={() => chooseDuration(minutes)}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: picked }}
                           style={[
                             styles.durationChip,
                             {

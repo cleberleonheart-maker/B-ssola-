@@ -9,6 +9,8 @@ import EmergencyModal from '../../components/EmergencyModal';
 import CoordModal from '../../components/CoordModal';
 import type { MagCalibration } from '../../services/calibrationService';
 import type { Waypoint } from '../../services/waypointsService';
+import type { GeofenceFailure } from '../../services/geofenceService';
+import type { GeofenceStatus } from '../hooks/useWaypoints';
 import type { LocationFix, LocationMode } from '../../services/locationService';
 import type { AppMode } from '../../services/preferencesService';
 import type { Declination } from '../../utils/declination';
@@ -76,6 +78,12 @@ export type CompassModalsProps = {
   hasFix: boolean;
   activeWpId: string | null;
   pinnedId: string | null;
+  geofenceIssues: GeofenceFailure[];
+  geofenceStatus: GeofenceStatus;
+  activeGeofenceCount: number;
+  onRequestNotificationPermission: () => void;
+  onRequestBackgroundLocation: () => void;
+  onOpenLocationSettings: () => void;
   onActivateWaypoint: (id: string | null) => void;
   onPinWaypoint: (id: string | null) => void;
   onAddWaypoint: (name: string) => Promise<void>;
@@ -145,6 +153,12 @@ const CompassModals = (props: CompassModalsProps) => {
     hasFix,
     activeWpId,
     pinnedId,
+    geofenceIssues,
+    geofenceStatus,
+    activeGeofenceCount,
+    onRequestNotificationPermission,
+    onRequestBackgroundLocation,
+    onOpenLocationSettings,
     onActivateWaypoint,
     onPinWaypoint,
     onAddWaypoint,
@@ -230,6 +244,12 @@ const CompassModals = (props: CompassModalsProps) => {
         hasFix={hasFix}
         activeId={activeWpId}
         pinnedId={pinnedId}
+        geofenceIssues={geofenceIssues}
+        geofenceStatus={geofenceStatus}
+        activeGeofenceCount={activeGeofenceCount}
+        onRequestNotificationPermission={onRequestNotificationPermission}
+        onRequestBackgroundLocation={onRequestBackgroundLocation}
+        onOpenLocationSettings={onOpenLocationSettings}
         onActivate={onActivateWaypoint}
         onPin={onPinWaypoint}
         onAdd={onAddWaypoint}

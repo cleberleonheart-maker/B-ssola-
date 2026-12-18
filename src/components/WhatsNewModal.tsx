@@ -1,12 +1,12 @@
 import React from 'react';
 import {
-  Modal,
   View,
   Text,
   Pressable,
   StyleSheet,
   ScrollView,
 } from 'react-native';
+import Modal from './ChristmasModal';
 import { useThemeColors } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { spacing, radius } from '../theme/colors';
@@ -42,6 +42,7 @@ const WhatsNewModal = ({ visible, onClose, lastSeen = null }: Props) => {
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={onClose}
+          accessibilityRole="button"
           accessibilityLabel={t('wn_close')}
         />
         <View style={[styles.card, { backgroundColor: colors.background }]}>

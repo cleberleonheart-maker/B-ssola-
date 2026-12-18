@@ -19,7 +19,12 @@ const PinDialog = ({ title, sub, value, error, onChange, onClose }: Props) => {
 
   return (
     <View style={styles.pinOverlay}>
-      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+      <Pressable
+        style={StyleSheet.absoluteFill}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel={t('a11y_close_dialog')}
+      />
       <View style={[styles.pinCard, { backgroundColor: colors.surface }]}>
         <Text style={[styles.pinTitle, { color: colors.text }]}>{title}</Text>
         <Text style={[styles.pinSub, { color: colors.textMuted }]}>{sub}</Text>

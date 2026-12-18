@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Vibration } from 'react-native';
+import { AppState, Vibration } from 'react-native';
 
 import { syncAllCollections, syncWaypoints } from '../../services/cloudSync';
 import {
@@ -10,8 +10,10 @@ import {
   type Waypoint,
 } from '../../services/waypointsService';
 import {
-  addGeofence,
-  removeGeofence,
+  getGeofenceReadiness,
+  MAX_GEOFENCES,
+  syncGeofences,
+  type GeofenceFailure,
 } from '../../services/geofenceService';
 import { speak } from '../../assistant/voice';
 import { elevationAngle, haversine, initialBearing } from '../../utils/geo';
@@ -23,12 +25,18 @@ import type { Translator } from '../../i18n/strings';
 
 const ARRIVE_METERS = 15;
 
+/** O raio da cerca de chegada, em metros. */
+const GEOFENCE_RADIUS_METERS = 150;
+
 export type ActiveTarget = {
   name: string;
   bearing: number;
   distance: number;
   elevation: number | null;
 };
+
+/** Em que estado está o aviso de chegada. */
+export type GeofenceStatus = 'idle' | 'syncing' | 'ready' | 'error';
 
 export type UseWaypointsOptions = {
   location: LocationFix;
@@ -56,6 +64,11 @@ export type WaypointsState = {
   assistantWaypoints: KnownWaypoint[];
   /** Chegou ao destino? */
   arrived: boolean;
+  geofenceIssues: GeofenceFailure[];
+  /** Em que estado está o aviso de chegada. */
+  geofenceStatus: GeofenceStatus;
+  activeGeofenceCount: number;
+  refreshGeofences: () => void;
   addWaypoint: (name: string) => Promise<void>;
   addRemoteWaypoint: (wp: {
     name: string;
@@ -85,12 +98,28 @@ export const useWaypoints = ({
   t,
 }: UseWaypointsOptions): WaypointsState => {
   const [waypoints, setWaypoints] = useState<Waypoint[]>([]);
+  const [waypointsLoaded, setWaypointsLoaded] = useState(false);
   const [activeWpId, setActiveWpId] = useState<string | null>(null);
   const [arrived, setArrived] = useState(false);
+  const [geofenceIssues, setGeofenceIssues] = useState<GeofenceFailure[]>([]);
+  const [geofenceStatus, setGeofenceStatus] = useState<GeofenceStatus>('idle');
+  const [activeGeofenceCount, setActiveGeofenceCount] = useState(0);
+  const [geofenceRefresh, setGeofenceRefresh] = useState(0);
   const arrivedWpRef = useRef<string | null>(null);
+  // A posição atual vai num ref para não pôr as coordenadas nas dependências
+  // do efeito das cercas: lá dentro elas são lidas, não observadas.
+  const locationRef = useRef(location);
+  useEffect(() => {
+    locationRef.current = location;
+  }, [location]);
 
   useEffect(() => {
-    loadWaypoints().then(setWaypoints).catch(() => {});
+    loadWaypoints()
+      .then(next => {
+        setWaypoints(next);
+        setWaypointsLoaded(true);
+      })
+      .catch(() => setWaypointsLoaded(true));
     // Sincronização com a nuvem (ideia #18): puxa o que existe noutro aparelho,
     // junta com o local e sobe o que mudou. Corre em segundo plano e não
     // bloqueia o arranque; sem rede, o `setWaypoints` leva a lista local.
@@ -258,7 +287,7 @@ export const useWaypoints = ({
           Vibration.vibrate(500);
         }
         if (voiceGuide) {
-          speak(t('voice_guide_arrived', { name: activeTarget.name }));
+          void speak(t('voice_guide_arrived', { name: activeTarget.name }));
         }
       }
     } else if (
@@ -270,29 +299,73 @@ export const useWaypoints = ({
     }
   }, [activeTarget, activeWpId, voiceGuide, t]);
 
-  // As geofences: o aviso de chegada do Android, para o telemóvel no bolso.
+  const refreshGeofences = useCallback(() => {
+    setGeofenceRefresh(value => value + 1);
+  }, []);
+
   useEffect(() => {
-    if (waypoints.length === 0 || !hasFix) return;
-    // Recria só quando os waypoints (ou a disponibilidade de fix) mudam. Antes
-    // o efeito dependia de lat/lon e disparava a cada fix, removendo e
-    // re-registrando todas as geofences — com o remove (fire-and-forget) e o
-    // add concorrendo, dava para uma geofence cair no chão em silêncio.
-    for (const wp of waypoints) {
-      addGeofence({
-        id: wp.id,
-        name: wp.name,
-        title: t('gf_notify_title'),
-        latitude: wp.latitude,
-        longitude: wp.longitude,
-        radius: 150,
-      }).catch(() => {});
-    }
-    return () => {
-      for (const wp of waypoints) {
-        removeGeofence(wp.id).catch(() => {});
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') refreshGeofences();
+    });
+    return () => subscription.remove();
+  }, [refreshGeofences]);
+
+  useEffect(() => {
+    if (!waypointsLoaded) return;
+    let cancelled = false;
+    const sincronizar = async () => {
+      const aqui = locationRef.current;
+      const ordered = hasFix
+        ? [...waypoints].sort(
+            (a, b) =>
+              haversine(aqui.latitude, aqui.longitude, a.latitude, a.longitude) -
+              haversine(aqui.latitude, aqui.longitude, b.latitude, b.longitude),
+          )
+        : waypoints;
+      const selected = ordered.slice(0, MAX_GEOFENCES);
+      const issues = new Set<GeofenceFailure>();
+
+      if (ordered.length > selected.length) {
+        // Sem posição não há "mais próximos": a ordem é a de guarda.
+        issues.add(hasFix ? 'too_many' : 'too_many_no_fix');
+      }
+
+      if (selected.length > 0) {
+        const readiness = await getGeofenceReadiness();
+        if (!readiness.fineLocation) {
+          issues.add('no_permission');
+        } else if (!readiness.backgroundLocation) {
+          issues.add('no_background_permission');
+        }
+        if (!readiness.notifications) issues.add('notification_denied');
+        else if (!readiness.channel) issues.add('notification_blocked');
+      }
+
+      if (!cancelled) setGeofenceStatus('syncing');
+
+      const result = await syncGeofences(
+        selected.map(wp => ({
+          id: wp.id,
+          name: wp.name,
+          title: t('gf_notify_title'),
+          latitude: wp.latitude,
+          longitude: wp.longitude,
+          radius: GEOFENCE_RADIUS_METERS,
+        })),
+      );
+      if (!result.ok) issues.add(result.reason);
+
+      if (!cancelled) {
+        setGeofenceIssues([...issues]);
+        setActiveGeofenceCount(result.ok ? selected.length : 0);
+        setGeofenceStatus(result.ok ? 'ready' : 'error');
       }
     };
-  }, [waypoints, hasFix, t]);
+    void sincronizar();
+    return () => {
+      cancelled = true;
+    };
+  }, [waypoints, waypointsLoaded, hasFix, t, geofenceRefresh]);
 
   return {
     waypoints,
@@ -303,6 +376,10 @@ export const useWaypoints = ({
     virtualMarker,
     assistantWaypoints,
     arrived,
+    geofenceIssues,
+    geofenceStatus,
+    activeGeofenceCount,
+    refreshGeofences,
     addWaypoint,
     addRemoteWaypoint,
     deleteWaypoint,

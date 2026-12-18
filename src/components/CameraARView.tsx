@@ -574,7 +574,11 @@ const CameraARView = ({
           onPress={cycleMode}
           style={styles.debugWrap}
           accessibilityRole="button"
-          accessibilityLabel={`${t('ui_mode_ar')} · ${previewMode}`}>
+          accessibilityLabel={`${t('ui_mode_ar')} · ${
+            previewMode === 'performance'
+              ? t('a11y_preview_performance')
+              : t('a11y_preview_texture')
+          }`}>
           <Text style={styles.debugText}>
             {previewMode === 'performance' ? 'SURF' : 'TEX'} ·{' '}
             {previewLive ? 'vivo' : 'parado'} · devs:{allDevices.length} ·
@@ -607,8 +611,9 @@ const CameraARView = ({
         <View style={styles.topControls}>
           <Pressable
             onPress={toggleGraphical}
-            accessibilityRole="button"
+            accessibilityRole="switch"
             accessibilityLabel={t('cam_graphical')}
+            accessibilityState={{ checked: effectiveGraphical }}
             style={[styles.controlPill, { borderColor: colors.border }]}>
             <Text style={styles.controlPillIcon}>
               {effectiveGraphical ? '📷' : '🗺️'}
@@ -621,8 +626,11 @@ const CameraARView = ({
           {showCamera && !graphical && (
             <Pressable
               onPress={() => setTorchOn(on => !on)}
-              accessibilityRole="button"
-              accessibilityLabel={`${t('wn_campro_title')} ${torchOn ? 'ON' : 'OFF'}`}
+              accessibilityRole="switch"
+              accessibilityLabel={
+                torchOn ? t('a11y_torch_on') : t('a11y_torch_off')
+              }
+              accessibilityState={{ checked: torchOn }}
               style={[
                 styles.controlPill,
                 torchOn ? styles.torchPillOn : styles.torchPillOff,
@@ -650,7 +658,7 @@ const CameraARView = ({
           <Pressable
             onPress={() => bumpFov(-FOV_STEP)}
             accessibilityRole="button"
-            accessibilityLabel={`${t('wn_fov_title')} −`}
+            accessibilityLabel={t('a11y_decrease_fov')}
             style={[styles.fovBtn, { borderColor: colors.border }]}>
             <Text style={[styles.fovBtnText, { color: colors.primary }]}>−</Text>
           </Pressable>
@@ -658,7 +666,7 @@ const CameraARView = ({
           <Pressable
             onPress={() => bumpFov(FOV_STEP)}
             accessibilityRole="button"
-            accessibilityLabel={`${t('wn_fov_title')} +`}
+            accessibilityLabel={t('a11y_increase_fov')}
             style={[styles.fovBtn, { borderColor: colors.border }]}>
             <Text style={[styles.fovBtnText, { color: colors.primary }]}>+</Text>
           </Pressable>

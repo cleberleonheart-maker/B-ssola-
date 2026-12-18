@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Modal,
   View,
   Text,
   Pressable,
@@ -8,6 +7,7 @@ import {
   Linking,
   ActivityIndicator,
 } from 'react-native';
+import Modal from './ChristmasModal';
 import { useThemeColors } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { spacing, radius } from '../theme/colors';

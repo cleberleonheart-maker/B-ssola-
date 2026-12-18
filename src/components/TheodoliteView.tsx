@@ -95,6 +95,8 @@ const TheodoliteView = ({ heading, declination, accel }: Props) => {
       <View style={styles.modeToggle}>
         <Pressable
           onPress={() => setMode('simple')}
+          accessibilityRole="radio"
+          accessibilityState={{ selected: mode === 'simple' }}
           style={[styles.modeChip, mode === 'simple' && { backgroundColor: colors.primary }]}>
           <Text
             style={[styles.modeChipText, mode === 'simple' && { color: colors.background }]}>
@@ -103,6 +105,8 @@ const TheodoliteView = ({ heading, declination, accel }: Props) => {
         </Pressable>
         <Pressable
           onPress={() => setMode('advanced')}
+          accessibilityRole="radio"
+          accessibilityState={{ selected: mode === 'advanced' }}
           style={[styles.modeChip, mode === 'advanced' && { backgroundColor: colors.primary }]}>
           <Text
             style={[styles.modeChipText, mode === 'advanced' && { color: colors.background }]}>
@@ -181,6 +185,8 @@ const TheodoliteView = ({ heading, declination, accel }: Props) => {
       <View style={styles.controls}>
         <Pressable
           onPress={toggleHold}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: held != null }}
           style={[
             styles.ctlButton,
             held && { backgroundColor: colors.warning },

@@ -132,6 +132,8 @@ const LockScreen = ({ onUnlock, biometricEnabled = true }: Props) => {
                 key={`${key}-${i}`}
                 onPress={() => press(key)}
                 disabled={key === ''}
+                accessibilityRole="button"
+                accessibilityLabel={key === '⌫' ? t('a11y_delete_digit') : undefined}
                 style={({ pressed }) => [
                   styles.key,
                   {
@@ -155,6 +157,8 @@ const LockScreen = ({ onUnlock, biometricEnabled = true }: Props) => {
                 onPress={() => {
                   doBiometric().catch(() => {});
                 }}
+                accessibilityRole="button"
+                accessibilityLabel={t('a11y_biometric_unlock')}
                 style={({ pressed }) => [
                   styles.key,
                   {

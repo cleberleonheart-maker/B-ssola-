@@ -265,6 +265,8 @@ const HeightView = ({ accel, targetDistance }: Props) => {
         <View style={styles.distRow}>
           <Pressable
             onPress={() => adjustDist(-0.1)}
+            accessibilityRole="button"
+            accessibilityLabel={t('a11y_decrease_distance')}
             style={[styles.distBtn, { borderColor: colors.border }]}>
             <Text style={[styles.distBtnText, { color: colors.primary }]}>−</Text>
           </Pressable>
@@ -273,6 +275,8 @@ const HeightView = ({ accel, targetDistance }: Props) => {
           </Text>
           <Pressable
             onPress={() => adjustDist(0.1)}
+            accessibilityRole="button"
+            accessibilityLabel={t('a11y_increase_distance')}
             style={[styles.distBtn, { borderColor: colors.border }]}>
             <Text style={[styles.distBtnText, { color: colors.primary }]}>+</Text>
           </Pressable>

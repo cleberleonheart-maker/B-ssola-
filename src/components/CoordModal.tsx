@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Modal,
   View,
   Text,
   Pressable,
@@ -10,6 +9,7 @@ import {
   Clipboard,
   Alert,
 } from 'react-native';
+import Modal from './ChristmasModal';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { spacing, radius } from '../theme/colors';
@@ -79,13 +79,24 @@ const CoordModal = ({ visible, onClose, latitude, longitude, altitude }: Props) 
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={[styles.card, { backgroundColor: colors.surface }]} onPress={() => {}}>
+      <Pressable
+        style={styles.backdrop}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel={t('a11y_close_dialog')}>
+        <Pressable
+          style={[styles.card, { backgroundColor: colors.surface }]}
+          onPress={() => {}}
+          accessible={false}>
           <View style={styles.header}>
             <Text style={[styles.title, { color: colors.text }]}>
               {t('cf_title')}
             </Text>
-            <Pressable onPress={onClose} style={styles.closeButton}>
+            <Pressable
+              onPress={onClose}
+              style={styles.closeButton}
+              accessibilityRole="button"
+              accessibilityLabel={t('a11y_close')}>
               <Text style={[styles.closeText, { color: colors.textMuted }]}>✕</Text>
             </Pressable>
           </View>
@@ -155,13 +166,24 @@ const CoordModal = ({ visible, onClose, latitude, longitude, altitude }: Props) 
         transparent
         animationType="fade"
         onRequestClose={() => setQrOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setQrOpen(false)}>
-          <Pressable style={[styles.card, { backgroundColor: colors.surface }]} onPress={() => {}}>
+        <Pressable
+          style={styles.backdrop}
+          onPress={() => setQrOpen(false)}
+          accessibilityRole="button"
+          accessibilityLabel={t('a11y_close_dialog')}>
+          <Pressable
+            style={[styles.card, { backgroundColor: colors.surface }]}
+            onPress={() => {}}
+            accessible={false}>
             <View style={styles.header}>
               <Text style={[styles.title, { color: colors.text }]}>
                 {t('cf_qr_title')}
               </Text>
-              <Pressable onPress={() => setQrOpen(false)} style={styles.closeButton}>
+              <Pressable
+                onPress={() => setQrOpen(false)}
+                style={styles.closeButton}
+                accessibilityRole="button"
+                accessibilityLabel={t('a11y_close')}>
                 <Text style={[styles.closeText, { color: colors.textMuted }]}>✕</Text>
               </Pressable>
             </View>

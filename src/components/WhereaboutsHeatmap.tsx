@@ -113,6 +113,8 @@ const WhereaboutsHeatmap = ({ location }: Props) => {
       <View style={styles.tabs}>
         <Pressable
           onPress={() => setWindow('day')}
+          accessibilityRole="button"
+          accessibilityState={{ selected: window === 'day' }}
           style={[
             styles.tab,
             window === 'day' ? styles.tabActive : styles.tabIdle,
@@ -127,6 +129,8 @@ const WhereaboutsHeatmap = ({ location }: Props) => {
         </Pressable>
         <Pressable
           onPress={() => setWindow('week')}
+          accessibilityRole="button"
+          accessibilityState={{ selected: window === 'week' }}
           style={[
             styles.tab,
             window === 'week' ? styles.tabActive : styles.tabIdle,

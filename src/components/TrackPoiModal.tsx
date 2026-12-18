@@ -1,6 +1,5 @@
 import React, { useCallback, useState } from 'react';
 import {
-  Modal,
   View,
   Text,
   Pressable,
@@ -11,6 +10,7 @@ import {
   NativeModules,
   Platform,
 } from 'react-native';
+import Modal from './ChristmasModal';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { spacing, radius } from '../theme/colors';
@@ -83,11 +83,22 @@ const TrackPoiModal = ({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
-      <Pressable style={styles.backdrop} onPress={close}>
-        <Pressable style={[styles.card, { backgroundColor: colors.surface }]} onPress={() => {}}>
+      <Pressable
+        style={styles.backdrop}
+        onPress={close}
+        accessibilityRole="button"
+        accessibilityLabel={t('a11y_close_dialog')}>
+        <Pressable
+          style={[styles.card, { backgroundColor: colors.surface }]}
+          onPress={() => {}}
+          accessible={false}>
           <View style={styles.header}>
             <Text style={[styles.title, { color: colors.text }]}>📍 {t('poi_title')}</Text>
-            <Pressable onPress={close} style={styles.closeButton}>
+            <Pressable
+              onPress={close}
+              style={styles.closeButton}
+              accessibilityRole="button"
+              accessibilityLabel={t('a11y_close')}>
               <Text style={[styles.closeText, { color: colors.textMuted }]}>✕</Text>
             </Pressable>
           </View>

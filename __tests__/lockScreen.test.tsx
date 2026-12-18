@@ -59,7 +59,7 @@ const botaoDoDigito = (r: ReactTestRenderer, digito: string) => {
 const escreve = (r: ReactTestRenderer, pin: string) => {
   for (const digito of pin) {
     const botao = botaoDoDigito(r, digito);
-    act(() => botao.props.onPress());
+    void act(() => botao.props.onPress());
   }
 };
 

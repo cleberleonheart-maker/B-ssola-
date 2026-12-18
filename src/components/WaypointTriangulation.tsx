@@ -174,6 +174,8 @@ export const WaypointTriangulation = ({
             <Pressable
               key={marker.id}
               onPress={() => setSelectedId(marker.id)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: picked }}
               style={[
                 styles.marker,
                 picked ? styles.markerActive : styles.markerIdle,

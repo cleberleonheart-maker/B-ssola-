@@ -161,6 +161,11 @@ const SensorDiagnosticsView = ({
                 <Pressable
                   key={axis}
                   onPress={() => confirmAxis(axis)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('a11y_select_axis', {
+                    axis: axis.toUpperCase(),
+                  })}
+                  accessibilityState={{ selected: picked }}
                   style={[
                     styles.axisButton,
                     picked ? styles.axisChipActive : styles.axisChipIdle,

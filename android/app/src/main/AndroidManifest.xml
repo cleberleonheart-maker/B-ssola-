@@ -7,6 +7,7 @@
          de entregar fix quando o app vai para background, e quem assiste ao
          link vê "SEM SINAL" durante uma emergência. -->
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <!-- Reconhecimento de voz da assistente Virgin -->
@@ -315,6 +316,18 @@
         android:exported="false">
         <intent-filter>
           <action android:name="com.bussola.app.GEOFENCE" />
+        </intent-filter>
+      </receiver>
+
+      <!-- O Android apaga as cercas quando a app e atualizada ou quando o
+           utilizador forca a paragem dela. O receptor volta a registar o
+           que esta guardado em disco. -->
+      <receiver
+        android:name=".GeofenceBootReceiver"
+        android:exported="true">
+        <intent-filter>
+          <action android:name="android.intent.action.BOOT_COMPLETED" />
+          <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
         </intent-filter>
       </receiver>
 

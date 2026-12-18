@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Modal,
   View,
   Text,
   Pressable,
@@ -11,6 +10,7 @@ import {
   type NativeSyntheticEvent,
   type ScrollViewInstance,
 } from 'react-native';
+import Modal from './ChristmasModal';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { LocationMode } from '../services/locationService';
@@ -283,7 +283,7 @@ const SettingsModal = ({
 
   useEffect(() => {
     if (pinInput.length === 4) {
-      advancePin();
+      void advancePin();
     }
   }, [pinInput, advancePin]);
 
@@ -386,10 +386,15 @@ const SettingsModal = ({
       transparent
       animationType="slide"
       onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
+      <Pressable
+        style={styles.backdrop}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel={t('a11y_close_dialog')}>
         <Pressable
           style={[styles.card, { backgroundColor: colors.background }]}
-          onPress={() => {}}>
+          onPress={() => {}}
+          accessible={false}>
           <View style={styles.header}>
             <View>
               <Text style={[styles.title, { color: colors.text }]}>
@@ -399,7 +404,11 @@ const SettingsModal = ({
                 {t('ui_app_title')} · v{APP_VERSION} ({APP_VERSION_CODE})
               </Text>
             </View>
-            <Pressable onPress={onClose} style={styles.closeButton}>
+            <Pressable
+              onPress={onClose}
+              style={styles.closeButton}
+              accessibilityRole="button"
+              accessibilityLabel={t('a11y_close')}>
               <Text style={[styles.closeText, { color: colors.textMuted }]}>✕</Text>
             </Pressable>
           </View>

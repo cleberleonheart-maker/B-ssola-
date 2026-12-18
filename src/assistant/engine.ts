@@ -97,7 +97,7 @@ export class KeferaEngine {
         return this.response(fact.reply, 'memory');
       }
       this.memory.facts[fact.key] = fact.value;
-      this.persist();
+      void this.persist();
       return this.response(fact.message, 'fact');
     }
 
@@ -178,7 +178,7 @@ export class KeferaEngine {
 
   clearConversationHistory(): void {
     this.memory.history = [];
-    this.persist();
+    void this.persist();
   }
 
   newConversationId(): string {

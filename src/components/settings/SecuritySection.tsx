@@ -46,6 +46,7 @@ const SecuritySection = ({
             <RowBody label={t('lock_title')} sub={t('lock_sub')} lines={2} />
             <Switch
               on={hasPin}
+              label={t('lock_title')}
               onPress={() =>
                 onStartFlow(
                   hasPin

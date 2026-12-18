@@ -1,7 +1,8 @@
 # Ideias — Próximos recursos da Bússola
 
-> Atualizado em 06/10/2026. Backlog antigo **concluído** (v7.3). Novas ideias (v7.4+)
-> listadas abaixo —**GPX** e **retorno pela trilha** já implementados em v7.4.
+> Atualizado em 14/12/2026. Backlog antigo **concluído** (v7.3). Novas ideias (v7.4+)
+> listadas abaixo — **GPX**, **retorno pela trilha**, **geocercas fiáveis** e
+> **acessibilidade TalkBack** já implementados em v7.83.
 
 ## ✅ Feitos (v7.4)
 1. **Exportar trilhas em GPX** — botão `GPX` nas trilhas salvas gera arquivo `.gpx`
@@ -1611,20 +1612,21 @@ API depreciada no Kotlin), a #114 (a reescrita integral do AsyncStorage) e a
       não entram na lista de SQL aplicados na nuvem. O
       `__tests__/sqlWiring.test.ts` fixa a paridade entre os três sítios.
 
-- [ ] **118. ♿ Acessibilidade quase inexistente** — há 10
-      `accessibilityRole`/`accessibilityLabel` em todo o `src`
-      (`MiniMapView.tsx:248,257`, `CameraARView.tsx:572,586,642,649`,
-      `CompassDial.tsx:117`), e o `TargetNavBar.tsx:23-43` não dá nome a
-      nenhum botão. Um app de emergência usado de noite, ao sol ou com luvas
-      precisa de ser operável por TalkBack; hoje o leitor de ecrã diz apenas
-      "botão".
+- [x] **118. ♿ Acessibilidade quase inexistente** — ✅ feito na v7.83: todos os
+      `Pressable`/`Touchable` sem texto visível em `src` passaram a ter
+      `accessibilityRole="button"`, um `accessibilityLabel` traduzido e, quando
+      são interruptores ou opções, `accessibilityState`. Foram 46 controlos
+      icon-only/emoji sem nome, incluindo o cabeçalho, o SOS, a caderneta, os
+      modos de sensor, as tabelas de Configurações e todos os diálogos. As 40
+      traduções novas existem em pt/en/es. O teste `__tests__/accessibility.test.ts`
+      percorre o AST de todos os `.tsx` e falha se voltar a aparecer um botão
+      sem nome ou sem papel; não há ficheiros excluídos da verificação.
 
-      **Parcialmente feito no commit `a2c016c`**: a `TargetNavBar` deixou de
-      ser um `View` mudo — tem `accessible`, `accessibilityRole="text"` e um
-      `accessibilityLabel` com o conteúdo do alvo, que era o exemplo mais
-      visível da lista. A `MiniMapView` e a `CameraARView` ganharam rótulos
-      nos controlos que tocam. **Falta o resto**: o `CompassDial` continua
-      sem nome nos botões e há modos inteiros por nomear.
+      **Papéis corrigidos na mesma v7.83**: um interruptor é `switch` e uma
+      opção de um grupo é `radio` — o leitor de ecrã passa a anunciar o estado
+      ("ligado/desligado", "opção escolhida") em vez de um botão qualquer. O
+      teste de acessibilidade aceitou os papéis válidos e continua a falhar se
+      um control ficar sem nome ou sem papel.
 
 - [x] **119. 🧪 O código nativo crítico não tem testes** — o CI corre
       eslint, typecheck e jest (`build-apk.yml:75-79`), mas o build usa
@@ -1653,6 +1655,18 @@ API depreciada no Kotlin), a #114 (a reescrita integral do AsyncStorage) e a
       caso, guardar o contacto de emergência ou enviar a posição falha sem o
       utilizador saber.
 
+      **Parcialmente feito na v7.83**: o `strict` já vinha ligado pela
+      configuração base do React Native e os dois `any` citados foram
+      eliminados. A regra `no-floating-promises` passou a usar os tipos do
+      projeto e está ativa como erro; as chamadas deliberadamente em segundo
+      plano foram marcadas com `void`. O caminho das geocercas já não fica
+      pendurado: o `geofenceService.ts` envolve o pedido nativo num prazo e
+      transforma o silêncio do Android numa falha visível no ecrã de pontos.
+      **Falta o essencial**: `void` declara a intenção, mas não trata a
+      rejeição. As operações críticas de rede, ficheiro e gravação ainda
+      precisam de uma política comum que reporte a falha ao utilizador em vez
+      de a esconder.
+
 - [x] **121. 🎒 O backup valida o envelope, não o conteúdo** — o
       `backupService.ts:191` faz `parsed.data as Partial<BackupData>` sem
       validar item a item, e o `applyBackup` (`:244-261`) guarda trilhas sem
@@ -1677,20 +1691,45 @@ API depreciada no Kotlin), a #114 (a reescrita integral do AsyncStorage) e a
       ser um empate silencioso. O `__tests__/agentC-cloudConflicts.test.ts`
       fixa as regras.
 
-- [ ] **123. 📍 Cercas que falham em silêncio, com API depreciada** — o
-      `geofenceService.ts:27-42` devolve `false` sem explicar o erro, e no
-      nativo o `GeofenceModule.kt` usa
-      `LocationManager.addProximityAlert` (`:108`), depreciada no API 29,
-      com `@SuppressLint("MissingPermission")` (`:87,143`). O utilizador
-      acredita que tem aviso ao chegar ao waypoint e não tem.
+- [x] **123. 📍 Cercas que falham em silêncio, com API depreciada** — ✅ feito
+      na v7.83: o `GeofenceModule.kt` deixou a API depreciada
+      `LocationManager.addProximityAlert` e passou ao `GeofencingClient` do
+      Google Play Services. A `PendingIntent` explícita é mutável (é o
+      Play Services que injeta o `GeofencingEvent`), o registo exige
+      localização precisa e em segundo plano, e os metadados de cada cerca só
+      ficam gravados depois de o sistema aceitar o registo. O novo
+      `syncGeofences` reconcilia o conjunto exato: remove cercas de pontos
+      apagados ou substituídos por um backup e mantém, no máximo, as 100
+      mais próximas. Um receptor de arranque volta a registar o conjunto
+      depois de um reinício, e o erro `GEOFENCE_NOT_AVAILABLE` dispara a
+      mesma recuperação. O ecrã de pontos passa a mostrar o estado real e explica
+      cada falha — Play Services ausente, permissão, notificações bloqueadas,
+      limite ou erro nativo — com ações para corrigir. Testes em
+      `agentC-geofenceResult.test.ts`, `agentC-nativeContract.test.ts` e
+      `waypointModal.test.tsx`; a suíte i18n fixa pt/en/es.
 
-      **Meio feito no commit `a2c016c`**: o `geofenceService.ts` deixou de
-      devolver `false` mudo — devolve um `GeofenceResult` com o motivo
-      (`unsupported` ou `native_error`) e o detalhe do erro, e o Kotlin
-      passou a usar intenção imutável, a verificar a permissão e a remover
-      com `removeProximityAlert`. **Falta a parte mais funda**: o
-      `addProximityAlert` depreciado continua no `GeofenceModule.kt:108`, e
-      é ele que faz o aviso de chegada falhar nos aparelhos novos.
+      **Endurecido na mesma v7.83 (auditoria do código novo)**: a sincronização
+      passou a ser diferencial — só se regista no Android as cercas novas ou
+      mudadas e só se remove as que ficaram sem ponto — e todas as operações
+      com o Play Services passaram por uma fila de uma em uma, para a
+      sincronização e a recuperação não se atropelarem. O código do erro do
+      Android (`GEOFENCE_REQUEST_TOO_FREQUENT`, `GEOFENCE_NOT_AVAILABLE`,
+      `GEOFENCE_INSUFFICIENT_LOCATION_PERMISSION`) chega ao JavaScript como
+      palavra, e os pedidos respeitam um intervalo mínimo para o sistema não
+      recusar. As coordenadas são validadas antes de mexer no registo. A
+      localização em segundo plano passou a ser pedida dentro do app (com
+      encaminhamento para as definições no Android 11+, onde não há diálogo) e
+      o canal de notificações bloqueado deixou de passar por “ativo”. O texto
+      deixou de prometer o que não acontece: “mais próximos” só aparece com
+      posição, o aviso mostra “a ativar” enquanto corre e não diz “ativo em 0
+      ponto(s)”, e o painel de falhas deixou de ser um bloco único que
+      engolia os botões. Os controlos com estado passaram a ter o papel certo
+      para o TalkBack (`switch`, `radio`).
+
+      **Validação de campo ainda pendente**: Android 12+ exige que a
+      `PendingIntent` mutável receba o evento real. O CI compila o Kotlin, mas
+      só um aparelho com Play Services pode confirmar a entrada e a saída de
+      uma cerca com o ecrã apagado.
 
 ### Produto
 - [x] **124. 📥 Importar GPX/KML/GeoJSON** — só existe exportação
@@ -1751,3 +1790,38 @@ API depreciada no Kotlin), a #114 (a reescrita integral do AsyncStorage) e a
       colado (linhas, estradas ou caminhos) e desenha-o por baixo do
       percurso, guardado em `@bussola/offline_basemap`. A app continua sem
       rede e sem tiles — a base é opcional e é do utilizador.
+
+## Ideias novas (14/12/2026, 10ª leva — confiança, segurança e uso diário)
+
+- [ ] **129. 🧭 Mostrar a idade e a qualidade do fix GPS** — o painel mostra a
+      precisão, mas não diz há quanto tempo a posição foi medida. Num vale ou
+      dentro de um edifício, um fix de dois minutos com ±80 m parece tão atual
+      quanto um fix de três segundos com ±4 m. Mostrar idade, precisão e
+      provider, marcar o fix como antigo depois de um limite configurável e
+      nunca usar um fix expirado para confirmar a chegada a um waypoint.
+
+- [ ] **130. 🛟 Check-in de segurança com contacto de emergência** — a app
+      lembra a cada X minutos que a pessoa confirme que está bem. Se não
+      confirmar, toca um alarme local forte e só depois oferece enviar SMS ao
+      contacto guardado. Deve ser opt-in, mostrar sempre o próximo prazo e
+      nunca enviar um SOS automático sem consentimento explícito. O modo de
+      assalto e o beacon já tratam de eventos; este trata do caminho normal.
+
+- [ ] **131. 🗂️ Grupos, busca e ações em massa para waypoints** — o limite de
+      100 cercas torna a lista grande, mas hoje só existe “ativar”, “marcar” e
+      “apagar” um ponto de cada vez. Permitir grupos (casa, trabalho, hikes),
+      busca por nome e ações em massa. As cercas do sistema continuam a
+      respeitar o limite e a escolher os pontos mais próximos.
+
+- [ ] **132. 🔋 Modo exterior de bateria fraca** — abaixo de um limite
+      configurável, oferecer um modo que reduz a frequência do GPS, desliga
+      sons, EMF e AR e alonga o intervalo do widget. A app deve mostrar
+      exatamente o que será desligado e restaurar tudo ao carregar, sem
+      esconder a redução de frequência.
+
+- [ ] **133. 🧭 Rota com vários waypoints** — selecionar dois ou mais pontos
+      guardados, ordenar a visita e mostrar a distância total, o próximo
+      segmento, o rumo e uma estimativa de chegada. A primeira versão pode
+      usar segmentos em linha reta e distância de haversine, com uma nota
+      explícita de que não é navegação com curvas; depois pode usar a trilha
+      gravada ou uma base cartográfica offline quando existir.

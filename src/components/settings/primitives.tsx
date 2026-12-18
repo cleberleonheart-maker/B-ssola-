@@ -99,16 +99,21 @@ export const Switch = ({
   on,
   onPress,
   disabled,
+  label,
 }: {
   on: boolean;
   onPress: () => void;
   disabled?: boolean;
+  label: string;
 }) => {
   const colors = useThemeColors();
   return (
     <Pressable
       disabled={disabled}
       onPress={onPress}
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: on, disabled: !!disabled }}
       style={[
         styles.switchTrack,
         on ? styles.switchTrackOn : styles.switchTrackOff,
@@ -131,6 +136,8 @@ export const GroupRow = ({
   disabled,
   borderColor,
   col,
+  selected,
+  role = 'button',
   children,
 }: {
   divider?: boolean;
@@ -138,6 +145,8 @@ export const GroupRow = ({
   disabled?: boolean;
   borderColor?: string;
   col?: boolean;
+  selected?: boolean;
+  role?: 'button' | 'radio';
   children: React.ReactNode;
 }) => {
   const colors = useThemeColors();
@@ -151,7 +160,15 @@ export const GroupRow = ({
     return <View style={base}>{children}</View>;
   }
   return (
-    <Pressable style={base} onPress={onPress} disabled={disabled}>
+    <Pressable
+      style={base}
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole={role}
+      accessibilityState={{
+        selected: selected,
+        disabled: !!disabled,
+      }}>
       {children}
     </Pressable>
   );
@@ -173,6 +190,9 @@ export const GridOption = ({
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      accessibilityLabel={label}
       style={[
         styles.gridOption,
         {
@@ -220,7 +240,7 @@ export const RadioRow = ({
 }) => {
   const colors = useThemeColors();
   return (
-    <GroupRow divider={divider} onPress={onPress}>
+    <GroupRow divider={divider} onPress={onPress} selected={selected} role="radio">
       <IconChip icon={icon} />
       <RowBody
         label={label}
@@ -254,7 +274,7 @@ export const SwitchRow = ({
   <GroupRow divider={divider}>
     <IconChip icon={icon} />
     <RowBody label={label} sub={sub} lines={2} />
-    <Switch on={on} onPress={onPress} disabled={disabled} />
+    <Switch on={on} onPress={onPress} disabled={disabled} label={label} />
   </GroupRow>
 );
 

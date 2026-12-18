@@ -74,7 +74,7 @@ const StatusPanels = (props: Props) => {
         setBattery(b);
       }
     };
-    refresh();
+    void refresh();
     const id = setInterval(refresh, 60000);
     return () => {
       mounted = false;
@@ -188,7 +188,9 @@ const StatusPanels = (props: Props) => {
         <View style={styles.locationCard}>
           <Pressable
             style={styles.locationHeader}
-            onPress={onToggleLocExpanded}>
+            onPress={onToggleLocExpanded}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: locExpanded }}>
             <View style={styles.locationHeaderLeft}>
               <Text style={styles.locationTitle}>{t('ui_loc_card')}</Text>
               <View
@@ -207,14 +209,20 @@ const StatusPanels = (props: Props) => {
                 onPress={onOpenCoords}
                 disabled={!hasFix}
                 hitSlop={8}
-                style={styles.refreshButton}>
+                style={styles.refreshButton}
+                accessibilityRole="button"
+                accessibilityLabel={t('a11y_open_coordinates')}
+                accessibilityState={{ disabled: !hasFix }}>
                 <Text style={styles.refreshText}>🧭</Text>
               </Pressable>
               <Pressable
                 onPress={onRefreshLocation}
                 disabled={locLoading}
                 hitSlop={8}
-                style={styles.refreshButton}>
+                style={styles.refreshButton}
+                accessibilityRole="button"
+                accessibilityLabel={t('a11y_refresh_location')}
+                accessibilityState={{ disabled: locLoading }}>
                 {locLoading ? (
                   <ActivityIndicator size="small" color={colors.primary} />
                 ) : (
@@ -287,7 +295,12 @@ const StatusPanels = (props: Props) => {
                 </View>
                 <View style={[styles.coordCell, styles.coordRowDivider]}>
                   <Text style={styles.coordLabel}>{t('ui_odometer')}</Text>
-                  <Pressable onPress={onResetOdometer}>
+                  <Pressable
+                    onPress={onResetOdometer}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t('a11y_reset_odometer')} · ${
+                      odometer > 0 ? formatDistance(odometer) : formatDistance(0)
+                    }`}>
                     <Text style={[styles.coordValue, { color: colors.primary }]}>
                       {odometer > 0 ? formatDistance(odometer) : formatDistance(0)}
                     </Text>

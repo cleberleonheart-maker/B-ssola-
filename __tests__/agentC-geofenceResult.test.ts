@@ -1,21 +1,42 @@
-type Native = { addGeofence: jest.Mock; removeGeofence: jest.Mock };
+type Native = {
+  addGeofence: jest.Mock;
+  removeGeofence: jest.Mock;
+  syncGeofences: jest.Mock;
+  notificationChannelEnabled?: jest.Mock;
+};
 
 type Service = typeof import('../src/services/geofenceService');
 
 const nativeMock = (): Native => ({
   addGeofence: jest.fn(async () => undefined),
   removeGeofence: jest.fn(async () => undefined),
+  syncGeofences: jest.fn(async () => undefined),
+  notificationChannelEnabled: jest.fn(async () => true),
 });
 
-const load = (os: 'android' | 'ios', native?: Native): Service => {
+type Permissoes = {
+  check?: jest.Mock;
+  request?: jest.Mock;
+};
+
+const load = (
+  os: 'android' | 'ios',
+  native?: Native,
+  permissoes: Permissoes = {},
+): Service => {
   jest.resetModules();
   jest.doMock('react-native', () => ({
     NativeModules: native ? { Geofence: native } : {},
-    Platform: { OS: os },
+    Platform: { OS: os, Version: 35 },
     PermissionsAndroid: {
       RESULTS: { GRANTED: 'granted', DENIED: 'denied' },
-      check: jest.fn(async () => true),
-      request: jest.fn(async () => true),
+      PERMISSIONS: {
+        ACCESS_FINE_LOCATION: 'android.permission.ACCESS_FINE_LOCATION',
+        ACCESS_BACKGROUND_LOCATION: 'android.permission.ACCESS_BACKGROUND_LOCATION',
+        POST_NOTIFICATIONS: 'android.permission.POST_NOTIFICATIONS',
+      },
+      check: permissoes.check ?? jest.fn(async () => true),
+      request: permissoes.request ?? jest.fn(async () => 'granted'),
     },
   }));
   return require('../src/services/geofenceService') as Service;
@@ -87,6 +108,143 @@ describe('agentC — resultado das geocercas', () => {
     const service = load('android', native);
 
     await expect(service.addGeofence(input)).resolves.toEqual({ ok: true });
+  });
+
+  it('converte os códigos nativos em motivos compreensíveis', async () => {
+    const native = nativeMock();
+    const error = Object.assign(new Error('permissão ausente'), {
+      code: 'no_permission',
+    });
+    native.addGeofence.mockRejectedValue(error);
+    const service = load('android', native);
+
+    await expect(service.addGeofence(input)).resolves.toEqual({
+      ok: false,
+      reason: 'no_permission',
+      detail: 'permissão ausente',
+    });
+  });
+
+  it('sincroniza o conjunto completo de cercas no nativo', async () => {
+    const native = nativeMock();
+    const service = load('android', native);
+
+    await expect(service.syncGeofences([input])).resolves.toEqual({ ok: true });
+    expect(native.syncGeofences).toHaveBeenCalledWith([
+      {
+        id: 'g1',
+        name: 'Casa',
+        title: 'Chegou em Casa',
+        latitude: -23.5,
+        longitude: -46.6,
+        radius: 100,
+      },
+    ]);
+  });
+
+  it('recusa mais de 100 cercas antes de chamar o nativo', async () => {
+    const native = nativeMock();
+    const service = load('android', native);
+    const many = Array.from({ length: 101 }, (_, index) => ({
+      ...input,
+      id: `g${index}`,
+    }));
+
+    await expect(service.syncGeofences(many)).resolves.toEqual({
+      ok: false,
+      reason: 'too_many',
+    });
+    expect(native.syncGeofences).not.toHaveBeenCalled();
+  });
+
+  it('informa as permissões necessárias para o aviso de chegada', async () => {
+    const native = nativeMock();
+    const service = load('android', native);
+
+    await expect(service.getGeofenceReadiness()).resolves.toEqual({
+      fineLocation: true,
+      backgroundLocation: true,
+      notifications: true,
+      channel: true,
+    });
+  });
+
+  it('diz quando o canal de notificações do aviso está bloqueado', async () => {
+    const native = nativeMock();
+    native.notificationChannelEnabled = jest.fn(async () => false);
+    const service = load('android', native);
+
+    await expect(service.getGeofenceReadiness()).resolves.toEqual({
+      fineLocation: true,
+      backgroundLocation: true,
+      notifications: true,
+      channel: false,
+    });
+  });
+
+  it('traduz os códigos novos do nativo em motivos compreensíveis', async () => {
+    const native = nativeMock();
+    const service = load('android', native);
+
+    const casos: [string, string][] = [
+      ['too_frequent', 'too_frequent'],
+      ['geofence_not_available', 'geofence_not_available'],
+      ['invalid_waypoint', 'invalid_waypoint'],
+    ];
+    for (const [codigo, razao] of casos) {
+      native.syncGeofences.mockRejectedValueOnce(
+        Object.assign(new Error(codigo), { code: codigo }),
+      );
+      await expect(service.syncGeofences([input])).resolves.toEqual({
+        ok: false,
+        reason: razao,
+        detail: codigo,
+      });
+    }
+  });
+
+  it('não deixa a promessa nativa pendurada para sempre', async () => {
+    jest.useFakeTimers();
+    try {
+      const native = nativeMock();
+      native.syncGeofences.mockImplementation(() => new Promise(() => {}));
+      const service = load('android', native);
+
+      const promessa = service.syncGeofences([input]);
+      await jest.advanceTimersByTimeAsync(120000);
+      await expect(promessa).resolves.toEqual({
+        ok: false,
+        reason: 'timeout',
+        detail: 'O pedido ao Android demorou demasiado tempo',
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('pede a localização em segundo plano e leva às definições quando o Android não pergunta', async () => {
+    const native = nativeMock();
+    const request = jest.fn(async () => 'denied');
+    const check = jest.fn(async (permission: string) =>
+      permission !== 'android.permission.ACCESS_BACKGROUND_LOCATION',
+    );
+    const service = load('android', native, { check, request });
+
+    await expect(service.requestBackgroundLocation()).resolves.toBe('settings');
+    expect(request).toHaveBeenCalledWith(
+      'android.permission.ACCESS_BACKGROUND_LOCATION',
+    );
+  });
+
+  it('aceita a localização em segundo plano quando o utilizador a concede', async () => {
+    const native = nativeMock();
+    const check = jest.fn(async (permission: string) =>
+      permission !== 'android.permission.ACCESS_BACKGROUND_LOCATION',
+    );
+    const request = jest.fn(async () => 'granted');
+    const service = load('android', native, { check, request });
+
+    await expect(service.requestBackgroundLocation()).resolves.toBe('granted');
   });
 
   it('removeGeofence espera a promise nativa em vez de a deixar pendurada', async () => {

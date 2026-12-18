@@ -53,7 +53,11 @@ import {
   updateWidget,
   widgetSupported,
 } from '../services/widgetService';
-import { requestNotificationPermission } from '../services/geofenceService';
+import {
+  requestBackgroundLocation,
+  requestNotificationPermission,
+} from '../services/geofenceService';
+import { openLocationSettings } from '../services/locationService';
 import { createStyles } from './parts/styles';
 import StatusPanels from './parts/StatusPanels';
 import ModeView from './parts/ModeView';
@@ -89,7 +93,7 @@ const CompassScreen = () => {
       return;
     }
     welcomedRef.current = true;
-    assistant.welcome();
+    void assistant.welcome();
   }, [assistant]);
 
   const { width, height } = useWindowDimensions();
@@ -207,6 +211,10 @@ const CompassScreen = () => {
     virtualMarker,
     assistantWaypoints,
     arrived,
+    geofenceIssues,
+    geofenceStatus,
+    activeGeofenceCount,
+    refreshGeofences,
     addWaypoint,
     addRemoteWaypoint,
     deleteWaypoint,
@@ -365,12 +373,25 @@ const CompassScreen = () => {
 
   const requestGeoNotifications = useCallback(async () => {
     await requestNotificationPermission();
+    refreshGeofences();
+  }, [refreshGeofences]);
+
+  const requestGeoBackground = useCallback(async () => {
+    const outcome = await requestBackgroundLocation();
+    // Do Android 11 em diante não há diálogo: o utilizador tem de escolher
+    // "Permitir sempre" nas definições da app.
+    if (outcome === 'settings') openLocationSettings();
+    refreshGeofences();
+  }, [refreshGeofences]);
+
+  const openGeoLocationSettings = useCallback(() => {
+    openLocationSettings();
   }, []);
 
   const openWaypoints = useCallback(() => {
     setSettingsVisible(false);
     setWpVisible(true);
-    requestGeoNotifications();
+    void requestGeoNotifications();
   }, [requestGeoNotifications]);
 
   const openMode = useCallback(
@@ -787,6 +808,16 @@ const CompassScreen = () => {
         hasFix={hasFix}
         activeWpId={activeWpId}
         pinnedId={virtualWpId}
+        geofenceIssues={geofenceIssues}
+        geofenceStatus={geofenceStatus}
+        activeGeofenceCount={activeGeofenceCount}
+        onRequestNotificationPermission={() => {
+          void requestGeoNotifications();
+        }}
+        onRequestBackgroundLocation={() => {
+          void requestGeoBackground();
+        }}
+        onOpenLocationSettings={openGeoLocationSettings}
         onActivateWaypoint={setActiveWpId}
         onPinWaypoint={selectVirtualWp}
         onAddWaypoint={addWaypoint}

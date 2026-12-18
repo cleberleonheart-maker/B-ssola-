@@ -226,6 +226,11 @@ dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
     implementation("androidx.biometric:biometric:1.1.0")
+    // Cercas de chegada (ideia #123): a API do framework
+    // (`LocationManager.addProximityAlert`) está depreciada desde o API 29 e
+    // é ela que fazia o aviso falhar nos aparelhos novos. O Play Services
+    // assume as cercas — `GeofencingClient` é a API que continua a funcionar.
+    implementation("com.google.android.gms:play-services-location:21.4.0")
 
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")

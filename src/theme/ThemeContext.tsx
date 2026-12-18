@@ -22,6 +22,7 @@ import {
   type ThemeAutoMode,
 } from './themeAuto';
 import { getLastLocation } from '../services/lastLocation';
+import ChristmasDecoration from '../components/ChristmasDecoration';
 
 const STORAGE_KEY = '@bussola/theme';
 const AUTO_MODE_KEY = '@bussola/themeAutoMode';
@@ -148,6 +149,7 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
           pointerEvents="none"
           style={[StyleSheet.absoluteFill, { backgroundColor: fadeColor, opacity: fade }]}
         />
+        <ChristmasDecoration />
       </View>
     </ThemeContext.Provider>
   );

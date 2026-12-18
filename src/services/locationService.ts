@@ -68,7 +68,7 @@ export const requestLocationPermission = async (
 };
 
 export const openLocationSettings = () => {
-  Linking.openSettings();
+  void Linking.openSettings();
 };
 
 export type LocationFix = {
@@ -91,7 +91,26 @@ export type WatchOptions = {
   relaxed?: boolean;
 };
 
-const toFix = (position: any): LocationFix => ({
+/**
+ * A posição que o módulo de geolocalização devolve.
+ *
+ * O tipo oficial (`GeolocationResponse`) não declara `provider`, mas o
+ * payload pode trazê-lo; aqui fica opcional para não perder esse dado.
+ */
+type GeolocationPosition = {
+  coords: {
+    latitude: number;
+    longitude: number;
+    accuracy: number | null;
+    altitude: number | null;
+    speed: number | null;
+    heading: number | null;
+    provider?: string | null;
+  };
+  timestamp: number;
+};
+
+const toFix = (position: GeolocationPosition): LocationFix => ({
   latitude: position.coords.latitude,
   longitude: position.coords.longitude,
   accuracy: position.coords.accuracy ?? null,

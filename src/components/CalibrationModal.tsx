@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import {
-  Modal,
   View,
   Text,
   Pressable,
   StyleSheet,
   ActivityIndicator,
 } from 'react-native';
+import Modal from './ChristmasModal';
 import {
   magnetometer,
   setUpdateIntervalForType,
@@ -202,10 +202,15 @@ const CalibrationModal = ({
       transparent
       animationType="slide"
       onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
+      <Pressable
+        style={styles.backdrop}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel={t('a11y_close_dialog')}>
         <Pressable
           style={[styles.card, { backgroundColor: colors.surface }]}
-          onPress={() => {}}>
+          onPress={() => {}}
+          accessible={false}>
           <Text style={[styles.title, { color: colors.text }]}>
             {t('cal_full_title')}
           </Text>

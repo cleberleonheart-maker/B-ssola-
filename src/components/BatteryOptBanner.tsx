@@ -29,7 +29,7 @@ const BatteryOptBanner = () => {
         // ignore
       }
     };
-    check();
+    void check();
     return () => {
       aliveRef.current = false;
       if (timerRef.current) {
@@ -76,7 +76,10 @@ const BatteryOptBanner = () => {
         <Pressable onPress={handleSettings} style={[styles.btnAlt, { borderColor: colors.border }]}>
           <Text style={[styles.btnAltText, { color: colors.text }]}>{t('batopt_settings')}</Text>
         </Pressable>
-        <Pressable onPress={handleHide}>
+        <Pressable
+          onPress={handleHide}
+          accessibilityRole="button"
+          accessibilityLabel={t('a11y_close')}>
           <Text style={[styles.hide, { color: colors.textMuted }]}>✕</Text>
         </Pressable>
       </View>

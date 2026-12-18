@@ -58,7 +58,7 @@ const FieldNotesSheet = ({
   };
 
   useEffect(() => {
-    loadNotes().then(setNotes);
+    void loadNotes().then(setNotes);
   }, []);
 
   const canAdd = text.trim().length > 0 && hasFix;
@@ -203,6 +203,9 @@ const FieldNotesSheet = ({
               <Pressable
                 onPress={takePhoto}
                 disabled={photoLoading}
+                accessibilityRole="button"
+                accessibilityLabel={t('a11y_take_photo')}
+                accessibilityState={{ disabled: photoLoading }}
                 style={[styles.iconBtn, { backgroundColor: colors.surfaceAlt }]}>
                 {photoLoading ? (
                   <ActivityIndicator size="small" color={colors.textMuted} />
@@ -214,6 +217,9 @@ const FieldNotesSheet = ({
             <Pressable
               onPress={add}
               disabled={!canAdd}
+              accessibilityRole="button"
+              accessibilityLabel={t('a11y_save_note')}
+              accessibilityState={{ disabled: !canAdd }}
               style={[
                 styles.iconBtn,
                 { backgroundColor: canAdd ? colors.primary : colors.surfaceAlt },
@@ -257,11 +263,16 @@ const FieldNotesSheet = ({
               <View style={styles.rowActions}>
                 <Pressable
                   onPress={() => openLink(googleMapsUrl(note.lat, note.lon))}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('a11y_open_map')}
                   style={[styles.miniBtn, { borderColor: colors.primary }]}>
                   <Text style={[styles.miniBtnTxt, { color: colors.primary }]}>🗺</Text>
                 </Pressable>
                 <Pressable
                   onPress={() => syncCloud(note)}
+                  accessibilityRole="switch"
+                  accessibilityLabel={t('a11y_sync_note')}
+                  accessibilityState={{ checked: note.cloudSynced }}
                   style={[styles.miniBtn, { borderColor: colors.border }]}>
                   <Text
                     style={[
@@ -273,6 +284,8 @@ const FieldNotesSheet = ({
                 </Pressable>
                 <Pressable
                   onPress={() => remove(note.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('a11y_delete_note')}
                   style={[styles.miniBtn, { borderColor: colors.border }]}>
                   <Text style={[styles.miniBtnTxt, { color: colors.danger }]}>🗑</Text>
                 </Pressable>

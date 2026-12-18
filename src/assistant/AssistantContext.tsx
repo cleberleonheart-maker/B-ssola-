@@ -209,7 +209,7 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
           ? t('as_wake_activated')
           : t('as_wake_deactivated');
         setMessages(prev => [...prev, createMessage('assistant', phrase, true)]);
-        speak(phrase);
+        void speak(phrase);
         return;
       }
 
@@ -236,7 +236,7 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
           createMessage('assistant', result.text, result.speak),
         ]);
         if (result.speak) {
-          speak(result.text);
+          void speak(result.text);
         }
         if (result.action) {
           actionHandlerRef.current(result.action);
@@ -274,7 +274,7 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
     pushHistory(engine.getMemory(), 'assistant', base);
     setOpen(true);
     setMessages(prev => [...prev, createMessage('assistant', base, true)]);
-    speak(base);
+    void speak(base);
   }, [t]);
 
   const clearWakeTimer = useCallback(() => {
@@ -350,7 +350,7 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
           clearWakeTimer();
           wakeTimerRef.current = setTimeout(() => {
             if (appActiveRef.current) {
-              beginSession('wake');
+              void beginSession('wake');
             }
           }, 3000);
         }
@@ -362,7 +362,7 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
   const scheduleWakeCycle = useCallback(() => {
     clearWakeTimer();
     wakeTimerRef.current = setTimeout(() => {
-      beginSession('wake');
+      void beginSession('wake');
     }, 450);
   }, [beginSession, clearWakeTimer]);
 
@@ -388,9 +388,9 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
       const until = Date.now() + minutes * 60_000;
       setMuted(true);
       setMutedUntil(until);
-      stopSpeaking();
+      void stopSpeaking();
       if (sessionActiveRef.current) {
-        stopSession();
+        void stopSession();
       }
       setListening(false);
       unmuteTimerRef.current = setTimeout(() => {
@@ -484,7 +484,7 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
       }
       // Comandos de ativar/desativar kefera são tratados direto, sem preview
       if (detectWakeCommand(text)) {
-        sendRef.current(text);
+        void sendRef.current(text);
         return;
       }
       const mode = voiceModeRef.current;
@@ -532,7 +532,7 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
           return;
         }
         // "Kefera, qual a minha latitude?" desperta E executa o comando
-        wakeDetected(stripWakeWord(text) || undefined);
+        void wakeDetected(stripWakeWord(text) || undefined);
         return;
       }
       if (mode === 'command') {
@@ -579,7 +579,7 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
     }
     clearWakeTimer();
     wakeTimerRef.current = setTimeout(() => {
-      beginSession('command');
+      void beginSession('command');
     }, 900);
   }, [beginSession, clearWakeTimer, scheduleWakeCycle]);
 
@@ -594,7 +594,7 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
     if (wakeOnRef.current && appActiveRef.current) {
       clearWakeTimer();
       wakeTimerRef.current = setTimeout(() => {
-        beginSession('wake');
+        void beginSession('wake');
       }, 2000);
     }
   }, [beginSession, clearWakeTimer, endCommandListening]);
@@ -660,7 +660,7 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
           await new Promise<void>(resolve => setTimeout(resolve, 350));
           clearWakeTimer();
           wakeTimerRef.current = setTimeout(() => {
-            beginSession('wake');
+            void beginSession('wake');
           }, 250);
         })();
         return;
@@ -676,7 +676,7 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
         voiceModeRef.current = 'command';
         clearWakeTimer();
         wakeTimerRef.current = setTimeout(() => {
-          beginSession('command');
+          void beginSession('command');
         }, 700);
         return;
       }
@@ -684,7 +684,7 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
       if (wakeOnRef.current && appActiveRef.current) {
         clearWakeTimer();
         wakeTimerRef.current = setTimeout(() => {
-          beginSession('wake');
+          void beginSession('wake');
         }, 200);
         return;
       }
@@ -704,18 +704,18 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
     AsyncStorage.setItem(WAKE_PREF_KEY, next ? '1' : '0').catch(() => {});
     if (next) {
       if (sessionActiveRef.current) {
-        stopSession();
+        void stopSession();
       }
       if (appActiveRef.current && voiceSupported) {
         clearWakeTimer();
         wakeTimerRef.current = setTimeout(() => {
-          beginSession('wake');
+          void beginSession('wake');
         }, 300);
       }
     } else {
       clearWakeTimer();
       if (sessionActiveRef.current) {
-        stopSession();
+        void stopSession();
       }
       setListening(false);
     }
@@ -728,7 +728,7 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
     if (sessionActiveRef.current) {
       await stopSession();
       if (wakeOnRef.current) {
-        beginSession('wake');
+        void beginSession('wake');
       }
       return;
     }
@@ -758,7 +758,7 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
   const clear = useCallback(() => {
     setMessages([]);
     engineRef.current?.clearConversationHistory();
-    stopSpeaking();
+    void stopSpeaking();
   }, []);
 
   const setContextData = useCallback((partial: Partial<AssistantContextData>) => {
@@ -772,7 +772,7 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
   const handleSetOpen = useCallback((next: boolean) => {
     setOpen(next);
     if (!next) {
-      stopSpeaking();
+      void stopSpeaking();
     }
   }, []);
 
@@ -819,7 +819,7 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
           // os outros wake timers
           clearWakeTimer();
           wakeTimerRef.current = setTimeout(() => {
-            beginSession('wake');
+            void beginSession('wake');
           }, 1500);
         }
       })
@@ -856,13 +856,13 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
       if (state === 'background' || state === 'inactive') {
         clearWakeTimer();
         if (sessionActiveRef.current) {
-          stopSession();
+          void stopSession();
         }
         setListening(false);
       } else if (wakeOnRef.current) {
         clearWakeTimer();
         wakeTimerRef.current = setTimeout(() => {
-          beginSession('wake');
+          void beginSession('wake');
         }, 1200);
       }
     });
@@ -874,7 +874,7 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
       clearWakeTimer();
       clearSettleTimer();
       clearUnmuteTimer();
-      stopSession();
+      void stopSession();
     };
   }, [
     beginSession,

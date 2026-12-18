@@ -170,7 +170,7 @@ export const useAssistantBridge = ({
           distance: formatDistance(guide.target.distance),
         })}`;
       }
-      speak(phrase);
+      void speak(phrase);
     }, 1000);
     return () => clearInterval(id);
   }, [voiceGuide, assistant.open, assistant.listening, t]);

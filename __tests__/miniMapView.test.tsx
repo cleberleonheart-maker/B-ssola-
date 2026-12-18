@@ -165,17 +165,17 @@ describe('MiniMapView', () => {
       const r = render({ location: fix() });
       expect(texts(r)).toContain('400 m');
 
-      act(() => pressables(r)[1].props.onPress());
+      void act(() => pressables(r)[1].props.onPress());
 
       expect(texts(r)).toContain('150 m');
     });
 
     it('afastar é o oposto de aproximar', () => {
       const r = render({ location: fix() });
-      act(() => pressables(r)[1].props.onPress());
+      void act(() => pressables(r)[1].props.onPress());
       expect(texts(r)).toContain('150 m');
 
-      act(() => pressables(r)[0].props.onPress());
+      void act(() => pressables(r)[0].props.onPress());
 
       expect(texts(r)).toContain('400 m');
     });
@@ -183,7 +183,7 @@ describe('MiniMapView', () => {
     it('não passa do nível mais fechado', () => {
       const r = render({ location: fix() });
       for (let i = 0; i < 9; i++) {
-        act(() => pressables(r)[1].props.onPress());
+        void act(() => pressables(r)[1].props.onPress());
       }
 
       expect(texts(r)).toContain('50.0 m');
@@ -192,7 +192,7 @@ describe('MiniMapView', () => {
     it('não passa do nível mais afastado', () => {
       const r = render({ location: fix() });
       for (let i = 0; i < 9; i++) {
-        act(() => pressables(r)[0].props.onPress());
+        void act(() => pressables(r)[0].props.onPress());
       }
 
       expect(texts(r)).toContain('400 m');

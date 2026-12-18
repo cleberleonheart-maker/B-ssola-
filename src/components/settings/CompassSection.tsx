@@ -96,6 +96,7 @@ const CompassSection = (props: Props) => {
             <Switch
               on={declination.enabled}
               onPress={() => setDecl({ enabled: !declination.enabled })}
+              label={t('set_decl_title')}
             />
           </View>
 
@@ -103,6 +104,8 @@ const CompassSection = (props: Props) => {
             <View style={styles.stepperRow}>
               <Pressable
                 onPress={() => setDecl({ degrees: round(declination.degrees - 0.5) })}
+                accessibilityRole="button"
+                accessibilityLabel={t('a11y_decrease_degree')}
                 style={[styles.stepperButton, { backgroundColor: colors.surfaceAlt }]}>
                 <Text style={[styles.stepperText, { color: colors.text }]}>−</Text>
               </Pressable>
@@ -112,6 +115,8 @@ const CompassSection = (props: Props) => {
               </Text>
               <Pressable
                 onPress={() => setDecl({ degrees: round(declination.degrees + 0.5) })}
+                accessibilityRole="button"
+                accessibilityLabel={t('a11y_increase_degree')}
                 style={[styles.stepperButton, { backgroundColor: colors.surfaceAlt }]}>
                 <Text style={[styles.stepperText, { color: colors.text }]}>+</Text>
               </Pressable>

@@ -1136,6 +1136,37 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     ui_odo_empty: 'Nenhuma distância registrada ainda. Caminhe com o app aberto para acumular.',
     ui_ar_vmark: 'Marco N',
     gf_notify_title: 'Bússola · Geofence',
+    gf_issue_no_play_services:
+      'O aviso de chegada não ficou ativo: este aparelho não tem o Google Play Services.',
+    gf_issue_no_permission:
+      'O aviso de chegada não ficou ativo: falta a permissão de localização precisa.',
+    gf_issue_no_background_permission:
+      'O aviso de chegada precisa da localização em segundo plano para funcionar com o ecrã apagado.',
+    gf_issue_notification_denied:
+      'As notificações estão bloqueadas, por isso o aviso de chegada não aparece.',
+    gf_issue_notification_blocked:
+      'As notificações do aviso de chegada estão desligadas nas definições do Android.',
+    gf_issue_too_many:
+      'Há mais de 100 pontos guardados: o aviso de chegada só fica ativo para os mais próximos.',
+    gf_issue_too_many_no_fix:
+      'Há mais de 100 pontos guardados: o aviso de chegada só fica ativo para os 100 primeiros da lista.',
+    gf_issue_too_frequent:
+      'O Android recusou o registo por-too-rápido. Tente de novo daqui a pouco.',
+    gf_issue_geofence_not_available:
+      'O serviço de localização do Android está indisponível. Ligue a localização para ativar o aviso de chegada.',
+    gf_issue_invalid_waypoint:
+      'Um dos pontos tem coordenadas inválidas, por isso o aviso de chegada não ficou ativo.',
+    gf_issue_timeout:
+      'O Android demorou demasiado tempo a responder e o aviso de chegada pode não ter ficado ativo.',
+    gf_issue_native_error: 'O aviso de chegada não pôde ser ativado.',
+    gf_issue_unsupported:
+      'Este aparelho não avisa quando chega a um ponto guardado.',
+    gf_issues_title: 'Aviso de chegada',
+    gf_allow_notifications: 'Permitir notificações',
+    gf_allow_background: 'Permitir em segundo plano',
+    gf_open_settings: 'Abrir configurações',
+    gf_status_syncing: 'A ativar o aviso de chegada…',
+    gf_status_active: 'Ativo em {count} ponto(s) guardado(s).',
 
     cf_title: 'Coordenadas',
     cf_decimal: 'Decimal',
@@ -1280,6 +1311,56 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     kefera_say_open: 'Abrir modo',
     kefera_mode_metal: 'detector',
     kefera_mode_sun: 'sol',
+
+    a11y_close: 'Fechar',
+    a11y_close_dialog: 'Fechar janela',
+    a11y_open_assistant: 'Abrir a assistente Kefera',
+    a11y_open_sos: 'Abrir emergência',
+    a11y_open_alerts: 'Abrir alertas civis',
+    a11y_open_settings: 'Abrir configurações',
+    a11y_open_coordinates: 'Abrir coordenadas',
+    a11y_refresh_location: 'Atualizar localização',
+    a11y_reset_odometer: 'Redefinir odômetro',
+    a11y_clear_chat: 'Limpar conversa',
+    a11y_microphone: 'Usar microfone',
+    a11y_send: 'Enviar mensagem',
+    a11y_take_photo: 'Tirar foto',
+    a11y_save_note: 'Salvar anotação',
+    a11y_open_map: 'Abrir no mapa',
+    a11y_sync_note: 'Sincronizar anotação',
+    a11y_delete_note: 'Excluir anotação',
+    a11y_delete_waypoint: 'Excluir ponto guardado',
+    a11y_remove_survey_point: 'Remover medição do levantamento',
+    a11y_decrease_distance: 'Diminuir distância',
+    a11y_increase_distance: 'Aumentar distância',
+    a11y_decrease_bpm: 'Diminuir cadência',
+    a11y_increase_bpm: 'Aumentar cadência',
+    a11y_decrease_degree: 'Diminuir declinação',
+    a11y_increase_degree: 'Aumentar declinação',
+    a11y_select_axis: 'Selecionar eixo {axis}',
+    a11y_delete_digit: 'Apagar o último dígito',
+    a11y_biometric_unlock: 'Desbloquear com biometria',
+    a11y_torch_on: 'Ligar a lanterna',
+    a11y_torch_off: 'Desligar a lanterna',
+    a11y_decrease_fov: 'Diminuir campo de visão',
+    a11y_increase_fov: 'Aumentar campo de visão',
+    a11y_preview_performance: 'Pré-visualização de desempenho',
+    a11y_preview_texture: 'Pré-visualização de textura',
+    map_zoom_out: 'Diminuir zoom',
+    map_zoom_in: 'Aumentar zoom',
+    map_base_import: 'Importar base cartográfica',
+    map_base_input_label: 'GeoJSON da base cartográfica',
+    a11y_clear_map_base: 'Limpar base cartográfica',
+    a11y_use_map_base: 'Usar base cartográfica',
+    wn_geofence_title: 'Avisos de chegada mais fiáveis',
+    wn_geofence_desc:
+      'As cercas usam o Google Play Services, respeitam as permissões e mostram qualquer falha.',
+    wn_a11y_title: 'Bússola acessível',
+    wn_a11y_desc:
+      'Os botões de ícone e os controlos sensoriais agora têm nome e estado para o TalkBack.',
+    wn_christmas_title: 'Natal em toda a app',
+    wn_christmas_desc:
+      'Símbolos natalinos em todas as telas e modais até o fim de 25 de dezembro.',
   },
 
   en: {
@@ -2389,6 +2470,36 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     ui_odo_empty: 'No distance recorded yet. Walk with the app open to accumulate.',
     ui_ar_vmark: 'North mark',
     gf_notify_title: 'Bussola · Geofence',
+    gf_issue_no_play_services:
+      'The arrival alert is not active: this device has no Google Play Services.',
+    gf_issue_no_permission:
+      'The arrival alert is not active: the precise location permission is missing.',
+    gf_issue_no_background_permission:
+      'The arrival alert needs background location to work with the screen off.',
+    gf_issue_notification_denied:
+      'Notifications are blocked, so the arrival alert cannot appear.',
+    gf_issue_notification_blocked:
+      'The arrival alert notifications are turned off in the Android settings.',
+    gf_issue_too_many:
+      'More than 100 saved points: the arrival alert is only active for the closest ones.',
+    gf_issue_too_many_no_fix:
+      'More than 100 saved points: the arrival alert is only active for the first 100 in the list.',
+    gf_issue_too_frequent:
+      'Android refused the registration because it came too quickly. Try again in a moment.',
+    gf_issue_geofence_not_available:
+      'The Android location service is unavailable. Turn location on to activate the arrival alert.',
+    gf_issue_invalid_waypoint:
+      'One of the points has invalid coordinates, so the arrival alert is not active.',
+    gf_issue_timeout:
+      'Android took too long to answer and the arrival alert may not be active.',
+    gf_issue_native_error: 'The arrival alert could not be turned on.',
+    gf_issue_unsupported: 'This device cannot warn when you reach a saved point.',
+    gf_issues_title: 'Arrival alert',
+    gf_allow_notifications: 'Allow notifications',
+    gf_allow_background: 'Allow in background',
+    gf_open_settings: 'Open settings',
+    gf_status_syncing: 'Turning on the arrival alert…',
+    gf_status_active: 'Active for {count} saved point(s).',
 
     cf_title: 'Coordinates',
     cf_decimal: 'Decimal',
@@ -2533,6 +2644,56 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     kefera_say_open: 'Open mode',
     kefera_mode_metal: 'detector',
     kefera_mode_sun: 'sun',
+
+    a11y_close: 'Close',
+    a11y_close_dialog: 'Close window',
+    a11y_open_assistant: 'Open the Kefera assistant',
+    a11y_open_sos: 'Open emergency',
+    a11y_open_alerts: 'Open civil alerts',
+    a11y_open_settings: 'Open settings',
+    a11y_open_coordinates: 'Open coordinates',
+    a11y_refresh_location: 'Refresh location',
+    a11y_reset_odometer: 'Reset odometer',
+    a11y_clear_chat: 'Clear conversation',
+    a11y_microphone: 'Use microphone',
+    a11y_send: 'Send message',
+    a11y_take_photo: 'Take photo',
+    a11y_save_note: 'Save note',
+    a11y_open_map: 'Open on map',
+    a11y_sync_note: 'Sync note',
+    a11y_delete_note: 'Delete note',
+    a11y_delete_waypoint: 'Delete saved point',
+    a11y_remove_survey_point: 'Remove survey measurement',
+    a11y_decrease_distance: 'Decrease distance',
+    a11y_increase_distance: 'Increase distance',
+    a11y_decrease_bpm: 'Decrease cadence',
+    a11y_increase_bpm: 'Increase cadence',
+    a11y_decrease_degree: 'Decrease declination',
+    a11y_increase_degree: 'Increase declination',
+    a11y_select_axis: 'Select {axis} axis',
+    a11y_delete_digit: 'Delete last digit',
+    a11y_biometric_unlock: 'Unlock with biometrics',
+    a11y_torch_on: 'Turn on torch',
+    a11y_torch_off: 'Turn off torch',
+    a11y_decrease_fov: 'Decrease field of view',
+    a11y_increase_fov: 'Increase field of view',
+    a11y_preview_performance: 'Performance preview',
+    a11y_preview_texture: 'Texture preview',
+    map_zoom_out: 'Zoom out',
+    map_zoom_in: 'Zoom in',
+    map_base_import: 'Import map base',
+    map_base_input_label: 'Basemap GeoJSON',
+    a11y_clear_map_base: 'Clear map base',
+    a11y_use_map_base: 'Use map base',
+    wn_geofence_title: 'More reliable arrival alerts',
+    wn_geofence_desc:
+      'Geofences use Google Play Services, respect permissions and show any failure.',
+    wn_a11y_title: 'Accessible Bússola',
+    wn_a11y_desc:
+      'Icon buttons and sensor controls now have names and states for TalkBack.',
+    wn_christmas_title: 'Christmas across the app',
+    wn_christmas_desc:
+      'Christmas symbols on every screen and modal until the end of December 25.',
   },
 
   es: {
@@ -3640,6 +3801,37 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     ui_odo_empty: 'Todavía no hay distancia registrada. Camina con el app abierto para acumular.',
     ui_ar_vmark: 'Marca N',
     gf_notify_title: 'Bússola · Geofence',
+    gf_issue_no_play_services:
+      'El aviso de llegada no está activo: este dispositivo no tiene Google Play Services.',
+    gf_issue_no_permission:
+      'El aviso de llegada no está activo: falta el permiso de ubicación precisa.',
+    gf_issue_no_background_permission:
+      'El aviso de llegada necesita la ubicación en segundo plano para funcionar con la pantalla apagada.',
+    gf_issue_notification_denied:
+      'Las notificaciones están bloqueadas, por lo que el aviso de llegada no puede aparecer.',
+    gf_issue_notification_blocked:
+      'Las notificaciones del aviso de llegada están apagadas en los ajustes de Android.',
+    gf_issue_too_many:
+      'Hay más de 100 puntos guardados: el aviso de llegada sólo está activo para los más cercanos.',
+    gf_issue_too_many_no_fix:
+      'Hay más de 100 puntos guardados: el aviso de llegada sólo está activo para los primeros 100 de la lista.',
+    gf_issue_too_frequent:
+      'Android rechazó el registro por ser demasiado rápido. Inténtalo de nuevo en un momento.',
+    gf_issue_geofence_not_available:
+      'El servicio de ubicación de Android no está disponible. Activa la ubicación para activar el aviso de llegada.',
+    gf_issue_invalid_waypoint:
+      'Uno de los puntos tiene coordenadas inválidas, por lo que el aviso de llegada no está activo.',
+    gf_issue_timeout:
+      'Android tardó demasiado en responder y el aviso de llegada puede no estar activo.',
+    gf_issue_native_error: 'No se pudo activar el aviso de llegada.',
+    gf_issue_unsupported:
+      'Este dispositivo no avisa cuando llegas a un punto guardado.',
+    gf_issues_title: 'Aviso de llegada',
+    gf_allow_notifications: 'Permitir notificaciones',
+    gf_allow_background: 'Permitir en segundo plano',
+    gf_open_settings: 'Abrir ajustes',
+    gf_status_syncing: 'Activando el aviso de llegada…',
+    gf_status_active: 'Activo en {count} punto(s) guardado(s).',
 
     cf_title: 'Coordenadas',
     cf_decimal: 'Decimal',
@@ -3784,5 +3976,55 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     kefera_say_open: 'Abrir modo',
     kefera_mode_metal: 'detector',
     kefera_mode_sun: 'sol',
+
+    a11y_close: 'Cerrar',
+    a11y_close_dialog: 'Cerrar ventana',
+    a11y_open_assistant: 'Abrir la asistente Kefera',
+    a11y_open_sos: 'Abrir emergencia',
+    a11y_open_alerts: 'Abrir alertas civiles',
+    a11y_open_settings: 'Abrir ajustes',
+    a11y_open_coordinates: 'Abrir coordenadas',
+    a11y_refresh_location: 'Actualizar ubicación',
+    a11y_reset_odometer: 'Reiniciar odómetro',
+    a11y_clear_chat: 'Limpiar conversación',
+    a11y_microphone: 'Usar micrófono',
+    a11y_send: 'Enviar mensaje',
+    a11y_take_photo: 'Tomar foto',
+    a11y_save_note: 'Guardar anotación',
+    a11y_open_map: 'Abrir en el mapa',
+    a11y_sync_note: 'Sincronizar anotación',
+    a11y_delete_note: 'Eliminar anotación',
+    a11y_delete_waypoint: 'Eliminar punto guardado',
+    a11y_remove_survey_point: 'Quitar medición del levantamiento',
+    a11y_decrease_distance: 'Reducir distancia',
+    a11y_increase_distance: 'Aumentar distancia',
+    a11y_decrease_bpm: 'Reducir cadencia',
+    a11y_increase_bpm: 'Aumentar cadencia',
+    a11y_decrease_degree: 'Reducir declinación',
+    a11y_increase_degree: 'Aumentar declinación',
+    a11y_select_axis: 'Seleccionar eje {axis}',
+    a11y_delete_digit: 'Borrar el último dígito',
+    a11y_biometric_unlock: 'Desbloquear con biometría',
+    a11y_torch_on: 'Encender la linterna',
+    a11y_torch_off: 'Apagar la linterna',
+    a11y_decrease_fov: 'Reducir campo de visión',
+    a11y_increase_fov: 'Aumentar campo de visión',
+    a11y_preview_performance: 'Vista previa de rendimiento',
+    a11y_preview_texture: 'Vista previa de textura',
+    map_zoom_out: 'Alejar zoom',
+    map_zoom_in: 'Acercar zoom',
+    map_base_import: 'Importar base cartográfica',
+    map_base_input_label: 'GeoJSON de la base cartográfica',
+    a11y_clear_map_base: 'Limpiar base cartográfica',
+    a11y_use_map_base: 'Usar base cartográfica',
+    wn_geofence_title: 'Avisos de llegada más fiables',
+    wn_geofence_desc:
+      'Las geocercas usan Google Play Services, respetan los permisos y muestran cualquier fallo.',
+    wn_a11y_title: 'Bússola accesible',
+    wn_a11y_desc:
+      'Los botones de icono y los controles de sensores ahora tienen nombre y estado para TalkBack.',
+    wn_christmas_title: 'Navidad en toda la app',
+    wn_christmas_desc:
+      'Símbolos navideños en todas las pantallas y modales hasta el final del 25 de diciembre.',
   },
 };

@@ -86,7 +86,7 @@ const MetalDetectorView = ({ active }: Props) => {
 
   useEffect(() => {
     let cancelled = false;
-    loadMetalCalibration().then(cal => {
+    void loadMetalCalibration().then(cal => {
       if (cancelled || !cal) return;
       baselineRef.current = cal.baseline;
       setBaseline(cal.baseline);

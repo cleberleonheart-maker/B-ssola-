@@ -277,6 +277,8 @@ const ModeView = (props: Props) => {
           <View style={styles.mapTabs}>
             <Pressable
               onPress={() => setMapView('map')}
+              accessibilityRole="button"
+              accessibilityState={{ selected: mapView === 'map' }}
               style={[
                 styles.mapTab,
                 mapView === 'map' ? styles.mapTabActive : styles.mapTabIdle,
@@ -291,6 +293,8 @@ const ModeView = (props: Props) => {
             </Pressable>
             <Pressable
               onPress={() => setMapView('whereabouts')}
+              accessibilityRole="button"
+              accessibilityState={{ selected: mapView === 'whereabouts' }}
               style={[
                 styles.mapTab,
                 mapView === 'whereabouts' ? styles.mapTabActive : styles.mapTabIdle,

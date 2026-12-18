@@ -28,7 +28,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     let mounted = true;
-    (async () => {
+    void (async () => {
       try {
         const stored = await migrateKey(LEGACY_LANG_KEY, LANG_KEY);
         if (mounted && stored && LANGS.some(l => l.key === stored)) {

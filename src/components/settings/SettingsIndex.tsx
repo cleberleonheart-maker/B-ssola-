@@ -42,6 +42,8 @@ const SettingsIndex = ({ sections, active, onSelect }: Props) => {
             <Pressable
               key={section.id}
               onPress={() => onSelect(section.id)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
               style={[
                 styles.indexChip,
                 {

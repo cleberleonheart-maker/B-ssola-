@@ -413,7 +413,7 @@ const MiniMapView = ({ active, location, heading, baseMapGeoJson }: Props) => {
           <View style={styles.baseActions}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={label('map_base_clear', 'Limpar base')}
+              accessibilityLabel={t('a11y_clear_map_base')}
               onPress={clearBaseMap}
               style={[styles.baseBtn, { borderColor: colors.border }]}>
               <Text style={[styles.baseBtnText, { color: colors.textMuted }]}>
@@ -422,7 +422,7 @@ const MiniMapView = ({ active, location, heading, baseMapGeoJson }: Props) => {
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={label('map_base_use', 'Usar base')}
+              accessibilityLabel={t('a11y_use_map_base')}
               onPress={applyBaseMap}
               style={[styles.baseBtn, { borderColor: colors.primary }]}>
               <Text style={[styles.baseBtnText, { color: colors.primary }]}>
@@ -431,7 +431,7 @@ const MiniMapView = ({ active, location, heading, baseMapGeoJson }: Props) => {
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={label('map_base_close', 'Fechar')}
+              accessibilityLabel={t('a11y_close')}
               onPress={() => setShowBaseInput(false)}
               style={styles.baseBtn}>
               <Text style={[styles.baseBtnText, { color: colors.textMuted }]}>

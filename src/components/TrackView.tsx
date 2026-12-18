@@ -100,7 +100,7 @@ const TrackView = ({ location, heading = 0, mils = false }: Props) => {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    loadTracks().then(setSaved);
+    void loadTracks().then(setSaved);
   }, []);
 
   const start = useCallback(() => {
@@ -174,7 +174,7 @@ const TrackView = ({ location, heading = 0, mils = false }: Props) => {
       pois: poisRef.current,
       ...stats,
     };
-    saveTrack(track).then(setSaved);
+    void saveTrack(track).then(setSaved);
     pointsRef.current = [];
     poisRef.current = [];
     lastPtRef.current = null;

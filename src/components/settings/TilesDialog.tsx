@@ -34,10 +34,10 @@ const TilesDialog = ({ onClose }: Props) => {
 
   useEffect(() => {
     let alive = true;
-    getAddedTiles().then(modes => {
+    void getAddedTiles().then(modes => {
       if (alive) setAdded(modes);
     });
-    isSosTileAdded().then(on => {
+    void isSosTileAdded().then(on => {
       if (alive) setSosAdded(on);
     });
     return () => {
@@ -55,7 +55,12 @@ const TilesDialog = ({ onClose }: Props) => {
 
   return (
     <View style={styles.overlay}>
-      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+      <Pressable
+        style={StyleSheet.absoluteFill}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel={t('a11y_close_dialog')}
+      />
       <View style={[styles.card, { backgroundColor: colors.surface }]}>
         <Text style={[styles.title, { color: colors.text }]}>🧩 {t('tiles_title')}</Text>
         <Text style={[styles.sub, { color: colors.textMuted }]}>{t('tiles_sub')}</Text>

@@ -561,7 +561,10 @@ const EmfReaderView = ({
                     <Text style={[styles.surveyTime, { color: colors.textMuted }]}>
                       {formatTime(point.createdAt)}
                     </Text>
-                    <Pressable onPress={() => removeSurveyPoint(point.id)}>
+                    <Pressable
+                      onPress={() => removeSurveyPoint(point.id)}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('a11y_remove_survey_point')}>
                       <Text style={[styles.surveyRemove, { color: colors.textMuted }]}>
                         🗑
                       </Text>

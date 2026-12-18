@@ -61,15 +61,89 @@ describe('agentC — contratos nativos por leitura', () => {
     }
   });
 
-  it('a geocerca usa intenção imutável, verifica permissão e remove com removeProximityAlert', () => {
+  it('a geocerca usa Play Services, intenção mutável e permissões completas', () => {
+    expect(geofence).toContain('GeofencingClient');
+    expect(geofence).toContain('GeofencingRequest.Builder');
+    expect(geofence).toContain('client.addGeofences');
+    expect(geofence).toContain('client.removeGeofences');
+    expect(geofence).toContain('fun syncGeofences');
     expect(geofence).toContain('Manifest.permission.ACCESS_FINE_LOCATION');
-    expect(geofence).toContain('Manifest.permission.ACCESS_COARSE_LOCATION');
-    expect(geofence).toContain('PendingIntent.getBroadcast');
-    expect(geofence).toContain('PendingIntent.FLAG_IMMUTABLE');
-    expect(geofence).toContain('lm.removeProximityAlert(pi)');
-    expect(geofence).not.toMatch(
-      /@SuppressLint\("MissingPermission"\)\s*@ReactMethod\s*fun removeGeofence/,
+    expect(geofence).toContain('Manifest.permission.ACCESS_BACKGROUND_LOCATION');
+    expect(geofence).not.toContain('.addProximityAlert(');
+
+    const pending = corpoDe(geofence, /fun pendingIntent\(context: Context\)/);
+    expect(pending).toContain('PendingIntent.FLAG_MUTABLE');
+    expect(pending).toContain('PendingIntent.FLAG_IMMUTABLE');
+  });
+
+  it('a geocerca valida as coordenadas antes de mexer no registo do Android', () => {
+    const parse = corpoDe(geofence, /private fun parseItems\(/);
+    expect(parse).toContain('latitude < -90.0');
+    expect(parse).toContain('latitude > 90.0');
+    expect(parse).toContain('longitude < -180.0');
+    expect(parse).toContain('longitude > 180.0');
+    expect(parse).toContain('radius <= 0f');
+
+    const sync = corpoDe(geofence, /fun syncGeofences\(/);
+    expect(sync).toContain('promise.reject("invalid_waypoint"');
+  });
+
+  it('a geocerca traduz o código do Android numa palavra que o app entende', () => {
+    const codigo = corpoDe(geofence, /private fun codigoDoErro\(/);
+    expect(codigo).toContain('GeofenceStatusCodes.GEOFENCE_TOO_MANY_GEOFENCES');
+    expect(codigo).toContain('GeofenceStatusCodes.GEOFENCE_INSUFFICIENT_LOCATION_PERMISSION');
+    expect(codigo).toContain('GeofenceStatusCodes.GEOFENCE_REQUEST_TOO_FREQUENT');
+    expect(codigo).toContain('GeofenceStatusCodes.GEOFENCE_NOT_AVAILABLE');
+    expect(codigo).toContain('"too_many"');
+    expect(codigo).toContain('"no_permission"');
+    expect(codigo).toContain('"too_frequent"');
+    expect(codigo).toContain('"geofence_not_available"');
+  });
+
+  it('a sincronização é diferencial: só regista as cercas novas ou mudadas', () => {
+    const sync = corpoDe(geofence, /fun syncGeofences\(/);
+    expect(sync).toContain('val toAdd = desired.filter');
+    expect(sync).toContain('previous.latitude != item.latitude');
+    expect(sync).toContain('val stale = stored.map');
+    expect(sync).toContain('client.removeGeofences(stale)');
+    // Nada a fazer: não chama o Android.
+    expect(sync).toContain('if (toAdd.isEmpty() && stale.isEmpty())');
+  });
+
+  it('as operações com o Android passam por uma fila, uma de cada vez', () => {
+    expect(geofence).toContain('fun runExclusive(');
+    expect(geofence).toContain('Executors.newSingleThreadExecutor');
+    const add = corpoDe(geofence, /fun addGeofence\(/);
+    expect(add).toContain('GeofenceBridge.runExclusive');
+    const sync = corpoDe(geofence, /fun syncGeofences\(/);
+    expect(sync).toContain('GeofenceBridge.runExclusive');
+  });
+
+  it('o registo do Android espera pelo intervalo mínimo entre pedidos', () => {
+    expect(geofence).toContain('MIN_REQUEST_GAP_MS');
+    expect(geofence).toContain('fun slotDelayMs');
+    const sync = corpoDe(geofence, /fun syncGeofences\(/);
+    expect(sync).toContain('GeofenceBridge.slotDelayMs');
+    expect(sync).toContain('postDelayed');
+  });
+
+  it('o app sabe se o canal de notificações do aviso está bloqueado', () => {
+    expect(geofence).toContain('fun notificationChannelEnabled');
+    expect(geofence).toContain('NotificationManager.IMPORTANCE_NONE');
+  });
+
+  it('a geocerca recupera depois do arranque e quando deixa de estar disponível', () => {
+    expect(geofence).toContain('class GeofenceBootReceiver');
+    expect(geofence).toContain('Intent.ACTION_BOOT_COMPLETED');
+    expect(geofence).toContain('Intent.ACTION_MY_PACKAGE_REPLACED');
+    expect(geofence).toContain('GeofenceStatusCodes.GEOFENCE_NOT_AVAILABLE');
+
+    const manifest = ler(
+      path.join(RAIZ, 'android', 'app', 'src', 'main', 'AndroidManifest.xml'),
     );
+    expect(manifest).toContain('android.permission.RECEIVE_BOOT_COMPLETED');
+    expect(manifest).toContain('android:name=".GeofenceBootReceiver"');
+    expect(manifest).toContain('android.intent.action.MY_PACKAGE_REPLACED');
   });
 
   it('o texto da geocerca e o nome por omissão vêm dos recursos nos três idiomas', () => {

@@ -11,7 +11,6 @@ import {
   Easing,
   Keyboard,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -28,6 +27,7 @@ import { spacing, radius } from '../theme/colors';
 import { useAssistant } from '../assistant/AssistantContext';
 import type { ChatMessage } from '../assistant/types';
 import KeferaAvatar from './KeferaAvatar';
+import Modal from './ChristmasModal';
 import { formatTime } from '../utils/compass';
 
 const SUGGESTION_KEYS = [
@@ -267,7 +267,12 @@ const AssistantModal = () => {
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.root}>
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)} />
+        <Pressable
+          style={styles.backdrop}
+          onPress={() => setOpen(false)}
+          accessibilityRole="button"
+          accessibilityLabel={t('a11y_close_dialog')}
+        />
 
         <View
           style={[
@@ -315,18 +320,27 @@ const AssistantModal = () => {
                 onPress={toggleWake}
                 hitSlop={8}
                 style={[styles.iconButton, wakeOn && styles.wakeButtonActive]}
+                accessibilityRole="switch"
                 accessibilityLabel={
                   wakeOn ? t('as_wake_on_label') : t('as_wake_off_label')
-                }>
+                }
+                accessibilityState={{ checked: wakeOn }}>
                 <Text style={styles.iconBadge}>{wakeOn ? '👂' : '🙉'}</Text>
               </Pressable>
-              <Pressable onPress={clear} hitSlop={8} style={styles.iconButton}>
+              <Pressable
+                onPress={clear}
+                hitSlop={8}
+                style={styles.iconButton}
+                accessibilityRole="button"
+                accessibilityLabel={t('a11y_clear_chat')}>
                 <Text style={styles.iconBadge}>🗑</Text>
               </Pressable>
               <Pressable
                 onPress={() => setOpen(false)}
                 hitSlop={8}
-                style={styles.iconButton}>
+                style={styles.iconButton}
+                accessibilityRole="button"
+                accessibilityLabel={t('a11y_close')}>
                 <Text style={styles.iconBadge}>✕</Text>
               </Pressable>
             </View>
@@ -370,7 +384,7 @@ const AssistantModal = () => {
                         key={key}
                         onPress={() => {
                           setInput('');
-                          runSend(suggestion);
+                          void runSend(suggestion);
                         }}
                         style={styles.chip}>
                         <Text style={styles.chipText}>{suggestion}</Text>
@@ -469,7 +483,13 @@ const AssistantModal = () => {
                   styles.micButton,
                   listening && styles.micButtonActive,
                   (!voiceSupported || !ready) && styles.micButtonDisabled,
-                ]}>
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={t('a11y_microphone')}
+                accessibilityState={{
+                  disabled: !voiceSupported || !ready,
+                  busy: listening,
+                }}>
                 <Text style={styles.micIcon}>{listening ? '🔴' : '🎤'}</Text>
               </Pressable>
               <TextInput
@@ -492,7 +512,10 @@ const AssistantModal = () => {
                 style={[
                   styles.sendButton,
                   !input.trim() && styles.sendButtonDisabled,
-                ]}>
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={t('a11y_send')}
+                accessibilityState={{ disabled: !input.trim() }}>
                 <Text style={styles.sendIcon}>➤</Text>
               </Pressable>
             </View>

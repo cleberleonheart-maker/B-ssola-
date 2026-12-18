@@ -42,7 +42,12 @@ const LinkEmailDialog = ({
 
   return (
     <View style={styles.pinOverlay}>
-      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+      <Pressable
+        style={StyleSheet.absoluteFill}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel={t('a11y_close_dialog')}
+      />
       <View style={[styles.importCard, { backgroundColor: colors.surface }]}>
         <Text style={[styles.pinTitle, { color: colors.text }]}>
           {t('account_link_title')}

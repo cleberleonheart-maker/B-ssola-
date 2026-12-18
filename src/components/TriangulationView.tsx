@@ -141,6 +141,8 @@ export const TriangulationView = ({
     return (
       <Pressable
         onPress={() => setTab(key)}
+        accessibilityRole="button"
+        accessibilityState={{ selected: picked }}
         style={[
           styles.tab,
           picked ? styles.tabActive : styles.tabIdle,

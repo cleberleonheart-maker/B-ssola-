@@ -23,7 +23,7 @@ const LocationGate = ({ children }: { children: React.ReactNode }) => {
   const [denied, setDenied] = useState(false);
 
   useEffect(() => {
-    checkLocationPermission().then(status => {
+    void checkLocationPermission().then(status => {
       if (status === 'granted') {
         setGranted(true);
         setLoading(false);

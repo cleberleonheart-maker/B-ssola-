@@ -53,7 +53,7 @@ const SosSection = ({
   useEffect(() => {
     if (!sosSenderSupported) return;
     let alive = true;
-    canSendSmsSilently().then(ok => {
+    void canSendSmsSilently().then(ok => {
       if (alive) setSmsOk(ok);
     });
     return () => {

@@ -58,7 +58,12 @@ const CompassHeader = ({
   styles,
 }: CompassHeaderProps) => (
   <View style={styles.header}>
-    <Pressable onPress={onOpenAssistant} style={styles.roundButton} hitSlop={12}>
+    <Pressable
+      onPress={onOpenAssistant}
+      style={styles.roundButton}
+      hitSlop={12}
+      accessibilityRole="button"
+      accessibilityLabel={t('a11y_open_assistant')}>
       <KeferaAvatar size={30} />
     </Pressable>
     <View style={styles.headerText}>
@@ -73,20 +78,35 @@ const CompassHeader = ({
               })}
         </Text>
       ) : (
-        <Pressable onPress={onGoHome} hitSlop={8}>
+        <Pressable onPress={onGoHome} hitSlop={8} accessibilityRole="button">
           <Text style={[styles.headerSubtitle, styles.homeLink]}>
             {'‹ '}{t('ui_back_home')}
           </Text>
         </Pressable>
       )}
     </View>
-    <Pressable onPress={onOpenSos} style={styles.roundButton} hitSlop={12}>
+    <Pressable
+      onPress={onOpenSos}
+      style={styles.roundButton}
+      hitSlop={12}
+      accessibilityRole="button"
+      accessibilityLabel={t('a11y_open_sos')}>
       <Text style={styles.roundButtonIcon}>🆘</Text>
     </Pressable>
-    <Pressable onPress={onOpenAlerts} style={styles.roundButton} hitSlop={12}>
+    <Pressable
+      onPress={onOpenAlerts}
+      style={styles.roundButton}
+      hitSlop={12}
+      accessibilityRole="button"
+      accessibilityLabel={t('a11y_open_alerts')}>
       <Text style={styles.roundButtonIcon}>🚨</Text>
     </Pressable>
-    <Pressable onPress={onOpenSettings} style={styles.roundButton} hitSlop={12}>
+    <Pressable
+      onPress={onOpenSettings}
+      style={styles.roundButton}
+      hitSlop={12}
+      accessibilityRole="button"
+      accessibilityLabel={t('a11y_open_settings')}>
       <Text style={styles.roundButtonIcon}>⚙</Text>
     </Pressable>
   </View>
