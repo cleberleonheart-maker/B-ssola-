@@ -8,7 +8,7 @@
 # Uso (no Termux do telemóvel):
 #   bash validar-termux.sh                 # descarrega o APK do release e instala
 #   bash validar-termux.sh caminho.apk     # instala um APK já descarregado
-#   ASSET=bussola-v214.apk bash validar-termux.sh
+#   ASSET=bussola-v215.apk bash validar-termux.sh
 #
 # A instalação é por cima ("-r") e o APK é do mesmo key de produção: os pontos,
 # as notas, o PIN e o levantamento de EMF ficam como estavam.
@@ -17,8 +17,8 @@ set -euo pipefail
 PKG="com.bussola.app"
 ACT="$PKG/.MainActivity"
 REPO="cleberleonheart-maker/B-ssola-"
-ASSET="${ASSET:-bussola-v214.apk}"
-SHA="${SHA:-64f17f02bc98b85d7a237f3f31038265fa83f75db4cc7433de15cfdc5ff60e45}"
+ASSET="${ASSET:-bussola-v215.apk}"
+SHA="${SHA:-8ec9f4e46c843c04ad28ed2d0cfcf833c2a7175dfc01f971ba9cf75a70899d54}"
 DIR="${DIR:-$HOME/bussola}"
 
 APK="${1:-$DIR/$ASSET}"
@@ -74,9 +74,14 @@ echo "   logcat -s ReactNativeJS:V AndroidRuntime:E | tail -100"
 echo
 echo "== o guião (à mão, no aparelho) =="
 cat <<'GUIA'
-1. "What was done": in build 214 there should be 3 lines — more reliable arrival
-   alerts, an accessible compass and Christmas across the app. Check that the
-   Christmas symbols appear on screens and modals through December 25.
+ 1. "What was done": in build 215 there should be 4 lines — the PIN has an
+    attempt lockout, compass without GPS, alerts work offline and New Year
+    week. Check: deny the location permission and tap "Continue without GPS" —
+    the compass must show the magnetometer heading; cut the network and open
+    the alerts — it must show "Offline — showing the last saved result" with
+    the fetch time; enter the PIN wrong 5 times — the screen must lock with a
+    counted wait. The Christmas symbols show through December 25; from the 26th
+    they change to fireworks and party until January 1.
 2. Attack mode: in Settings > SOS, tap "📨 Quiet SMS sending" and allow the
    permission. Put the "🚨 SOS" tile in the Quick Settings panel and lock the
    phone. Tap the tile: the app must NOT open, the screen must not light up,
