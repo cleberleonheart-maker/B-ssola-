@@ -692,8 +692,8 @@ class GeofenceModule(private val reactContext: ReactApplicationContext) :
           latitude = latitude,
           longitude = longitude,
           radius = maxOf(radius, MIN_RADIUS_METERS),
-          notifyExit = map.getBoolean("notifyExit", false),
-          text = (map.getString("text", "") ?: "").take(MAX_TEXT_LEN),
+          notifyExit = map.hasKey("notifyExit") && map.getBoolean("notifyExit"),
+          text = (map.getString("text") ?: "").take(MAX_TEXT_LEN),
           windowStartMin = janelaMinuta(map, "windowStart"),
           windowEndMin = janelaMinuta(map, "windowEnd"),
         ),
@@ -707,7 +707,8 @@ class GeofenceModule(private val reactContext: ReactApplicationContext) :
    * 0–1439) é 24 horas. Um valor partido não pode calar a cerca por engano.
    */
   private fun janelaMinuta(map: ReadableMap, chave: String): Int {
-    val valor = map.getInt(chave, -1)
+    if (!map.hasKey(chave)) return -1
+    val valor = map.getInt(chave)
     return if (valor in 0..1439) valor else -1
   }
 
