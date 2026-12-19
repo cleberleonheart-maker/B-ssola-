@@ -7,7 +7,7 @@
 # escrito, porque nenhuma máquina sabe se a impressão digital destravou.
 #
 # Uso:
-#   bash scripts/validar-apk.sh                    # usa o APK do release 215
+#   bash scripts/validar-apk.sh                    # usa o APK do release 216
 #   bash scripts/validar-apk.sh /caminho/app.apk   # usa um APK local
 #   SKIP_INSTALL=1 bash scripts/validar-apk.sh     # não instala, só vigia
 #
@@ -22,8 +22,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PKG="com.bussola.app"
 ACT="$PKG/.MainActivity"
 REPO="cleberleonheart-maker/B-ssola-"
-ASSET="bussola-v215.apk"
-SHA="8ec9f4e46c843c04ad28ed2d0cfcf833c2a7175dfc01f971ba9cf75a70899d54"
+ASSET="bussola-v216.apk"
+SHA="2da1b3a45c48b622adf1fcfb9e50f8eeaba13851f01ac6c52fe5d7d7d3883b85"
 VIGIA_S=45
 
 APK="${1:-}"
@@ -101,14 +101,14 @@ fi
 echo
 echo "== o guião que falta (à mão, no aparelho) =="
 cat <<'GUIA'
- 1. "O que foi feito": no build 215 devem aparecer 4 linhas — o PIN tem trava
-    de tentativas, bússola sem GPS, alertas funcionam sem rede e semana do ano
-    novo. Confirma: nega a permissão de localização e toca em "Continuar sem
-    GPS" — a bússola tem de mostrar o rumo do magnetómetro; corta a rede e
-    abre os alertas — tem de aparecer "Sem rede — último resultado guardado"
-    com a hora da consulta; erra o PIN 5 vezes — o ecrã tem de bloquear com a
-    espera contada. Os símbolos natalinos aparecem até 25/12; a partir do dia
-    26 trocam por fogos e festa até 1/1.
+ 1. "O que foi feito": no build 216 devem aparecer 2 linhas — geocercas à sua
+    medida e histórico de chegadas. Confirma: em Pontos, toca no ⚙ de um ponto
+    — o editor tem de abrir com o raio (100–500 m em passos de 50), o aviso ao
+    sair, a janela de horário e o texto próprio; muda o raio e volta a abrir o
+    editor para ver se ficou gravado. Deita-te na cerca com o aviso de saída
+    ligado: tens de receber os dois avisos (chegar e sair). Toca em "Ver
+    histórico": as chegadas de hoje têm de aparecer com a hora, a precisão e a
+    bateria.
 2. Modo de assalto: em Definições > SOS, toca em "📨 Envio de SMS em silêncio" e
    permite a permissão. Põe a tile "🚨 Assalto" no painel de Definições
    Rápidas e bloqueia o telemóvel. Toca na tile: a app NÃO pode abrir, o ecrã
