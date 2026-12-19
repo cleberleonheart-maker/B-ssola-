@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import {
-  fetchCivilAlerts,
-  fetchCurrentTemperature,
+  fetchCivilAlertsWithCache,
   isSevere,
 } from '../../services/alertsService';
 import { showAlertNotification } from '../../services/notifications';
@@ -41,13 +40,19 @@ export const useWeatherAlerts = (
     if (alertsCheckedRef.current) return;
     alertsCheckedRef.current = true;
     let cancelled = false;
-    fetchCivilAlerts(latitude, longitude)
+    fetchCivilAlertsWithCache(latitude, longitude)
       .then(result => {
         if (cancelled) return;
-        if (isSevere(result)) {
+        if (result.temperature != null) {
+          setWidgetTemp(`${Math.round(result.temperature)}°C`);
+        }
+        // O cache não notifica: um aviso severo de há duas horas não deve
+        // tocar o telefone como se fosse novo.
+        if (result.source !== 'network') return;
+        if (isSevere(result.alerts)) {
           onSevere();
         }
-        result.weather
+        result.alerts.weather
           .filter(
             alert => alert.severity === 'orange' || alert.severity === 'red',
           )
@@ -58,13 +63,6 @@ export const useWeatherAlerts = (
               showAlertNotification(alert, t).catch(() => {});
             }
           });
-      })
-      .catch(() => {});
-    fetchCurrentTemperature(latitude, longitude)
-      .then(temp => {
-        if (!cancelled && temp != null) {
-          setWidgetTemp(`${Math.round(temp)}°C`);
-        }
       })
       .catch(() => {});
     return () => {
@@ -80,13 +78,17 @@ export const useWeatherAlerts = (
     const check = () => {
       const fix = latestFixRef.current;
       if (fix.latitude === 0 && fix.longitude === 0) return;
-      fetchCivilAlerts(fix.latitude, fix.longitude)
+      fetchCivilAlertsWithCache(fix.latitude, fix.longitude)
         .then(result => {
           if (!active) return;
-          if (isSevere(result)) {
+          if (result.temperature != null) {
+            setWidgetTemp(`${Math.round(result.temperature)}°C`);
+          }
+          if (result.source !== 'network') return;
+          if (isSevere(result.alerts)) {
             onSevere();
           }
-          result.weather
+          result.alerts.weather
             .filter(
               alert => alert.severity === 'orange' || alert.severity === 'red',
             )
@@ -97,13 +99,6 @@ export const useWeatherAlerts = (
                 showAlertNotification(alert, t).catch(() => {});
               }
             });
-        })
-        .catch(() => {});
-      fetchCurrentTemperature(fix.latitude, fix.longitude)
-        .then(temp => {
-          if (active && temp != null) {
-            setWidgetTemp(`${Math.round(temp)}°C`);
-          }
         })
         .catch(() => {});
     };

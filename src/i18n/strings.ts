@@ -348,6 +348,8 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     lock_bio_on: 'A impressão digital ou o desbloqueio do telemóvel destranca o app.',
     lock_bio_off: 'Desligada: o app só aceita o PIN.',
     lock_bio_unavailable: 'A biometria não está disponível neste aparelho.',
+    lock_locked: 'Muitas tentativas. Tente de novo em {time}.',
+    lock_attempts_left: 'Tentativas restantes antes do bloqueio: {n}',
 
     set_section_data: 'Dados e partilha',
     set_section_cloud: 'Nuvem',
@@ -491,6 +493,11 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     locgate_allow: 'Permitir localização',
     locgate_denied: 'Permissão negada. Habilite em Ajustes do sistema.',
     locgate_open: 'Abrir configurações',
+    locgate_continue_without_gps: 'Continuar sem GPS',
+    nogps_title: 'Bússola sem GPS',
+    nogps_note:
+      'O rumo vem do magnetómetro (norte magnético). Sem localização ficam de fora as distâncias, o mapa, os alertas e o "onde estive".',
+    nogps_ask_again: 'Permitir localização',
     cal_full_title: 'Calibração da bússola',
     cal_sun_label: '☀️ Verificar pelo Sol',
     cal_sun_no_gps: 'Ative o GPS para calcular a posição do sol.',
@@ -778,6 +785,8 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     al_loading: 'Buscando alertas…',
     al_error: 'Não foi possível buscar os alertas agora. Verifique a conexão.',
     al_retry: 'Tentar de novo',
+    al_offline: 'Sem rede — último resultado guardado',
+    al_stale: 'Consultado às {time}',
     al_none: 'Nenhum alerta ativo na sua região agora.',
     al_section_weather: 'Clima',
     al_section_quakes: 'Terremotos',
@@ -1361,6 +1370,18 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_christmas_title: 'Natal em toda a app',
     wn_christmas_desc:
       'Símbolos natalinos em todas as telas e modais até o fim de 25 de dezembro.',
+    wn_pinlock_title: 'O PIN tem trava de tentativas',
+    wn_pinlock_desc:
+      'Depois de 5 PINs errados o ecrã bloqueia e a espera cresce a cada tentativa: 30 s, 1 min, 5 min e 15 min.',
+    wn_nogps_title: 'Bússola sem GPS',
+    wn_nogps_desc:
+      'Sem permissão de localização, a app mostra o rumo do magnetómetro e continua a funcionar.',
+    wn_alertscache_title: 'Alertas funcionam sem rede',
+    wn_alertscache_desc:
+      'Sem conexão, os últimos alertas guardados continuam à vista — com a hora da consulta.',
+    wn_newyear_title: 'Semana do ano novo',
+    wn_newyear_desc:
+      'Do dia 26 de dezembro ao dia 1 de janeiro, os símbolos mudam para fogos e festa.',
   },
 
   en: {
@@ -1682,6 +1703,8 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     lock_bio_on: 'The fingerprint or the device unlock opens the app.',
     lock_bio_off: 'Off: the app only accepts the PIN.',
     lock_bio_unavailable: 'Biometrics are not available on this device.',
+    lock_locked: 'Too many attempts. Try again in {time}.',
+    lock_attempts_left: 'Attempts left before lockout: {n}',
 
     set_section_data: 'Data & sharing',
     set_section_cloud: 'Cloud',
@@ -1825,6 +1848,11 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     locgate_allow: 'Allow location',
     locgate_denied: 'Permission denied. Enable it in system settings.',
     locgate_open: 'Open settings',
+    locgate_continue_without_gps: 'Continue without GPS',
+    nogps_title: 'Compass without GPS',
+    nogps_note:
+      'The heading comes from the magnetometer (magnetic north). Without location, distances, the map, alerts and "where I have been" stay out.',
+    nogps_ask_again: 'Allow location',
     cal_full_title: 'Compass calibration',
     cal_sun_label: '☀️ Verify by Sun',
     cal_sun_no_gps: 'Turn on GPS to compute the sun position.',
@@ -2111,6 +2139,8 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     al_loading: 'Searching for alerts…',
     al_error: 'Could not fetch alerts right now. Check your connection.',
     al_retry: 'Try again',
+    al_offline: 'Offline — showing the last saved result',
+    al_stale: 'Fetched at {time}',
     al_none: 'No active alerts in your region right now.',
     al_section_weather: 'Weather',
     al_section_quakes: 'Earthquakes',
@@ -2694,6 +2724,18 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_christmas_title: 'Christmas across the app',
     wn_christmas_desc:
       'Christmas symbols on every screen and modal until the end of December 25.',
+    wn_pinlock_title: 'The PIN has an attempt lockout',
+    wn_pinlock_desc:
+      'After 5 wrong PINs the screen locks and the wait grows with every attempt: 30 s, 1 min, 5 min and 15 min.',
+    wn_nogps_title: 'Compass without GPS',
+    wn_nogps_desc:
+      'Without location permission, the app shows the magnetometer heading and keeps working.',
+    wn_alertscache_title: 'Alerts work offline',
+    wn_alertscache_desc:
+      'With no connection, the last saved alerts stay on screen — with the time they were fetched.',
+    wn_newyear_title: 'New Year week',
+    wn_newyear_desc:
+      'From December 26 to January 1, the symbols change to fireworks and party.',
   },
 
   es: {
@@ -3015,6 +3057,8 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     lock_bio_on: 'La huella dactilar o el desbloqueo del móvil abre el app.',
     lock_bio_off: 'Desactivada: el app solo acepta el PIN.',
     lock_bio_unavailable: 'La biometría no está disponible en este dispositivo.',
+    lock_locked: 'Demasiados intentos. Inténtalo de nuevo en {time}.',
+    lock_attempts_left: 'Intentos restantes antes del bloqueo: {n}',
 
     set_section_data: 'Datos y compartir',
     set_section_cloud: 'Nube',
@@ -3158,6 +3202,11 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     locgate_allow: 'Permitir ubicación',
     locgate_denied: 'Permiso denegado. Habilítalo en los ajustes del sistema.',
     locgate_open: 'Abrir ajustes',
+    locgate_continue_without_gps: 'Continuar sin GPS',
+    nogps_title: 'Brújula sin GPS',
+    nogps_note:
+      'El rumbo viene del magnetómetro (norte magnético). Sin ubicación quedan fuera las distancias, el mapa, las alertas y el "dónde estuve".',
+    nogps_ask_again: 'Permitir ubicación',
     cal_full_title: 'Calibración de la brújula',
     cal_sun_label: '☀️ Verificar con el Sol',
     cal_sun_no_gps: 'Activa el GPS para calcular la posición del sol.',
@@ -3444,6 +3493,8 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     al_loading: 'Buscando alertas…',
     al_error: 'No se pudieron obtener las alertas ahora. Revisa tu conexión.',
     al_retry: 'Intentar de nuevo',
+    al_offline: 'Sin red — último resultado guardado',
+    al_stale: 'Consultado a las {time}',
     al_none: 'No hay alertas activas en tu región ahora mismo.',
     al_section_weather: 'Clima',
     al_section_quakes: 'Terremotos',
@@ -4026,5 +4077,17 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_christmas_title: 'Navidad en toda la app',
     wn_christmas_desc:
       'Símbolos navideños en todas las pantallas y modales hasta el final del 25 de diciembre.',
+    wn_pinlock_title: 'El PIN tiene bloqueo por intentos',
+    wn_pinlock_desc:
+      'Tras 5 PINs incorrectos la pantalla se bloquea y la espera crece en cada intento: 30 s, 1 min, 5 min y 15 min.',
+    wn_nogps_title: 'Brújula sin GPS',
+    wn_nogps_desc:
+      'Sin permiso de ubicación, la app muestra el rumbo del magnetómetro y sigue funcionando.',
+    wn_alertscache_title: 'Los avisos funcionan sin red',
+    wn_alertscache_desc:
+      'Sin conexión, los últimos avisos guardados siguen a la vista — con la hora de la consulta.',
+    wn_newyear_title: 'Semana de año nuevo',
+    wn_newyear_desc:
+      'Del 26 de diciembre al 1 de enero, los símbolos cambian a fuegos y fiesta.',
   },
 };

@@ -13,8 +13,9 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { spacing, radius } from '../theme/colors';
 import { formatTime } from '../utils/compass';
 import {
-  fetchCivilAlerts,
+  fetchCivilAlertsWithCache,
   type CivilAlerts,
+  type CivilAlertsSource,
   type WeatherAlert,
 } from '../services/alertsService';
 
@@ -31,9 +32,13 @@ const AlertsModal = ({ visible, latitude, longitude, onClose }: Props) => {
   const [alerts, setAlerts] = useState<CivilAlerts | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  const [source, setSource] = useState<CivilAlertsSource | null>(null);
+  const [fetchedAt, setFetchedAt] = useState<number | null>(null);
 
   const load = async () => {
     setError(false);
+    setSource(null);
+    setFetchedAt(null);
     if (latitude === 0 && longitude === 0) {
       setAlerts({ weather: [], quakes: [] });
       setLoading(false);
@@ -41,8 +46,10 @@ const AlertsModal = ({ visible, latitude, longitude, onClose }: Props) => {
     }
     setLoading(true);
     try {
-      const result = await fetchCivilAlerts(latitude, longitude);
-      setAlerts(result);
+      const result = await fetchCivilAlertsWithCache(latitude, longitude);
+      setAlerts(result.alerts);
+      setSource(result.source);
+      setFetchedAt(result.fetchedAt);
     } catch {
       setError(true);
     } finally {
@@ -88,6 +95,21 @@ const AlertsModal = ({ visible, latitude, longitude, onClose }: Props) => {
               {t('al_subtitle')}
             </Text>
           </View>
+
+          {source === 'cache' && (
+            <View
+              style={[
+                styles.offlineBox,
+                { backgroundColor: colors.surfaceAlt },
+              ]}>
+              <Text style={[styles.offlineTitle, { color: colors.warning }]}>
+                {t('al_offline')}
+              </Text>
+              <Text style={[styles.offlineText, { color: colors.textMuted }]}>
+                {t('al_stale', { time: formatTime(fetchedAt ?? 0) })}
+              </Text>
+            </View>
+          )}
 
           {loading ? (
             <View style={styles.centerWrap}>
@@ -286,6 +308,20 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: 13,
     textAlign: 'center',
+  },
+  offlineBox: {
+    borderRadius: radius.md,
+    padding: spacing.sm,
+    marginBottom: spacing.md,
+    alignItems: 'center',
+  },
+  offlineTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  offlineText: {
+    fontSize: 11,
+    marginTop: 2,
   },
   retryButton: {
     marginTop: spacing.md,

@@ -1,11 +1,23 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
+  fetchCivilAlertsWithCache,
   fetchCurrentTemperature,
   fetchNearbyQuakes,
   inmetRings,
   pointInRing,
   parseInmetSeverity,
   parseCurrentTemperature,
+  type WeatherAlert,
 } from '../src/services/alertsService';
+import {
+  ALERTS_CACHE_KEY,
+  CACHE_MAX_AGE_MS,
+  CACHE_MAX_DISTANCE_M,
+  isCacheUsable,
+  loadAlertsCache,
+  pruneExpired,
+  type AlertsCache,
+} from '../src/services/alertsCache';
 
 describe('inmetRings', () => {
   it('extrai o anel de um Polygon', () => {
@@ -146,5 +158,141 @@ describe('fetchCurrentTemperature', () => {
       .fn()
       .mockRejectedValue(new Error('network_error')) as unknown as typeof fetch;
     expect(await fetchCurrentTemperature(-23.5, -46.6)).toBeNull();
+  });
+});
+
+const alerta = (expires: number | null): WeatherAlert => ({
+  event: 'Tempestade',
+  headline: null,
+  description: null,
+  instruction: null,
+  severity: 'orange',
+  awareness_type: 'teste',
+  effective: null,
+  expires,
+});
+
+describe('cache offline dos alertas', () => {
+  const originalFetch = globalThis.fetch;
+  const agora = 1_700_000_000_000;
+
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it('descarta o aviso que já expirou', () => {
+    const alertas = pruneExpired(
+      {
+        weather: [alerta(agora - 1000), alerta(agora + 1000), alerta(null)],
+        quakes: [],
+      },
+      agora,
+    );
+    expect(alertas.weather).toHaveLength(2);
+  });
+
+  it('descarta o sismo com mais de 24 h', () => {
+    const alertas = pruneExpired(
+      {
+        weather: [],
+        quakes: [
+          { mag: 4, place: 'a', time: agora - 25 * 60 * 60 * 1000, distanceKm: 10 },
+          { mag: 4, place: 'b', time: agora - 60 * 60 * 1000, distanceKm: 10 },
+        ],
+      },
+      agora,
+    );
+    expect(alertas.quakes).toHaveLength(1);
+  });
+
+  const cache = (overrides: Partial<AlertsCache> = {}): AlertsCache => ({
+    fetchedAt: agora,
+    lat: -23.55,
+    lon: -46.63,
+    alerts: { weather: [], quakes: [] },
+    temperature: 21,
+    ...overrides,
+  });
+
+  it('sem cache não há nada para mostrar', () => {
+    expect(isCacheUsable(null, -23.55, -46.63, agora)).toBe(false);
+  });
+
+  it('cache recente e perto serve', () => {
+    expect(isCacheUsable(cache(), -23.55, -46.63, agora + 60_000)).toBe(true);
+  });
+
+  it('cache velho demais não serve', () => {
+    expect(
+      isCacheUsable(cache(), -23.55, -46.63, agora + CACHE_MAX_AGE_MS + 1),
+    ).toBe(false);
+  });
+
+  it('cache de longe não serve: os avisos são por área', () => {
+    expect(isCacheUsable(cache(), -10.0, -20.0, agora)).toBe(false);
+  });
+
+  it('relógio para trás invalida o cache', () => {
+    expect(isCacheUsable(cache(), -23.55, -46.63, agora - 1000)).toBe(false);
+  });
+
+  it('dado corrompido devolve null em vez de partir a app', async () => {
+    await AsyncStorage.setItem(ALERTS_CACHE_KEY, '{isto nao e json');
+    expect(await loadAlertsCache()).toBeNull();
+  });
+
+  it('com rede os alertas vêm da rede e o cache fica gravado', async () => {
+    globalThis.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ features: [], current: { temperature_2m: 19 } }),
+    }) as unknown as typeof fetch;
+
+    const result = await fetchCivilAlertsWithCache(-23.55, -46.63);
+    expect(result.source).toBe('network');
+    expect(result.temperature).toBe(19);
+
+    const guardado = await loadAlertsCache();
+    expect(guardado).not.toBeNull();
+    expect(guardado?.temperature).toBe(19);
+  });
+
+  it('sem rede mostra o cache, já sem os avisos expirados', async () => {
+    await AsyncStorage.setItem(
+      ALERTS_CACHE_KEY,
+      JSON.stringify(
+        cache({
+          fetchedAt: Date.now(),
+          alerts: {
+            weather: [alerta(Date.now() - 1000), alerta(Date.now() + 100_000)],
+            quakes: [],
+          },
+        }),
+      ),
+    );
+    globalThis.fetch = jest
+      .fn()
+      .mockRejectedValue(new Error('network_error')) as unknown as typeof fetch;
+
+    const result = await fetchCivilAlertsWithCache(-23.55, -46.63);
+    expect(result.source).toBe('cache');
+    expect(result.alerts.weather).toHaveLength(1);
+    expect(result.temperature).toBe(21);
+  });
+
+  it('sem rede e sem cache não há o que mostrar', async () => {
+    globalThis.fetch = jest
+      .fn()
+      .mockRejectedValue(new Error('network_error')) as unknown as typeof fetch;
+    await expect(fetchCivilAlertsWithCache(-23.55, -46.63)).rejects.toThrow(
+      'alerts_unavailable',
+    );
+  });
+
+  it('o limite de distância é de 50 km', () => {
+    expect(CACHE_MAX_DISTANCE_M).toBe(50_000);
   });
 });

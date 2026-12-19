@@ -1820,8 +1820,62 @@ API depreciada no Kotlin), a #114 (a reescrita integral do AsyncStorage) e a
       esconder a redução de frequência.
 
 - [ ] **133. 🧭 Rota com vários waypoints** — selecionar dois ou mais pontos
-      guardados, ordenar a visita e mostrar a distância total, o próximo
-      segmento, o rumo e uma estimativa de chegada. A primeira versão pode
-      usar segmentos em linha reta e distância de haversine, com uma nota
-      explícita de que não é navegação com curvas; depois pode usar a trilha
-      gravada ou uma base cartográfica offline quando existir.
+  guardados, ordenar a visita e mostrar a distância total, o próximo
+  segmento, o rumo e uma estimativa de chegada. A primeira versão pode
+  usar segmentos em linha reta e distância de haversine, com uma nota
+  explícita de que não é navegação com curvas; depois pode usar a trilha
+  gravada ou uma base cartográfica offline quando existir.
+
+## Ideias novas (18/12/2026, 11ª leva — trava do PIN, campo sem GPS e cache de alertas)
+
+- [x] **134. 🔒 Limite de tentativas do PIN** — ✅ feito na v7.84 (code 215).
+  Um PIN de 4 dígitos tem 10 000 combinações; sem limite, quem tem o
+  telemóvel emprestado basta carregar números ao acaso. Agora, depois de
+  5 PINs errados o ecrã bloqueia e a espera cresce a cada rodada: 30 s,
+  1 min, 5 min e 15 min (o teto). O bloqueio sobrevive ao reinício do
+  app, a biometria bem-sucedida zera a contagem, e mexer no relógio do
+  telemóvel para trás dá a espera maior. Regra pura em
+  `src/utils/pinAttempts.ts`, estado partilhado em
+  `src/services/pinAttemptsService.ts`, ecrã em `src/components/LockScreen.tsx`.
+
+- [x] **135. 🧭 Bússola sem GPS** — ✅ feito na v7.84 (code 215).
+  Quando a permissão de localização é negada, o ecrã de bloqueio ganha o
+  botão "Continuar sem GPS": um ecrã à parte (`CompassWithoutGps.tsx`) mostra
+  o dial, o rumo em graus/mils e o ponto cardeal, tudo do magnetómetro e do
+  acelerómetro, com a nota honesta do que fica de fora (distâncias, mapa,
+  alertas e "onde estive") e um botão para pedir a permissão de novo.
+  A versão completa — degradar a tela inteira — fica para depois.
+
+- [x] **136. 📴 Cache offline dos alertas civis** — ✅ feito na v7.84
+  (code 215). A última resposta válida (open-meteo, sismos, INMET e IPMA,
+  mais a temperatura) fica guardada em `src/services/alertsCache.ts` com a
+  hora da consulta e o local; serve até 6 h e só a menos de 50 km. Sem rede,
+  `fetchCivilAlertsWithCache` devolve o cache com a fonte `cache`, o modal
+  mostra "Sem rede — último resultado guardado" com a hora, e o cache nunca
+  dispara notificação (só a rede notifica). Alertas expirados saem na hora
+  (`pruneExpired`), e sismos caducam aos 24 h.
+
+- [ ] **137. 📍 Geocercas avançadas** — hoje a cerca é fixa nos 150 m e
+  vale para todos os pontos. Permitir raio por ponto (100–500 m), aviso
+  ao sair, janela de horário (só vigia de noite, por exemplo) e texto
+  próprio na notificação. Continua a valer o limite de 100 cercas do
+  sistema, escolhendo as mais próximas.
+
+- [ ] **138. 🧾 Histórico de chegadas** — registar quando se entrou e
+  quando se saiu de cada cerca, com a precisão do fix e a bateria do
+  aparelho. Serve para responder "quando cheguei mesmo?" e para perceber
+  cercas que disparam no sítio errado.
+
+- [ ] **139. 🛡️ Central de privacidade** — uma tela que mostra o que a
+  app guardou (waypoints, trilhas, notas, posição), que permissões usa
+  em segundo plano e um botão para limpar tudo. Hoje essa informação
+  está espalhada por várias telas.
+
+- [ ] **140. 🔄 Importar waypoints** — trazer pontos de fora por QR,
+  GeoJSON ou ligação partilhada. A base cartográfica e as trilhas já
+  aceitam importação; os pontos guardados, não.
+
+- [ ] **141. 🧲 Qualidade do rumo** — quando o sensor está mal calibrado
+  ou longe de ferro, a bússola mostra um número e não avisa que esse
+  número é ruído. Mostrar a confiança da leitura (dispersão das
+  amostras, estado da calibração) e o aviso correspondente.

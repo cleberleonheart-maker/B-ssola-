@@ -16,8 +16,32 @@ const CHRISTMAS_SYMBOLS: ReadonlyArray<{ symbol: string; style: TextStyle }> = [
   { symbol: '🎅', style: { bottom: '5%', left: '11%', fontSize: 26 } },
 ];
 
+const NEW_YEAR_SYMBOLS: ReadonlyArray<{ symbol: string; style: TextStyle }> = [
+  { symbol: '🎆', style: { top: '6%', left: '3%', fontSize: 30 } },
+  { symbol: '🥂', style: { top: '17%', right: '4%', fontSize: 24 } },
+  { symbol: '🎉', style: { top: '36%', right: '2%', fontSize: 23 } },
+  { symbol: '🎊', style: { bottom: '31%', left: '4%', fontSize: 23 } },
+  { symbol: '✨', style: { bottom: '17%', right: '6%', fontSize: 24 } },
+  { symbol: '🧨', style: { bottom: '5%', left: '11%', fontSize: 24 } },
+];
+
+export type FestivePeriod = 'christmas' | 'newyear';
+
 export const isChristmasPeriod = (date: Date): boolean =>
   date.getMonth() === 11 && date.getDate() <= 25;
+
+export const isNewYearPeriod = (date: Date): boolean => {
+  const month = date.getMonth();
+  const day = date.getDate();
+  if (month === 11 && day >= 26) return true;
+  return month === 0 && day === 1;
+};
+
+export const festivePeriod = (date: Date): FestivePeriod | null => {
+  if (isChristmasPeriod(date)) return 'christmas';
+  if (isNewYearPeriod(date)) return 'newyear';
+  return null;
+};
 
 const unrefTimer = (timer: ReturnType<typeof setTimeout>) => {
   const candidate = timer as unknown as { unref?: () => void };
@@ -25,12 +49,12 @@ const unrefTimer = (timer: ReturnType<typeof setTimeout>) => {
 };
 
 const ChristmasDecoration = () => {
-  const [visible, setVisible] = useState(() => isChristmasPeriod(new Date()));
+  const [period, setPeriod] = useState(() => festivePeriod(new Date()));
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
 
-    const refresh = () => setVisible(isChristmasPeriod(new Date()));
+    const refresh = () => setPeriod(festivePeriod(new Date()));
     const schedule = () => {
       if (timer !== null) {
         clearTimeout(timer);
@@ -62,9 +86,11 @@ const ChristmasDecoration = () => {
     };
   }, []);
 
-  if (!visible) {
+  if (!period) {
     return null;
   }
+
+  const symbols = period === 'christmas' ? CHRISTMAS_SYMBOLS : NEW_YEAR_SYMBOLS;
 
   return (
     <View
@@ -73,7 +99,7 @@ const ChristmasDecoration = () => {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={styles.overlay}>
-      {CHRISTMAS_SYMBOLS.map(({ symbol, style }, index) => (
+      {symbols.map(({ symbol, style }, index) => (
         <Text
           key={`${symbol}-${index}`}
           allowFontScaling={false}

@@ -32,6 +32,12 @@ import {
 } from '../services/preferencesService';
 import { buildBackup, applyBackup, type BackupMode } from '../services/backupService';
 import {
+  getPinAttempts,
+  resetPinAttempts,
+  savePinAttempts,
+} from '../services/pinAttemptsService';
+import { isPinLocked, registerFailedAttempt } from '../utils/pinAttempts';
+import {
   getTotals,
   resetToday,
   flushOdometer,
@@ -535,7 +541,17 @@ const CompassScreen = () => {
 
   const handleVerifyPin = useCallback(async (pin: string): Promise<boolean> => {
     const stored = await loadLockPin();
-    return stored != null && stored === pin;
+    const ok = stored != null && stored === pin;
+    if (ok) {
+      resetPinAttempts();
+      return true;
+    }
+    const now = Date.now();
+    const current = getPinAttempts();
+    if (!isPinLocked(current, now)) {
+      savePinAttempts(registerFailedAttempt(current, now));
+    }
+    return false;
   }, []);
 
   const handleSetPin = useCallback(async (pin: string | null) => {
@@ -544,6 +560,7 @@ const CompassScreen = () => {
     } else {
       await saveLockPin(pin);
     }
+    resetPinAttempts();
   }, []);
 
   const handleExportBackup = useCallback(async () => {

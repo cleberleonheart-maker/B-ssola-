@@ -11,6 +11,10 @@ import { useTheme, useThemeColors } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { spacing, radius } from '../theme/colors';
 import { isBiometricAvailable, authenticateBiometric } from '../services/biometric';
+import {
+  PIN_FAILURES_BEFORE_LOCK,
+  formatLockWait,
+} from '../utils/pinAttempts';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'];
 
@@ -18,16 +22,29 @@ type Props = {
   onUnlock: (pin: string) => boolean;
   /** A biometria pode estar desligada nas Configurações. */
   biometricEnabled?: boolean;
+  /** Epoch ms até quando o ecrã fica bloqueado por tentativas erradas. */
+  lockedUntil?: number | null;
+  /** Tentativas que faltam até ao bloqueio. */
+  attemptsLeft?: number;
 };
 
-const LockScreen = ({ onUnlock, biometricEnabled = true }: Props) => {
+const LockScreen = ({
+  onUnlock,
+  biometricEnabled = true,
+  lockedUntil = null,
+  attemptsLeft = PIN_FAILURES_BEFORE_LOCK,
+}: Props) => {
   const { theme } = useTheme();
   const colors = useThemeColors();
   const { t } = useLanguage();
   const [entered, setEntered] = useState('');
   const [error, setError] = useState(false);
   const [bioAvailable, setBioAvailable] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const locked = lockedUntil != null && now < lockedUntil;
+  const remaining = lockedUntil != null ? Math.max(0, lockedUntil - now) : 0;
 
   useEffect(() => {
     return () => {
@@ -67,8 +84,15 @@ const LockScreen = ({ onUnlock, biometricEnabled = true }: Props) => {
     }
   }, [canUseBio, doBiometric]);
 
+  useEffect(() => {
+    if (!locked) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [locked]);
+
   const press = useCallback(
     (key: string) => {
+      if (locked) return;
       if (key === '⌫') {
         setEntered(prev => prev.slice(0, -1));
         setError(false);
@@ -91,7 +115,7 @@ const LockScreen = ({ onUnlock, biometricEnabled = true }: Props) => {
         }
       }
     },
-    [entered, onUnlock],
+    [entered, locked, onUnlock],
   );
 
   return (
@@ -120,10 +144,23 @@ const LockScreen = ({ onUnlock, biometricEnabled = true }: Props) => {
           ))}
         </View>
 
-        {error && (
+        {locked ? (
           <Text style={[styles.errorText, { color: colors.danger }]}>
-            {t('lock_pin_wrong')}
+            {t('lock_locked', { time: formatLockWait(remaining) })}
           </Text>
+        ) : (
+          <>
+            {error && (
+              <Text style={[styles.errorText, { color: colors.danger }]}>
+                {t('lock_pin_wrong')}
+              </Text>
+            )}
+            {error && attemptsLeft > 0 && attemptsLeft < PIN_FAILURES_BEFORE_LOCK && (
+              <Text style={[styles.hintText, { color: colors.textMuted }]}>
+                {t('lock_attempts_left', { n: attemptsLeft })}
+              </Text>
+            )}
+          </>
         )}
 
           <View style={styles.keypad}>
@@ -131,9 +168,10 @@ const LockScreen = ({ onUnlock, biometricEnabled = true }: Props) => {
               <Pressable
                 key={`${key}-${i}`}
                 onPress={() => press(key)}
-                disabled={key === ''}
+                disabled={key === '' || locked}
                 accessibilityRole="button"
                 accessibilityLabel={key === '⌫' ? t('a11y_delete_digit') : undefined}
+                accessibilityState={{ disabled: key === '' || locked }}
                 style={({ pressed }) => [
                   styles.key,
                   {
@@ -142,6 +180,7 @@ const LockScreen = ({ onUnlock, biometricEnabled = true }: Props) => {
                       : theme === 'dark'
                         ? colors.surface
                         : '#0000000c',
+                    opacity: locked ? 0.4 : 1,
                   },
                   key === '' && styles.keyEmpty,
                 ]}>
@@ -240,6 +279,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginBottom: spacing.md,
     height: 18,
+  },
+  hintText: {
+    fontSize: 12,
+    marginBottom: spacing.md,
+    height: 16,
+    textAlign: 'center',
   },
   keypad: {
     ...keyGrid,

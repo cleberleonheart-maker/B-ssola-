@@ -1,4 +1,11 @@
 import { haversine } from '../utils/geo';
+import {
+  isCacheUsable,
+  loadAlertsCache,
+  pruneExpired,
+  saveAlertsCache,
+  type AlertsCache,
+} from './alertsCache';
 
 export type WeatherAlert = {
   event: string;
@@ -47,6 +54,8 @@ type RawInmetAlert = {
 
 const REQUEST_TIMEOUT = 10000;
 
+export type SourceResult<T> = { data: T; ok: boolean };
+
 const fetchJson = async (url: string): Promise<unknown> => {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
@@ -80,10 +89,10 @@ const toTime = (raw?: string): number | null => {
   return Number.isFinite(t) ? t : null;
 };
 
-export const fetchWeatherAlerts = async (
+const fetchWeatherAlertsFull = async (
   latitude: number,
   longitude: number,
-): Promise<WeatherAlert[]> => {
+): Promise<SourceResult<WeatherAlert[]>> => {
   try {
     const data = (await fetchJson(
       `https://api.open-meteo.com/v1/forecast?latitude=${latitude.toFixed(
@@ -94,26 +103,34 @@ export const fetchWeatherAlerts = async (
     )) as { alerts?: RawWeatherAlert[] };
     const alerts = Array.isArray(data.alerts) ? data.alerts : [];
     const now = Date.now();
-    return alerts
-      .map(raw => ({
-        event: raw.event ?? 'Alerta',
-        headline: raw.headline ?? null,
-        description: raw.description ?? null,
-        instruction: raw.instruction ?? null,
-        severity: parseSeverity(raw.severity, raw.awareness_level),
-        awareness_type: raw.awareness_type ?? null,
-        effective: toTime(raw.effective),
-        expires: toTime(raw.expires),
-      }))
-      .filter(
-        alert =>
-          alert.severity !== 'green' &&
-          (alert.expires === null || alert.expires > now),
-      );
+    return {
+      ok: true,
+      data: alerts
+        .map(raw => ({
+          event: raw.event ?? 'Alerta',
+          headline: raw.headline ?? null,
+          description: raw.description ?? null,
+          instruction: raw.instruction ?? null,
+          severity: parseSeverity(raw.severity, raw.awareness_level),
+          awareness_type: raw.awareness_type ?? null,
+          effective: toTime(raw.effective),
+          expires: toTime(raw.expires),
+        }))
+        .filter(
+          alert =>
+            alert.severity !== 'green' &&
+            (alert.expires === null || alert.expires > now),
+        ),
+    };
   } catch {
-    return [];
+    return { data: [], ok: false };
   }
 };
+
+export const fetchWeatherAlerts = async (
+  latitude: number,
+  longitude: number,
+): Promise<WeatherAlert[]> => (await fetchWeatherAlertsFull(latitude, longitude)).data;
 
 /**
  * Lê a temperatura atual do corpo do open-meteo (`current.temperature_2m`).
@@ -147,12 +164,12 @@ export const fetchCurrentTemperature = async (
   }
 };
 
-export const fetchNearbyQuakes = async (
+const fetchNearbyQuakesFull = async (
   latitude: number,
   longitude: number,
   maxDistanceKm = 1000,
   minMagnitude = 4,
-): Promise<QuakeAlert[]> => {
+): Promise<SourceResult<QuakeAlert[]>> => {
   try {
     const data = (await fetchJson(
       'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson',
@@ -167,35 +184,47 @@ export const fetchNearbyQuakes = async (
       }>;
     };
     const features = Array.isArray(data.features) ? data.features : [];
-    return features
-      .map(feature => {
-        const props = feature.properties;
-        const coords = feature.geometry?.coordinates;
-        const mag = props?.mag ?? 0;
-        if (mag < minMagnitude) return null;
-        let distanceKm: number | null = null;
-        if (coords && coords.length >= 2) {
-          distanceKm =
-            haversine(latitude, longitude, coords[1], coords[0]) / 1000;
-        }
-        return {
-          mag,
-          place: props?.place ?? 'Terremoto',
-          time: props?.time ?? Date.now(),
-          distanceKm,
-        };
-      })
-      .filter(
-        (quake): quake is QuakeAlert =>
-          quake !== null &&
-          (quake.distanceKm === null || quake.distanceKm <= maxDistanceKm),
-      )
-      .sort((a, b) => b.mag - a.mag)
-      .slice(0, 8);
+    return {
+      ok: true,
+      data: features
+        .map(feature => {
+          const props = feature.properties;
+          const coords = feature.geometry?.coordinates;
+          const mag = props?.mag ?? 0;
+          if (mag < minMagnitude) return null;
+          let distanceKm: number | null = null;
+          if (coords && coords.length >= 2) {
+            distanceKm =
+              haversine(latitude, longitude, coords[1], coords[0]) / 1000;
+          }
+          return {
+            mag,
+            place: props?.place ?? 'Terremoto',
+            time: props?.time ?? Date.now(),
+            distanceKm,
+          };
+        })
+        .filter(
+          (quake): quake is QuakeAlert =>
+            quake !== null &&
+            (quake.distanceKm === null || quake.distanceKm <= maxDistanceKm),
+        )
+        .sort((a, b) => b.mag - a.mag)
+        .slice(0, 8),
+    };
   } catch {
-    return [];
+    return { data: [], ok: false };
   }
 };
+
+export const fetchNearbyQuakes = async (
+  latitude: number,
+  longitude: number,
+  maxDistanceKm = 1000,
+  minMagnitude = 4,
+): Promise<QuakeAlert[]> =>
+  (await fetchNearbyQuakesFull(latitude, longitude, maxDistanceKm, minMagnitude))
+    .data;
 
 type RawIpmaAlert = {
   text?: string;
@@ -281,10 +310,10 @@ export const parseInmetSeverity = (
   return 'green';
 };
 
-export const fetchInmetAlerts = async (
+const fetchInmetAlertsFull = async (
   latitude: number,
   longitude: number,
-): Promise<WeatherAlert[]> => {
+): Promise<SourceResult<WeatherAlert[]>> => {
   try {
     const data = (await fetchJson(
       'https://apiprevmet3.inmet.gov.br/avisos/ativos',
@@ -294,37 +323,45 @@ export const fetchInmetAlerts = async (
       ...(Array.isArray(data.hoje) ? data.hoje : []),
       ...(Array.isArray(data.futuro) ? data.futuro : []),
     ];
-    return items
-      .map((raw): WeatherAlert | null => {
-        const rings =
-          typeof raw.poligono === 'string' ? inmetRings(raw.poligono) : [];
-        if (
-          rings.length === 0 ||
-          !rings.some(ring => pointInRing(latitude, longitude, ring))
-        ) {
-          return null;
-        }
-        const expires = raw.data_fim ? toTime(raw.data_fim) : null;
-        if (expires !== null && expires < now) return null;
-        const severity = parseInmetSeverity(raw.severidade, raw.aviso_cor);
-        if (severity === 'green') return null;
-        return {
-          event: raw.severidade ?? 'Aviso INMET',
-          headline: raw.descricao ?? null,
-          description: raw.descricao ?? null,
-          instruction: raw.instrucoes ?? null,
-          severity,
-          awareness_type: 'INMET',
-          effective: raw.data_inicio ? toTime(raw.data_inicio) : null,
-          expires,
-        };
-      })
-      .filter((a): a is WeatherAlert => a !== null)
-      .slice(0, 6);
+    return {
+      ok: true,
+      data: items
+        .map((raw): WeatherAlert | null => {
+          const rings =
+            typeof raw.poligono === 'string' ? inmetRings(raw.poligono) : [];
+          if (
+            rings.length === 0 ||
+            !rings.some(ring => pointInRing(latitude, longitude, ring))
+          ) {
+            return null;
+          }
+          const expires = raw.data_fim ? toTime(raw.data_fim) : null;
+          if (expires !== null && expires < now) return null;
+          const severity = parseInmetSeverity(raw.severidade, raw.aviso_cor);
+          if (severity === 'green') return null;
+          return {
+            event: raw.severidade ?? 'Aviso INMET',
+            headline: raw.descricao ?? null,
+            description: raw.descricao ?? null,
+            instruction: raw.instrucoes ?? null,
+            severity,
+            awareness_type: 'INMET',
+            effective: raw.data_inicio ? toTime(raw.data_inicio) : null,
+            expires,
+          };
+        })
+        .filter((a): a is WeatherAlert => a !== null)
+        .slice(0, 6),
+    };
   } catch {
-    return [];
+    return { data: [], ok: false };
   }
 };
+
+export const fetchInmetAlerts = async (
+  latitude: number,
+  longitude: number,
+): Promise<WeatherAlert[]> => (await fetchInmetAlertsFull(latitude, longitude)).data;
 
 export const parseIpmaAlerts = (
   data: unknown,
@@ -376,19 +413,24 @@ export const parseIpmaAlerts = (
     .slice(0, 6);
 };
 
-export const fetchIpmaAlerts = async (
+const fetchIpmaAlertsFull = async (
   latitude: number,
   longitude: number,
-): Promise<WeatherAlert[]> => {
+): Promise<SourceResult<WeatherAlert[]>> => {
   try {
     const data = await fetchJson(
       'https://api.ipma.pt/open-data/forecast/warnings/warnings_www.json',
     );
-    return parseIpmaAlerts(data, latitude, longitude);
+    return { data: parseIpmaAlerts(data, latitude, longitude), ok: true };
   } catch {
-    return [];
+    return { data: [], ok: false };
   }
 };
+
+export const fetchIpmaAlerts = async (
+  latitude: number,
+  longitude: number,
+): Promise<WeatherAlert[]> => (await fetchIpmaAlertsFull(latitude, longitude)).data;
 
 export const fetchCivilAlerts = async (
   latitude: number,
@@ -401,6 +443,69 @@ export const fetchCivilAlerts = async (
     fetchIpmaAlerts(latitude, longitude),
   ]);
   return { weather: [...weather, ...inmet, ...ipma], quakes };
+};
+
+export type CivilAlertsSource = 'network' | 'cache';
+
+export type CivilAlertsResult = {
+  alerts: CivilAlerts;
+  source: CivilAlertsSource;
+  fetchedAt: number;
+  temperature: number | null;
+};
+
+export const fetchCivilAlertsWithStatus = async (
+  latitude: number,
+  longitude: number,
+): Promise<{ alerts: CivilAlerts; ok: boolean }> => {
+  const [weather, quakes, inmet, ipma] = await Promise.all([
+    fetchWeatherAlertsFull(latitude, longitude),
+    fetchNearbyQuakesFull(latitude, longitude),
+    fetchInmetAlertsFull(latitude, longitude),
+    fetchIpmaAlertsFull(latitude, longitude),
+  ]);
+  return {
+    ok: weather.ok || quakes.ok || inmet.ok || ipma.ok,
+    alerts: {
+      weather: [...weather.data, ...inmet.data, ...ipma.data],
+      quakes: quakes.data,
+    },
+  };
+};
+
+export const fetchCivilAlertsWithCache = async (
+  latitude: number,
+  longitude: number,
+): Promise<CivilAlertsResult> => {
+  const now = Date.now();
+  const [{ alerts, ok }, temperature] = await Promise.all([
+    fetchCivilAlertsWithStatus(latitude, longitude),
+    fetchCurrentTemperature(latitude, longitude),
+  ]);
+
+  if (ok) {
+    const cache: AlertsCache = {
+      fetchedAt: now,
+      lat: latitude,
+      lon: longitude,
+      alerts,
+      temperature,
+    };
+    await saveAlertsCache(cache);
+    return { alerts, source: 'network', fetchedAt: now, temperature };
+  }
+
+  const cache = await loadAlertsCache();
+  if (cache && isCacheUsable(cache, latitude, longitude, now)) {
+    return {
+      alerts: pruneExpired(cache.alerts, now),
+      source: 'cache',
+      fetchedAt: cache.fetchedAt,
+      temperature: cache.temperature,
+    };
+  }
+
+  throw new Error('alerts_unavailable');
 };
 
 export const isSevere = (alerts: CivilAlerts): boolean =>

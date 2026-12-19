@@ -14,6 +14,7 @@ import {
   requestLocationPermission,
   openLocationSettings,
 } from '../services/locationService';
+import CompassWithoutGps from './CompassWithoutGps';
 
 const LocationGate = ({ children }: { children: React.ReactNode }) => {
   const { colors } = useTheme();
@@ -21,6 +22,7 @@ const LocationGate = ({ children }: { children: React.ReactNode }) => {
   const [loading, setLoading] = useState(true);
   const [granted, setGranted] = useState(false);
   const [denied, setDenied] = useState(false);
+  const [withoutGps, setWithoutGps] = useState(false);
 
   useEffect(() => {
     void checkLocationPermission().then(status => {
@@ -40,6 +42,7 @@ const LocationGate = ({ children }: { children: React.ReactNode }) => {
     const status = await requestLocationPermission();
     if (status === 'granted') {
       setGranted(true);
+      setWithoutGps(false);
     } else {
       setDenied(true);
     }
@@ -60,6 +63,10 @@ const LocationGate = ({ children }: { children: React.ReactNode }) => {
 
   if (granted) {
     return <>{children}</>;
+  }
+
+  if (withoutGps) {
+    return <CompassWithoutGps onAskPermission={ask} />;
   }
 
   return (
@@ -86,6 +93,15 @@ const LocationGate = ({ children }: { children: React.ReactNode }) => {
           </Pressable>
         </View>
       )}
+
+      <Pressable
+        onPress={() => setWithoutGps(true)}
+        style={styles.secondaryButton}
+        accessibilityRole="button">
+        <Text style={[styles.secondaryText, { color: colors.primary }]}>
+          {t('locgate_continue_without_gps')}
+        </Text>
+      </Pressable>
     </View>
   );
 };
@@ -139,6 +155,14 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     textDecorationLine: 'underline',
+  },
+  secondaryButton: {
+    marginTop: spacing.lg,
+    padding: spacing.sm,
+  },
+  secondaryText: {
+    fontSize: 14,
+    fontWeight: '700',
   },
 });
 

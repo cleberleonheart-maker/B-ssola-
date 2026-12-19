@@ -14,6 +14,20 @@ import LockScreen from './src/components/LockScreen';
 import { loadLockBiometric, loadLockPin } from './src/services/preferencesService';
 import { shouldRelock } from './src/utils/appLock';
 import {
+  getPinAttempts,
+  loadPinAttempts,
+  resetPinAttempts,
+  savePinAttempts,
+  subscribePinAttempts,
+} from './src/services/pinAttemptsService';
+import {
+  EMPTY_PIN_ATTEMPTS,
+  attemptsLeft as pinAttemptsLeft,
+  isPinLocked,
+  registerFailedAttempt,
+  type PinAttemptState,
+} from './src/utils/pinAttempts';
+import {
   loadChangelogSeen,
   markChangelogSeen,
 } from './src/services/changelogSeen';
@@ -42,6 +56,13 @@ function Root() {
     biometric: true,
   });
   const backgroundedAt = useRef<number | null>(null);
+  const [attempts, setAttempts] = useState<PinAttemptState>(EMPTY_PIN_ATTEMPTS);
+
+  useEffect(() => {
+    const unsubscribe = subscribePinAttempts(setAttempts);
+    void loadPinAttempts();
+    return unsubscribe;
+  }, []);
 
   useEffect(() => {
     void Promise.all([loadLockPin(), loadLockBiometric()]).then(([pin, biometric]) =>
@@ -82,9 +103,14 @@ function Root() {
       // A string vazia é o atalho da biometria: só passa se ela estiver ligada.
       const viaBiometric = entered === '' && lock.biometric;
       if (lock.pin !== null && (entered === lock.pin || viaBiometric)) {
+        resetPinAttempts();
         setLock(prev => ({ ...prev, unlocked: true }));
         return true;
       }
+      const now = Date.now();
+      const current = getPinAttempts();
+      if (isPinLocked(current, now)) return false;
+      savePinAttempts(registerFailedAttempt(current, now));
       return false;
     },
     [lock.biometric, lock.pin],
@@ -124,32 +150,35 @@ function Root() {
   }, [availableUpdate]);
 
   return (
-    <LocationGate>
-      <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <StatusBar
-          barStyle={theme === 'dark' ? 'light-content' : 'dark-content'}
-        />
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} />
+      <LocationGate>
         {lock.unlocked ? <CompassScreen /> : null}
-        <WhatsNewModal
-          visible={showUpdate}
-          lastSeen={changelogFrom}
-          onClose={closeWhatsNew}
+      </LocationGate>
+      <WhatsNewModal
+        visible={showUpdate}
+        lastSeen={changelogFrom}
+        onClose={closeWhatsNew}
+      />
+      <UpdateAvailableModal
+        visible={availableUpdate !== null}
+        versionName={availableUpdate?.versionName ?? ''}
+        updateUrl={availableUpdate?.updateUrl ?? ''}
+        message={availableUpdate?.message ?? null}
+        required={availableUpdate?.required ?? false}
+        apkSha256={availableUpdate?.apkSha256 ?? null}
+        hashConflict={availableUpdate?.hashConflict ?? false}
+        onClose={closeUpdate}
+      />
+      {lock.pin !== null && !lock.unlocked && (
+        <LockScreen
+          onUnlock={handleUnlock}
+          biometricEnabled={lock.biometric}
+          lockedUntil={attempts.lockedUntil}
+          attemptsLeft={pinAttemptsLeft(attempts)}
         />
-        <UpdateAvailableModal
-          visible={availableUpdate !== null}
-          versionName={availableUpdate?.versionName ?? ''}
-          updateUrl={availableUpdate?.updateUrl ?? ''}
-          message={availableUpdate?.message ?? null}
-          required={availableUpdate?.required ?? false}
-          apkSha256={availableUpdate?.apkSha256 ?? null}
-          hashConflict={availableUpdate?.hashConflict ?? false}
-          onClose={closeUpdate}
-        />
-        {lock.pin !== null && !lock.unlocked && (
-          <LockScreen onUnlock={handleUnlock} biometricEnabled={lock.biometric} />
-        )}
-      </View>
-    </LocationGate>
+      )}
+    </View>
   );
 }
 
