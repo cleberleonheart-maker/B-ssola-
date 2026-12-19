@@ -54,6 +54,7 @@ import {
 import { hasLocationFix } from '../utils/geo';
 import { formatAccuracy } from '../utils/units';
 import { parseModeUrl } from '../utils/deepLinks';
+import { parseWaypointUrl } from '../utils/waypointImport';
 import { useRepetitiveBeep, soundAvailable } from '../services/sound';
 import {
   updateWidget,
@@ -170,6 +171,7 @@ const CompassScreen = () => {
     accel,
     sensorError,
     accelError,
+    magNoise,
     setMoving,
   } = useSensors({ calibrationRef, declinationRef, t });
 
@@ -225,6 +227,7 @@ const CompassScreen = () => {
     addRemoteWaypoint,
     deleteWaypoint,
     updateFence,
+    importPoints,
     reload: reloadWaypoints,
   } = useWaypoints({
     location,
@@ -426,6 +429,32 @@ const CompassScreen = () => {
         setEmergencyVisible(true);
         return;
       }
+      // A ligação partilhada de um ponto (ideia #140): abre a app e
+      // pergunta antes de guardar — um link recebido à mão não entra na
+      // lista sem a pessoa ter dito que quer.
+      if (url.toLowerCase().startsWith('bussola://wp')) {
+        const point = parseWaypointUrl(url);
+        if (!point) return;
+        const name = point.name ?? t('wp_import_default_name', { n: 1 });
+        Alert.alert(
+          t('wp_link_confirm_title'),
+          t('wp_link_confirm_body', { name }),
+          [
+            { text: t('backup_cancel'), style: 'cancel' },
+            {
+              text: t('wp_link_confirm_add'),
+              onPress: () => {
+                void addRemoteWaypoint({
+                  name,
+                  latitude: point.latitude,
+                  longitude: point.longitude,
+                });
+              },
+            },
+          ],
+        );
+        return;
+      }
       const mode = parseModeUrl(url);
       if (mode) openMode(mode);
     };
@@ -434,7 +463,7 @@ const CompassScreen = () => {
       .catch(() => {});
     const sub = Linking.addEventListener('url', ({ url }) => abrir(url));
     return () => sub.remove();
-  }, [openMode]);
+  }, [openMode, t, addRemoteWaypoint]);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -646,9 +675,23 @@ const CompassScreen = () => {
     enabled: levelBeepEnabled,
   });
 
-  const issueWarnings = [sensorError, accelError].filter(
-    (err): err is string => !!err,
-  );
+  // A qualidade do rumo (ideia #141): um aviso de cada vez, pela gravidade
+  // — o ruído de agora, a falta de calibração, a calibração velha. O
+  // sensor parado já fala por si (`sensorError`); isto é para o número que
+  // sai mas não vale.
+  const headingQualityWarning = magNoise
+    ? t('hq_noisy')
+    : !calibrated
+    ? t('hq_uncalibrated')
+    : verify.state === 'stale'
+    ? t('hq_stale')
+    : null;
+
+  const issueWarnings = [
+    sensorError,
+    accelError,
+    headingQualityWarning,
+  ].filter((err): err is string => !!err);
   const showInstrumentPanels = appMode === 'full' || appMode === 'adventure';
 
   const statusPanels = (
@@ -841,6 +884,7 @@ const CompassScreen = () => {
         onAddWaypoint={addWaypoint}
         onDeleteWaypoint={deleteWaypoint}
         onUpdateFence={updateFence}
+        onImportPoints={importPoints}
         alertsVisible={alertsVisible}
         onCloseAlerts={() => setAlertsVisible(false)}
         coordVisible={coordVisible}

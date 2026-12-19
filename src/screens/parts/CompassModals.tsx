@@ -11,6 +11,7 @@ import type { MagCalibration } from '../../services/calibrationService';
 import type { Waypoint } from '../../services/waypointsService';
 import type { GeofenceFailure } from '../../services/geofenceService';
 import type { WaypointFence } from '../../utils/geofence';
+import type { WaypointPoint } from '../../utils/waypointImport';
 import type { GeofenceStatus } from '../hooks/useWaypoints';
 import type { LocationFix, LocationMode } from '../../services/locationService';
 import type { AppMode } from '../../services/preferencesService';
@@ -90,6 +91,7 @@ export type CompassModalsProps = {
   onAddWaypoint: (name: string) => Promise<void>;
   onDeleteWaypoint: (id: string) => Promise<void>;
   onUpdateFence: (id: string, fence: WaypointFence | null) => Promise<void>;
+  onImportPoints: (points: WaypointPoint[]) => Promise<void>;
 
   alertsVisible: boolean;
   onCloseAlerts: () => void;
@@ -166,6 +168,7 @@ const CompassModals = (props: CompassModalsProps) => {
     onAddWaypoint,
     onDeleteWaypoint,
     onUpdateFence,
+    onImportPoints,
     alertsVisible,
     onCloseAlerts,
     coordVisible,
@@ -258,6 +261,7 @@ const CompassModals = (props: CompassModalsProps) => {
         onAdd={onAddWaypoint}
         onDelete={onDeleteWaypoint}
         onUpdateFence={onUpdateFence}
+        onImportPoints={onImportPoints}
       />
 
       <AlertsModal

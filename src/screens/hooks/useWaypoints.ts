@@ -6,10 +6,12 @@ import {
   createWaypointId,
   loadWaypoints,
   removeWaypoint,
+  replaceWaypoints,
   saveWaypoint,
   updateWaypointFence as guardarFence,
   type Waypoint,
 } from '../../services/waypointsService';
+import type { WaypointPoint } from '../../utils/waypointImport';
 import {
   getGeofenceReadiness,
   MAX_GEOFENCES,
@@ -84,6 +86,11 @@ export type WaypointsState = {
    * cercas — o efeito de sincronização reage à mudança na lista.
    */
   updateFence: (id: string, fence: WaypointFence | null) => Promise<void>;
+  /**
+   * Guarda um lote de pontos vindos de fora (ideia #140): um id por ponto,
+   * o nome de o ponto não trazer, e o sync a subir tudo no fim.
+   */
+  importPoints: (points: WaypointPoint[]) => Promise<void>;
   /** Relê do armazenamento — usado depois de restaurar um backup. */
   reload: () => Promise<void>;
 };
@@ -195,6 +202,27 @@ export const useWaypoints = ({
       syncWaypoints().then(setWaypoints).catch(() => {});
     },
     [],
+  );
+
+  const importPoints = useCallback(
+    async (points: WaypointPoint[]) => {
+      if (points.length === 0) return;
+      const current = await loadWaypoints();
+      const entries: Waypoint[] = points.map((p, index) => ({
+        id: createWaypointId(),
+        name: p.name ?? t('wp_import_default_name', { n: index + 1 }),
+        latitude: p.latitude,
+        longitude: p.longitude,
+        altitude: p.altitude,
+        createdAt: Date.now(),
+      }));
+      // Um lote entra de uma vez: `saveWaypoint` por ponto reescreveria a
+      // lista inteira em cada volta.
+      const next = await replaceWaypoints([...current, ...entries]);
+      setWaypoints(next);
+      syncWaypoints().then(setWaypoints).catch(() => {});
+    },
+    [t],
   );
 
   const activeTarget = useMemo(() => {
@@ -412,6 +440,7 @@ export const useWaypoints = ({
     addRemoteWaypoint,
     deleteWaypoint,
     updateFence,
+    importPoints,
     reload,
   };
 };

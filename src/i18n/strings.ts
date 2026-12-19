@@ -1197,6 +1197,24 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     gf_history_exit: 'saiu de',
     gf_history_accuracy: '±{n} m de precisão',
     gf_history_battery: '{n}% de bateria',
+    hq_noisy: 'Rumo instável — pode ser interferência: afaste-se de metal e calibre a bússola.',
+    hq_uncalibrated: 'Sem calibração magnética — o rumo pode estar desviado.',
+    hq_stale: 'Calibração com mais de 30 dias — vale a pena conferir pelo Sol.',
+    wp_import_button: 'Importar pontos',
+    wp_import_title: 'Importar pontos',
+    wp_import_sub:
+      'Cole um GeoJSON de pontos (Point, MultiPoint, Feature ou FeatureCollection) ou uma lista JSON com lat/lon.',
+    wp_import_placeholder: 'Cole aqui o GeoJSON ou a lista…',
+    wp_import_check: 'Ver o que vem',
+    wp_import_found: '{n} ponto(s) encontrado(s).',
+    wp_import_add: 'Adicionar {n} ponto(s)',
+    wp_import_ok: '{n} ponto(s) importado(s).',
+    wp_import_bad: 'Não foi possível ler esses pontos.',
+    wp_import_default_name: 'Ponto importado {n}',
+    wp_share: 'Partilhar ponto',
+    wp_link_confirm_title: 'Adicionar ponto partilhado?',
+    wp_link_confirm_body: '{name} vai ser guardado como ponto.',
+    wp_link_confirm_add: 'Adicionar',
 
     cf_title: 'Coordenadas',
     cf_decimal: 'Decimal',
@@ -1409,6 +1427,12 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_arrival_history_title: 'Histórico de chegadas',
     wn_arrival_history_desc:
       'Quando entrou e saiu de cada cerca, com a precisão do fix e a bateria.',
+    wn_heading_quality_title: 'Rumo com aviso de qualidade',
+    wn_heading_quality_desc:
+      'A bússola avisa quando o número é ruído: interferência, calibração ausente ou velha.',
+    wn_wp_import_title: 'Pontos de fora entram',
+    wn_wp_import_desc:
+      'Importe por GeoJSON ou partilhe um ponto por ligação.',
   },
 
   en: {
@@ -2578,6 +2602,24 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     gf_history_exit: 'left',
     gf_history_accuracy: '±{n} m accuracy',
     gf_history_battery: '{n}% battery',
+    hq_noisy: 'Unsteady heading — possible interference: move away from metal and calibrate the compass.',
+    hq_uncalibrated: 'No magnetic calibration — the heading may be off.',
+    hq_stale: 'Calibration is over 30 days old — worth verifying by the Sun.',
+    wp_import_button: 'Import points',
+    wp_import_title: 'Import points',
+    wp_import_sub:
+      'Paste a GeoJSON of points (Point, MultiPoint, Feature or FeatureCollection) or a JSON list with lat/lon.',
+    wp_import_placeholder: 'Paste the GeoJSON or the list here…',
+    wp_import_check: 'See what is inside',
+    wp_import_found: '{n} point(s) found.',
+    wp_import_add: 'Add {n} point(s)',
+    wp_import_ok: '{n} point(s) imported.',
+    wp_import_bad: 'Could not read those points.',
+    wp_import_default_name: 'Imported point {n}',
+    wp_share: 'Share point',
+    wp_link_confirm_title: 'Add shared point?',
+    wp_link_confirm_body: '{name} will be saved as a point.',
+    wp_link_confirm_add: 'Add',
 
     cf_title: 'Coordinates',
     cf_decimal: 'Decimal',
@@ -2790,6 +2832,12 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_arrival_history_title: 'Arrival history',
     wn_arrival_history_desc:
       'When you entered and left each fence, with fix accuracy and battery.',
+    wn_heading_quality_title: 'Heading with quality warning',
+    wn_heading_quality_desc:
+      'The compass warns when the number is noise: interference, missing or old calibration.',
+    wn_wp_import_title: 'Points come in from outside',
+    wn_wp_import_desc:
+      'Import via GeoJSON or share a point by link.',
   },
 
   es: {
@@ -3958,6 +4006,24 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     gf_history_exit: 'salió de',
     gf_history_accuracy: '±{n} m de precisión',
     gf_history_battery: '{n}% de batería',
+    hq_noisy: 'Rumbo inestable — posible interferencia: aléjate del metal y calibra la brújula.',
+    hq_uncalibrated: 'Sin calibración magnética — el rumbo puede estar desviado.',
+    hq_stale: 'Calibración con más de 30 días — conviene comprobar con el Sol.',
+    wp_import_button: 'Importar puntos',
+    wp_import_title: 'Importar puntos',
+    wp_import_sub:
+      'Pega un GeoJSON de puntos (Point, MultiPoint, Feature o FeatureCollection) o una lista JSON con lat/lon.',
+    wp_import_placeholder: 'Pega aquí el GeoJSON o la lista…',
+    wp_import_check: 'Ver qué viene',
+    wp_import_found: '{n} punto(s) encontrado(s).',
+    wp_import_add: 'Añadir {n} punto(s)',
+    wp_import_ok: '{n} punto(s) importado(s).',
+    wp_import_bad: 'No se pudieron leer esos puntos.',
+    wp_import_default_name: 'Punto importado {n}',
+    wp_share: 'Compartir punto',
+    wp_link_confirm_title: '¿Añadir punto compartido?',
+    wp_link_confirm_body: '{name} se guardará como punto.',
+    wp_link_confirm_add: 'Añadir',
 
     cf_title: 'Coordenadas',
     cf_decimal: 'Decimal',
@@ -4170,5 +4236,11 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_arrival_history_title: 'Historial de llegadas',
     wn_arrival_history_desc:
       'Cuándo entraste y saliste de cada cerca, con la precisión del fix y la batería.',
+    wn_heading_quality_title: 'Rumbo con aviso de calidad',
+    wn_heading_quality_desc:
+      'La brújula avisa cuando el número es ruido: interferencia, calibración ausente o vieja.',
+    wn_wp_import_title: 'Puntos de fuera entran',
+    wn_wp_import_desc:
+      'Importa por GeoJSON o comparte un punto por enlace.',
   },
 };

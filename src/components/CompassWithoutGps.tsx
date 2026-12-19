@@ -23,7 +23,7 @@ const CompassWithoutGps = ({ onAskPermission }: Props) => {
   const { t } = useLanguage();
   const { width, height } = useWindowDimensions();
   const { calibrationRef, declinationRef, useMils } = usePreferences();
-  const { heading, rotation, sensorError, accelError } = useSensors({
+  const { heading, rotation, sensorError, accelError, magNoise } = useSensors({
     calibrationRef,
     declinationRef,
     t,
@@ -59,6 +59,11 @@ const CompassWithoutGps = ({ onAskPermission }: Props) => {
       {accelError ? (
         <Text style={[styles.warning, { color: colors.danger }]}>
           {accelError}
+        </Text>
+      ) : null}
+      {magNoise ? (
+        <Text style={[styles.warning, { color: colors.warning }]}>
+          {t('hq_noisy')}
         </Text>
       ) : null}
 

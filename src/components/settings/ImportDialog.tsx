@@ -14,10 +14,18 @@ import {
   type RecordedTrack,
 } from '../../services/trackService';
 import {
+  createWaypointId,
+  saveWaypoint,
+} from '../../services/waypointsService';
+import {
   detectTrackFormat,
   parseTrackImport,
   type TrackImportFormat,
 } from '../../utils/trackImport';
+import {
+  parseWaypointImport,
+  type WaypointPoint,
+} from '../../utils/waypointImport';
 import { primaryAction, styles, themedInput } from './styles';
 
 type TrackPreview = {
@@ -44,6 +52,9 @@ const ImportDialog = ({ value, onChange, onClose, onRestore }: Props) => {
   const colors = useThemeColors();
   const [summary, setSummary] = useState<BackupSummary | null>(null);
   const [trackPreview, setTrackPreview] = useState<TrackPreview | null>(null);
+  const [waypointPreview, setWaypointPreview] = useState<WaypointPoint[] | null>(
+    null,
+  );
   const canRestore = value.trim().length > 0;
 
   const label = (
@@ -56,6 +67,16 @@ const ImportDialog = ({ value, onChange, onClose, onRestore }: Props) => {
   };
 
   const handleInspect = () => {
+    // Pontos primeiro (ideia #140): um GeoJSON de pontos não é trilha
+    // nenhuma, e o detect de trilhas devolvia "no_points" à sua cara. O que
+    // não for ponto segue para as trilhas e, a seguir, para o backup.
+    const wpResult = parseWaypointImport(value);
+    if (wpResult.ok) {
+      setSummary(null);
+      setTrackPreview(null);
+      setWaypointPreview(wpResult.points);
+      return;
+    }
     if (detectTrackFormat(value)) {
       const result = parseTrackImport(value, {
         defaultName: label('track_import_default_name', 'Trilha importada'),
@@ -68,6 +89,7 @@ const ImportDialog = ({ value, onChange, onClose, onRestore }: Props) => {
         return;
       }
       setSummary(null);
+      setWaypointPreview(null);
       setTrackPreview({ format: result.format, tracks: result.tracks });
       return;
     }
@@ -81,7 +103,41 @@ const ImportDialog = ({ value, onChange, onClose, onRestore }: Props) => {
       );
       return;
     }
+    setWaypointPreview(null);
     setSummary(result.summary);
+  };
+
+  const confirmWaypoints = async () => {
+    if (!waypointPreview) return;
+    try {
+      for (let i = 0; i < waypointPreview.length; i += 1) {
+        const point = waypointPreview[i];
+        await saveWaypoint({
+          id: createWaypointId(),
+          name:
+            point.name ??
+            label('wp_import_default_name', 'Ponto importado {n}', { n: i + 1 }),
+          latitude: point.latitude,
+          longitude: point.longitude,
+          altitude: point.altitude,
+          createdAt: Date.now(),
+        });
+      }
+      Alert.alert(
+        label('backup_import_title', 'Importar'),
+        label('wp_import_ok', '{n} ponto(s) importado(s).', {
+          n: waypointPreview.length,
+        }),
+      );
+      onChange('');
+      setWaypointPreview(null);
+      onClose();
+    } catch {
+      Alert.alert(
+        label('backup_import_title', 'Importar'),
+        label('wp_import_bad', 'Não foi possível guardar esses pontos.'),
+      );
+    }
   };
 
   const confirmTrack = async () => {
@@ -131,13 +187,16 @@ const ImportDialog = ({ value, onChange, onClose, onRestore }: Props) => {
         <Text style={[styles.pinTitle, { color: colors.text }]}>
           {t('backup_import_title')}
         </Text>
-        {summary == null && trackPreview == null ? (
+        {summary == null && trackPreview == null && waypointPreview == null ? (
           <>
             <Text style={[styles.pinSub, { color: colors.textMuted }]}>
               {t('backup_import_sub')}
             </Text>
             <Text style={[styles.pinSub, { color: colors.textMuted }]}>
-              {label('track_import_hint', 'Também aceita trilhas GPX, KML ou GeoJSON.')}
+              {label(
+                'track_import_hint',
+                'Também aceita trilhas GPX, KML ou GeoJSON — e pontos em GeoJSON.',
+              )}
             </Text>
             <TextInput
               multiline
@@ -205,6 +264,52 @@ const ImportDialog = ({ value, onChange, onClose, onRestore }: Props) => {
                 style={[styles.restoreButton, { backgroundColor: colors.primary }]}>
                 <Text style={styles.restoreButtonText}>
                   {label('track_import_add', 'Adicionar trilha')}
+                </Text>
+              </Pressable>
+            </View>
+          </>
+        ) : waypointPreview ? (
+          <>
+            <Text style={[styles.pinSub, { color: colors.textMuted }]}>
+              {label('wp_import_found', '{n} ponto(s) encontrado(s).', {
+                n: waypointPreview.length,
+              })}
+            </Text>
+            <View style={[styles.previewBox, { borderColor: colors.border }]}>
+              {waypointPreview.slice(0, 5).map((point, index) => (
+                <PreviewRow
+                  key={`${point.latitude}-${point.longitude}-${index}`}
+                  icon="📍"
+                  label={
+                    point.name ??
+                    `${point.latitude.toFixed(4)}, ${point.longitude.toFixed(4)}`
+                  }
+                  color={colors.text}
+                />
+              ))}
+              {waypointPreview.length > 5 ? (
+                <PreviewRow
+                  icon="…"
+                  label={`+${waypointPreview.length - 5}`}
+                  color={colors.textMuted}
+                />
+              ) : null}
+            </View>
+            <View style={styles.importActions}>
+              <Pressable
+                onPress={() => setWaypointPreview(null)}
+                style={styles.pinCancel}>
+                <Text style={[styles.pinCancelText, { color: colors.textMuted }]}>
+                  {t('backup_back')}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={confirmWaypoints}
+                style={[styles.restoreButton, { backgroundColor: colors.primary }]}>
+                <Text style={styles.restoreButtonText}>
+                  {label('wp_import_add', 'Adicionar {n} ponto(s)', {
+                    n: waypointPreview.length,
+                  })}
                 </Text>
               </Pressable>
             </View>

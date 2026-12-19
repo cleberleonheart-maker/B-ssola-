@@ -10,6 +10,7 @@ import { applyCalibration, type MagCalibration } from '../../services/calibratio
 import { recordMotionSample } from '../../services/sensorLogService';
 import { getHeading, normalizeHeading } from '../../utils/compass';
 import { applyDeclination, type Declination } from '../../utils/declination';
+import { isNoisyHeading, pushHeadingSample } from '../../utils/headingQuality';
 import type { Translator } from '../../i18n/strings';
 
 const SENSOR_INTERVAL = 200;
@@ -32,6 +33,12 @@ export type SensorsState = {
   sensorError: string | null;
   /** O erro do acelerómetro, se a leitura não fizer sentido. */
   accelError: string | null;
+  /**
+   * O rumo anda a treinar à volta do mesmo valor (ideia #141): magnetómetro
+   * mal calibrado ou perto de metal. Não é um erro do sensor — o número
+   * sai, mas não vale.
+   */
+  magNoise: boolean;
 };
 
 export type UseSensorsOptions = {
@@ -65,6 +72,12 @@ export const useSensors = ({
   const [accel, setAccel] = useState<Vector3>({ x: 0, y: 0, z: 0 });
   const [sensorError, setSensorError] = useState<string | null>(null);
   const [accelError, setAccelError] = useState<string | null>(null);
+  const [magNoise, setMagNoise] = useState(false);
+
+  // A janela de amostras do rumo (ideia #141) vive em refs: o callback do
+  // sensor não pode reiniciar o subscription por causa dela.
+  const headingSamplesRef = useRef<number[]>([]);
+  const magNoiseRef = useRef(false);
 
   const prevHeadingRef = useRef<number | null>(null);
   const continuousRef = useRef(0);
@@ -128,6 +141,21 @@ export const useSensors = ({
         if (headingDeg !== null && headingDeg !== undefined) {
           lastHeading = headingDeg;
           handleHeading(headingDeg);
+          // A qualidade do rumo (ideia #141): a janela cresce a cada amostra
+          // e o aviso só muda de estado quando a histerese manda — o
+          // setState por amostra faria o ecrã repintar 5× por segundo.
+          headingSamplesRef.current = pushHeadingSample(
+            headingSamplesRef.current,
+            headingDeg,
+          );
+          const noisy = isNoisyHeading(
+            headingSamplesRef.current,
+            magNoiseRef.current,
+          );
+          if (noisy !== magNoiseRef.current) {
+            magNoiseRef.current = noisy;
+            setMagNoise(noisy);
+          }
         }
       },
       error: (error: Error) => {
@@ -192,6 +220,7 @@ export const useSensors = ({
     accel,
     sensorError,
     accelError,
+    magNoise,
     setMoving,
   };
 };

@@ -82,6 +82,14 @@
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="bussola" android:host="mode" />
         </intent-filter>
+        <!-- Ligação partilhada de um ponto (ideia #140): `bussola://wp?lat=..
+             &lon=..&name=..` abre a app convida a guardar o ponto. -->
+        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="bussola" android:host="wp" />
+        </intent-filter>
       </activity>
 
       <!-- Tiles das Definições Rápidas (ideia #14): um por modo, e cada um

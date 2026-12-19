@@ -1880,11 +1880,26 @@ API depreciada no Kotlin), a #114 (a reescrita integral do AsyncStorage) e a
   em segundo plano e um botão para limpar tudo. Hoje essa informação
   está espalhada por várias telas.
 
-- [ ] **140. 🔄 Importar waypoints** — trazer pontos de fora por QR,
-  GeoJSON ou ligação partilhada. A base cartográfica e as trilhas já
-  aceitam importação; os pontos guardados, não.
+- [x] **140. 🔄 Importar waypoints** — ✅ feito na v7.86 (code 217),
+  com o QR para depois. Pontos entram por **GeoJSON** (Point, MultiPoint,
+  Feature, FeatureCollection, GeometryCollection — o nome vem de
+  `properties.name/title`) ou por **lista JSON** directa, colados no
+  📥 do modal de pontos ou no Importar das Definições, sempre em dois
+  passos (colar → ver o que vem → adicionar). E entram por **ligação
+  partilhada**: o 🔗 de cada ponto gera `bussola://wp?lat=..&lon=..&name=..`
+  e quem receber com a app instalada é convidado a guardar (nada entra sem
+  confirmação). Parser puro em `src/utils/waypointImport.ts`; o intent
+  filter do Android está no manifest. **O QR fica para uma próxima**: o
+  vision-camera 5 traz object output com `qr-code`, mas scanner de câmara
+  não se verifica só de leitura nem se testa aqui — precisa de um ciclo
+  dedicado no aparelho.
 
-- [ ] **141. 🧲 Qualidade do rumo** — quando o sensor está mal calibrado
-  ou longe de ferro, a bússola mostra um número e não avisa que esse
-  número é ruído. Mostrar a confiança da leitura (dispersão das
-  amostras, estado da calibração) e o aviso correspondente.
+- [x] **141. 🧲 Qualidade do rumo** — ✅ feito na v7.86 (code 217).
+  A app agora diz quando o número não vale: o `useSensors` guarda uma
+  janela de 15 amostras do rumo e mede a **dispersão circular**; acima de
+  12° (com pouco giro líquido — virar de propósito não é ruído) aparece
+  "Rumo instável — pode ser interferência". A histerese (sai só abaixo de
+  8°) evita o aviso a piscar. Além do ruído, o aviso de **calibração**:
+  sem calibração gravada, ou com mais de 30 dias, a app diz porquê. A regra
+  pura está em `src/utils/headingQuality.ts`; o aviso vive nos
+  `issueWarnings` do ecrã principal e na bússola sem GPS.

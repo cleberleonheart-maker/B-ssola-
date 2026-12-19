@@ -6,14 +6,17 @@ import {
   StyleSheet,
   ScrollView,
   TextInput,
+  Share,
 } from 'react-native';
 import Modal from './ChristmasModal';
+import WaypointImportDialog from './WaypointImportDialog';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { spacing, radius } from '../theme/colors';
 import { haversine, initialBearing, formatDistance } from '../utils/geo';
 import { formatAltitude } from '../utils/units';
 import { formatTime } from '../utils/compass';
+import { buildWaypointUrl, type WaypointPoint } from '../utils/waypointImport';
 import type { Waypoint } from '../services/waypointsService';
 import {
   getGeofenceHistory,
@@ -55,6 +58,8 @@ type Props = {
   onDelete: (id: string) => void;
   /** Grava as regras da cerca de um ponto (ideia #137). */
   onUpdateFence: (id: string, fence: WaypointFence | null) => void;
+  /** Guarda pontos vindos de fora, em lote (ideia #140). */
+  onImportPoints: (points: WaypointPoint[]) => Promise<void>;
 };
 
 const ISSUE_KEYS: Record<GeofenceFailure, string> = {
@@ -115,6 +120,7 @@ const WaypointModal = ({
   onAdd,
   onDelete,
   onUpdateFence,
+  onImportPoints,
 }: Props) => {
   const { colors } = useTheme();
   const { t } = useLanguage();
@@ -123,6 +129,7 @@ const WaypointModal = ({
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [history, setHistory] = useState<GeofenceEvent[] | null>(null);
+  const [importVisible, setImportVisible] = useState(false);
 
   const rows = useMemo(
     () =>
@@ -283,6 +290,15 @@ const WaypointModal = ({
                 {t('ui_wp_save')}
               </Text>
             </Pressable>
+            <Pressable
+              onPress={() => setImportVisible(true)}
+              accessibilityRole="button"
+              accessibilityLabel={t('wp_import_button')}
+              style={[styles.importButton, { borderColor: colors.border }]}>
+              <Text style={[styles.importButtonText, { color: colors.primary }]}>
+                📥
+              </Text>
+            </Pressable>
           </View>
 
           {geofenceIssues.length > 0 ? (
@@ -437,6 +453,20 @@ const WaypointModal = ({
                           ]}>
                           ⚙
                         </Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => {
+                          // A ligação leva o ponto para fora (ideia #140):
+                          // quem a receber com a app instalada é convidado
+                          // a guardá-lo; sem a app, é texto com coordenadas.
+                          Share.share({
+                            message: buildWaypointUrl(wp),
+                          }).catch(() => {});
+                        }}
+                        style={styles.shareButton}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('wp_share')}>
+                        <Text style={[styles.deleteText, { color: colors.textMuted }]}>🔗</Text>
                       </Pressable>
                       <Pressable
                         onPress={() => onDelete(wp.id)}
@@ -621,6 +651,12 @@ const WaypointModal = ({
             </View>
           </ScrollView>
         </Pressable>
+        {importVisible ? (
+          <WaypointImportDialog
+            onClose={() => setImportVisible(false)}
+            onImport={onImportPoints}
+          />
+        ) : null}
       </Pressable>
     </Modal>
   );
@@ -677,6 +713,19 @@ const createStyles = () =>
     addButtonText: {
       fontSize: 14,
       fontWeight: '800',
+    },
+    importButton: {
+      borderWidth: 1,
+      borderRadius: radius.md,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      marginLeft: spacing.sm,
+    },
+    importButtonText: {
+      fontSize: 14,
+    },
+    shareButton: {
+      padding: spacing.sm,
     },
     geofencePanel: {
       borderWidth: 1,

@@ -76,6 +76,7 @@ const render = (props: Partial<React.ComponentProps<typeof WaypointModal>> = {})
         onAdd={jest.fn()}
         onDelete={jest.fn()}
         onUpdateFence={jest.fn()}
+        onImportPoints={jest.fn(async () => undefined)}
         {...props}
       />,
     );
@@ -351,6 +352,90 @@ describe('WaypointModal — as regras da cerca de cada ponto (#137)', () => {
     // Tirar a janela deixa o ponto sem nada personalizado: o fence volta a
     // null, que é o "no padrão" visível para o resto do app.
     expect(onUpdateFence).toHaveBeenCalledWith('w1', null);
+  });
+});
+
+describe('WaypointModal — importar e partilhar pontos (#140)', () => {
+  const ponto = {
+    id: 'w1',
+    name: 'Casa',
+    latitude: -23.5,
+    longitude: -46.6,
+    altitude: null,
+    createdAt: 1,
+  };
+
+  it('o botão de importar abre o diálogo de colar', () => {
+    const renderer = render();
+    const btn = pressables(renderer).find(
+      node => node.props.accessibilityLabel === 'wp_import_button',
+    );
+    if (!btn) throw new Error('Botão de importar não encontrado');
+
+    act(() => {
+      btn.props.onPress();
+    });
+
+    expect(texts(renderer)).toContain('wp_import_title');
+  });
+
+  it('colar, ver o que vem e adicionar chama a importação', async () => {
+    const onImportPoints = jest.fn(async () => undefined);
+    const renderer = render({ onImportPoints });
+
+    const btn = pressables(renderer).find(
+      node => node.props.accessibilityLabel === 'wp_import_button',
+    );
+    act(() => {
+      btn!.props.onPress();
+    });
+
+    const input = renderer.root
+      .findAllByType(TextInput)
+      .find(node => node.props.accessibilityLabel === 'wp_import_placeholder');
+    if (!input) throw new Error('Campo de colar não encontrado');
+    act(() => {
+      input.props.onChangeText(
+        JSON.stringify({
+          type: 'FeatureCollection',
+          features: [
+            {
+              type: 'Feature',
+              properties: { name: 'Mirante' },
+              geometry: { type: 'Point', coordinates: [-46.6, -23.5] },
+            },
+          ],
+        }),
+      );
+    });
+
+    const check = pressables(renderer).find(
+      node => node.props.accessibilityLabel === 'wp_import_check',
+    );
+    act(() => {
+      check!.props.onPress();
+    });
+    expect(texts(renderer)).toContain('wp_import_found');
+    expect(texts(renderer)).toContain('Mirante');
+
+    const add = pressables(renderer).find(
+      node => node.props.accessibilityLabel === 'wp_import_add',
+    );
+    await act(async () => {
+      add!.props.onPress();
+    });
+
+    expect(onImportPoints).toHaveBeenCalledWith([
+      { name: 'Mirante', latitude: -23.5, longitude: -46.6, altitude: null },
+    ]);
+  });
+
+  it('cada ponto traz um botão de partilhar', () => {
+    const renderer = render({ waypoints: [ponto] });
+    const share = pressables(renderer).find(
+      node => node.props.accessibilityLabel === 'wp_share',
+    );
+    expect(share).toBeDefined();
   });
 });
 
