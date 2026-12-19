@@ -7,7 +7,7 @@
 # escrito, porque nenhuma máquina sabe se a impressão digital destravou.
 #
 # Uso:
-#   bash scripts/validar-apk.sh                    # usa o APK do release 216
+#   bash scripts/validar-apk.sh                    # usa o APK do release 217
 #   bash scripts/validar-apk.sh /caminho/app.apk   # usa um APK local
 #   SKIP_INSTALL=1 bash scripts/validar-apk.sh     # não instala, só vigia
 #
@@ -22,8 +22,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PKG="com.bussola.app"
 ACT="$PKG/.MainActivity"
 REPO="cleberleonheart-maker/B-ssola-"
-ASSET="bussola-v216.apk"
-SHA="2da1b3a45c48b622adf1fcfb9e50f8eeaba13851f01ac6c52fe5d7d7d3883b85"
+ASSET="bussola-v217.apk"
+SHA="03258712e5b9bf6dc4333c24f43f7f61365c67e5a841712c05f83eae6864bb67"
 VIGIA_S=45
 
 APK="${1:-}"
@@ -101,14 +101,14 @@ fi
 echo
 echo "== o guião que falta (à mão, no aparelho) =="
 cat <<'GUIA'
- 1. "O que foi feito": no build 216 devem aparecer 2 linhas — geocercas à sua
-    medida e histórico de chegadas. Confirma: em Pontos, toca no ⚙ de um ponto
-    — o editor tem de abrir com o raio (100–500 m em passos de 50), o aviso ao
-    sair, a janela de horário e o texto próprio; muda o raio e volta a abrir o
-    editor para ver se ficou gravado. Deita-te na cerca com o aviso de saída
-    ligado: tens de receber os dois avisos (chegar e sair). Toca em "Ver
-    histórico": as chegadas de hoje têm de aparecer com a hora, a precisão e a
-    bateria.
+ 1. "O que foi feito": no build 217 devem aparecer 2 linhas — rumo com aviso
+    de qualidade e pontos de fora entram. Confirma: perto de metal (grades,
+    um carro) o aviso "Rumo instável" tem de aparecer e sair ao afastares-te;
+    sem calibração gravada, o aviso de calibração também tem de sair. Em
+    Pontos, toca em 📥 e cola um GeoJSON de pontos — tem de mostrar o que vem
+    e adicionar só depois de confirmares; toca em 🔗 de um ponto: a app tem
+    de partilhar a ligação bussola://wp…; abre-a num outro telefone com a app
+    instalada: tem de perguntar antes de guardar o ponto.
 2. Modo de assalto: em Definições > SOS, toca em "📨 Envio de SMS em silêncio" e
    permite a permissão. Põe a tile "🚨 Assalto" no painel de Definições
    Rápidas e bloqueia o telemóvel. Toca na tile: a app NÃO pode abrir, o ecrã
