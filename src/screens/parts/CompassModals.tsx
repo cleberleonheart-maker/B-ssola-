@@ -10,6 +10,7 @@ import CoordModal from '../../components/CoordModal';
 import type { MagCalibration } from '../../services/calibrationService';
 import type { Waypoint } from '../../services/waypointsService';
 import type { GeofenceFailure } from '../../services/geofenceService';
+import type { WaypointFence } from '../../utils/geofence';
 import type { GeofenceStatus } from '../hooks/useWaypoints';
 import type { LocationFix, LocationMode } from '../../services/locationService';
 import type { AppMode } from '../../services/preferencesService';
@@ -88,6 +89,7 @@ export type CompassModalsProps = {
   onPinWaypoint: (id: string | null) => void;
   onAddWaypoint: (name: string) => Promise<void>;
   onDeleteWaypoint: (id: string) => Promise<void>;
+  onUpdateFence: (id: string, fence: WaypointFence | null) => Promise<void>;
 
   alertsVisible: boolean;
   onCloseAlerts: () => void;
@@ -163,6 +165,7 @@ const CompassModals = (props: CompassModalsProps) => {
     onPinWaypoint,
     onAddWaypoint,
     onDeleteWaypoint,
+    onUpdateFence,
     alertsVisible,
     onCloseAlerts,
     coordVisible,
@@ -254,6 +257,7 @@ const CompassModals = (props: CompassModalsProps) => {
         onPin={onPinWaypoint}
         onAdd={onAddWaypoint}
         onDelete={onDeleteWaypoint}
+        onUpdateFence={onUpdateFence}
       />
 
       <AlertsModal

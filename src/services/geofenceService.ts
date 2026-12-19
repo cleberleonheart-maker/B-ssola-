@@ -7,7 +7,28 @@ export type GeofenceInput = {
   latitude: number;
   longitude: number;
   radius: number;
+  /** Avisa também quando se sai da cerca, não só quando se entra (#137). */
+  notifyExit?: boolean;
+  /** Corpo próprio da notificação, já traduzido em JS; vazio = padrão nativo. */
+  text?: string | null;
+  /** Janela de horário em minutos desde a meia-noite; null = 24 horas. */
+  windowStartMin?: number | null;
+  windowEndMin?: number | null;
 };
+
+/** O que o nativo grava no registo em disco de cada cerca. */
+const paraPayload = (geo: GeofenceInput) => ({
+  id: String(geo.id),
+  name: String(geo.name),
+  title: String(geo.title),
+  latitude: geo.latitude,
+  longitude: geo.longitude,
+  radius: geo.radius,
+  notifyExit: geo.notifyExit === true,
+  text: geo.text ?? '',
+  windowStart: geo.windowStartMin ?? -1,
+  windowEnd: geo.windowEndMin ?? -1,
+});
 
 export const geofenceSupported = Platform.OS === 'android' && !!NativeModules.Geofence;
 
@@ -195,6 +216,10 @@ export const addGeofence = async (geo: GeofenceInput): Promise<GeofenceResult> =
         geo.latitude,
         geo.longitude,
         geo.radius,
+        geo.notifyExit === true,
+        geo.text ?? '',
+        geo.windowStartMin ?? -1,
+        geo.windowEndMin ?? -1,
       ),
       NATIVE_TIMEOUT_MS,
     );
@@ -214,16 +239,7 @@ export const syncGeofences = (
     }
     try {
       await comTempo(
-        NativeModules.Geofence.syncGeofences(
-          geofences.map(geo => ({
-            id: String(geo.id),
-            name: String(geo.name),
-            title: String(geo.title),
-            latitude: geo.latitude,
-            longitude: geo.longitude,
-            radius: geo.radius,
-          })),
-        ),
+        NativeModules.Geofence.syncGeofences(geofences.map(paraPayload)),
         NATIVE_TIMEOUT_MS,
       );
       return { ok: true };
@@ -241,4 +257,68 @@ export const syncGeofences = (
 export const removeGeofence = async (id: string): Promise<void> => {
   if (!geofenceSupported) return;
   await NativeModules.Geofence.removeGeofence(String(id));
+};
+
+/** Entrou ou saiu de uma cerca (ideia #138). */
+export type GeofenceEventType = 'enter' | 'exit';
+
+/**
+ * Um evento do histórico de chegadas, gravado pelo receptor nativo quando a
+ * cerca dispara — mesmo com a app fechada. Vive no registo em disco do
+ * Android, limitado aos mais recentes, e só se lê daqui.
+ */
+export type GeofenceEvent = {
+  id: string;
+  name: string;
+  type: GeofenceEventType;
+  /** Epoch ms do disparo. */
+  at: number;
+  /** Precisão do último fix conhecido, em metros; null quando se ignora. */
+  accuracy: number | null;
+  /** Bateria do aparelho na hora (0–100); null quando se ignora. */
+  battery: number | null;
+};
+
+const eventoComo = (item: unknown): GeofenceEvent | null => {
+  if (!item || typeof item !== 'object') return null;
+  const e = item as Record<string, unknown>;
+  const at = typeof e.at === 'number' && Number.isFinite(e.at) ? e.at : 0;
+  if (at <= 0) return null;
+  const accuracy =
+    typeof e.accuracy === 'number' && Number.isFinite(e.accuracy) && e.accuracy > 0
+      ? e.accuracy
+      : null;
+  const battery =
+    typeof e.battery === 'number' &&
+    Number.isInteger(e.battery) &&
+    e.battery >= 0 &&
+    e.battery <= 100
+      ? e.battery
+      : null;
+  return {
+    id: typeof e.id === 'string' ? e.id : '',
+    name: typeof e.name === 'string' ? e.name : '',
+    type: e.type === 'exit' ? 'exit' : 'enter',
+    at,
+    accuracy,
+    battery,
+  };
+};
+
+/**
+ * O histórico de chegadas, do mais recente para o mais antigo. Vazio fora do
+ * Android ou quando o módulo nativo não responde — é um extra, não pode
+ * partir o ecrã que o mostra.
+ */
+export const getGeofenceHistory = async (): Promise<GeofenceEvent[]> => {
+  if (!geofenceSupported) return [];
+  try {
+    const raw = await NativeModules.Geofence.getGeofenceHistory();
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .map(eventoComo)
+      .filter((e): e is GeofenceEvent => e !== null);
+  } catch {
+    return [];
+  }
 };

@@ -7,6 +7,7 @@ import {
   loadWaypoints,
   removeWaypoint,
   saveWaypoint,
+  updateWaypointFence as guardarFence,
   type Waypoint,
 } from '../../services/waypointsService';
 import {
@@ -17,6 +18,11 @@ import {
 } from '../../services/geofenceService';
 import { speak } from '../../assistant/voice';
 import { elevationAngle, haversine, initialBearing } from '../../utils/geo';
+import {
+  normalizeFence,
+  resolveFenceRadius,
+  type WaypointFence,
+} from '../../utils/geofence';
 import { normalizeHeading } from '../../utils/compass';
 import type { Declination } from '../../utils/declination';
 import type { LocationFix } from '../../services/locationService';
@@ -24,9 +30,6 @@ import type { KnownWaypoint } from '../../assistant/types';
 import type { Translator } from '../../i18n/strings';
 
 const ARRIVE_METERS = 15;
-
-/** O raio da cerca de chegada, em metros. */
-const GEOFENCE_RADIUS_METERS = 150;
 
 export type ActiveTarget = {
   name: string;
@@ -76,6 +79,11 @@ export type WaypointsState = {
     longitude: number;
   }) => Promise<void>;
   deleteWaypoint: (id: string) => Promise<void>;
+  /**
+   * Grava as regras da cerca de um ponto (ideia #137) e re-sincroniza as
+   * cercas — o efeito de sincronização reage à mudança na lista.
+   */
+  updateFence: (id: string, fence: WaypointFence | null) => Promise<void>;
   /** Relê do armazenamento — usado depois de restaurar um backup. */
   reload: () => Promise<void>;
 };
@@ -177,6 +185,17 @@ export const useWaypoints = ({
     setActiveWpId(current => (current === id ? null : current));
     clearVirtualWp?.(id);
   }, [clearVirtualWp]);
+
+  const updateFence = useCallback(
+    async (id: string, fence: WaypointFence | null) => {
+      const next = await guardarFence(id, fence);
+      setWaypoints(next);
+      // O payload do ponto na nuvem inclui o fence: subir a mudança é o mesmo
+      // syncWaypoints de sempre, que compara payloads e só empurra o que mudou.
+      syncWaypoints().then(setWaypoints).catch(() => {});
+    },
+    [],
+  );
 
   const activeTarget = useMemo(() => {
     if (!activeWpId) return null;
@@ -344,14 +363,23 @@ export const useWaypoints = ({
       if (!cancelled) setGeofenceStatus('syncing');
 
       const result = await syncGeofences(
-        selected.map(wp => ({
-          id: wp.id,
-          name: wp.name,
-          title: t('gf_notify_title'),
-          latitude: wp.latitude,
-          longitude: wp.longitude,
-          radius: GEOFENCE_RADIUS_METERS,
-        })),
+        selected.map(wp => {
+          // O fence pode vir de um backup antigo ou da nuvem: normaliza-se
+          // aqui para o nativo receber só números dentro dos limites.
+          const fence = normalizeFence(wp.fence);
+          return {
+            id: wp.id,
+            name: wp.name,
+            title: t('gf_notify_title'),
+            latitude: wp.latitude,
+            longitude: wp.longitude,
+            radius: resolveFenceRadius(fence),
+            notifyExit: fence?.notifyExit === true,
+            text: fence?.text ?? null,
+            windowStartMin: fence?.windowStartMin ?? null,
+            windowEndMin: fence?.windowEndMin ?? null,
+          };
+        }),
       );
       if (!result.ok) issues.add(result.reason);
 
@@ -383,6 +411,7 @@ export const useWaypoints = ({
     addWaypoint,
     addRemoteWaypoint,
     deleteWaypoint,
+    updateFence,
     reload,
   };
 };

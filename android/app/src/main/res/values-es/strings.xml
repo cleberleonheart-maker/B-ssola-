@@ -5,6 +5,8 @@
     <string name="geofence_channel_desc">Avisa cuando te acercas a un punto guardado</string>
     <string name="geofence_arrived_title">Has llegado</string>
     <string name="geofence_arrived_text">Te acercaste a %1$s</string>
+    <string name="geofence_left_title">Has salido</string>
+    <string name="geofence_left_text">Saliste de %1$s</string>
     <string name="geofence_generic_waypoint">punto</string>
 
     <string name="live_channel_name">Rastreo en vivo</string>

@@ -6,6 +6,8 @@
     <string name="geofence_channel_desc">Avisa quando você chega perto de um ponto salvo</string>
     <string name="geofence_arrived_title">Você chegou</string>
     <string name="geofence_arrived_text">Chegou perto de %1$s</string>
+    <string name="geofence_left_title">Você saiu</string>
+    <string name="geofence_left_text">Saiu de %1$s</string>
     <string name="geofence_generic_waypoint">ponto</string>
 
     <!-- Canal e aviso do rastreio ao vivo (LiveTracking). -->

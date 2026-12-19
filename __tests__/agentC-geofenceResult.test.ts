@@ -3,6 +3,7 @@ type Native = {
   removeGeofence: jest.Mock;
   syncGeofences: jest.Mock;
   notificationChannelEnabled?: jest.Mock;
+  getGeofenceHistory?: jest.Mock;
 };
 
 type Service = typeof import('../src/services/geofenceService');
@@ -88,6 +89,10 @@ describe('agentC — resultado das geocercas', () => {
       -23.5,
       -46.6,
       100,
+      false,
+      '',
+      -1,
+      -1,
     );
   });
 
@@ -130,6 +135,8 @@ describe('agentC — resultado das geocercas', () => {
     const service = load('android', native);
 
     await expect(service.syncGeofences([input])).resolves.toEqual({ ok: true });
+    // Sem regras próprias, o payload leva os padrões: só entrada, sem texto,
+    // janela 24 h (-1 é o "sempre" do nativo).
     expect(native.syncGeofences).toHaveBeenCalledWith([
       {
         id: 'g1',
@@ -138,6 +145,40 @@ describe('agentC — resultado das geocercas', () => {
         latitude: -23.5,
         longitude: -46.6,
         radius: 100,
+        notifyExit: false,
+        text: '',
+        windowStart: -1,
+        windowEnd: -1,
+      },
+    ]);
+  });
+
+  it('passa as regras da cerca (saída, janela, texto próprio) para o nativo', async () => {
+    const native = nativeMock();
+    const service = load('android', native);
+
+    await service.syncGeofences([
+      {
+        ...input,
+        radius: 300,
+        notifyExit: true,
+        text: 'Parada da escola',
+        windowStartMin: 1200,
+        windowEndMin: 360,
+      },
+    ]);
+    expect(native.syncGeofences).toHaveBeenCalledWith([
+      {
+        id: 'g1',
+        name: 'Casa',
+        title: 'Chegou em Casa',
+        latitude: -23.5,
+        longitude: -46.6,
+        radius: 300,
+        notifyExit: true,
+        text: 'Parada da escola',
+        windowStart: 1200,
+        windowEnd: 360,
       },
     ]);
   });
@@ -254,5 +295,41 @@ describe('agentC — resultado das geocercas', () => {
 
     await expect(service.removeGeofence('g1')).rejects.toThrow('falha ao remover');
     expect(native.removeGeofence).toHaveBeenCalledWith('g1');
+  });
+
+  it('lê o histórico de chegadas e descarta o que está partido', async () => {
+    const native = nativeMock();
+    native.getGeofenceHistory = jest.fn(async () => [
+      { id: 'g1', name: 'Casa', type: 'enter', at: 1000, accuracy: 8.5, battery: 64 },
+      { id: 'g2', name: 'Trabalho', type: 'exit', at: 2000 },
+      { id: 'g3', name: 'Sem hora', type: 'enter', at: 0 },
+      { id: 'g4', name: 'Hora ruim', type: 'enter', at: 'x' },
+      { id: 'g5', name: 'Bateria ruim', type: 'enter', at: 3000, battery: 150 },
+      'lixo',
+    ]);
+    const service = load('android', native);
+
+    await expect(service.getGeofenceHistory()).resolves.toEqual([
+      { id: 'g1', name: 'Casa', type: 'enter', at: 1000, accuracy: 8.5, battery: 64 },
+      { id: 'g2', name: 'Trabalho', type: 'exit', at: 2000, accuracy: null, battery: null },
+      { id: 'g5', name: 'Bateria ruim', type: 'enter', at: 3000, accuracy: null, battery: null },
+    ]);
+  });
+
+  it('histórico vazio quando o nativo é antigo e não tem o método', async () => {
+    const native = nativeMock();
+    const service = load('android', native);
+
+    await expect(service.getGeofenceHistory()).resolves.toEqual([]);
+  });
+
+  it('histórico vazio quando o nativo rebenta', async () => {
+    const native = nativeMock();
+    native.getGeofenceHistory = jest.fn(async () => {
+      throw new Error('falha ao ler');
+    });
+    const service = load('android', native);
+
+    await expect(service.getGeofenceHistory()).resolves.toEqual([]);
   });
 });

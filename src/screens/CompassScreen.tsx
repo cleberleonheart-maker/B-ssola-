@@ -224,6 +224,7 @@ const CompassScreen = () => {
     addWaypoint,
     addRemoteWaypoint,
     deleteWaypoint,
+    updateFence,
     reload: reloadWaypoints,
   } = useWaypoints({
     location,
@@ -839,6 +840,7 @@ const CompassScreen = () => {
         onPinWaypoint={selectVirtualWp}
         onAddWaypoint={addWaypoint}
         onDeleteWaypoint={deleteWaypoint}
+        onUpdateFence={updateFence}
         alertsVisible={alertsVisible}
         onCloseAlerts={() => setAlertsVisible(false)}
         coordVisible={coordVisible}

@@ -28,6 +28,7 @@ import {
 } from './trackService';
 import { loadNotes, replaceNotes, type FieldNote } from './notesService';
 import { loadFov, saveFov } from './fovService';
+import { normalizeFence } from '../utils/geofence';
 import { carSpotService, type CarSpot } from './carSpotService';
 import {
   getTotals,
@@ -183,6 +184,14 @@ const validateWaypoint = (value: unknown, caminho: string): string | null => {
   }
   if (value.createdAt != null && !isNumero(value.createdAt)) {
     return `${caminho}.createdAt: esperado número`;
+  }
+  // As regras da cerca (ideia #137) são opcionais; se vierem, têm de ser um
+  // objeto — o restore normaliza os campos por dentro (ver `normalizeFence`).
+  if (
+    value.fence != null &&
+    (typeof value.fence !== 'object' || Array.isArray(value.fence))
+  ) {
+    return `${caminho}.fence: esperado objeto ou nulo`;
   }
   return null;
 };
@@ -407,7 +416,12 @@ export const applyBackup = async (
 
   try {
     if (Array.isArray(data.waypoints)) {
-      const incoming = data.waypoints as Waypoint[];
+      // O fence volta normalizado: um backup à mão pode trazer qualquer coisa
+      // dentro dele, e o ecrã e o nativo têm de receber só o que é válido.
+      const incoming = (data.waypoints as Waypoint[]).map(wp => ({
+        ...wp,
+        fence: normalizeFence(wp.fence),
+      }));
       await replaceWaypoints(
         mode === 'merge' ? mergeById(await loadWaypoints(), incoming) : incoming,
       );

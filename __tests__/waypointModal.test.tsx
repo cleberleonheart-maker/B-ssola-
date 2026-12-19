@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text } from 'react-native';
+import { Text, TextInput } from 'react-native';
 import TestRenderer, { act, ReactTestRenderer } from 'react-test-renderer';
 import WaypointModal from '../src/components/WaypointModal';
 
@@ -26,6 +26,14 @@ jest.mock('../src/i18n/LanguageContext', () => ({
       key === 'gf_status_active' ? `Ativo em ${params?.count ?? 0}` : key,
   }),
 }));
+
+jest.mock('../src/services/geofenceService', () => ({
+  getGeofenceHistory: jest.fn(async () => []),
+}));
+
+const { getGeofenceHistory } = jest.requireMock('../src/services/geofenceService') as {
+  getGeofenceHistory: jest.Mock;
+};
 
 const pressables = (renderer: ReactTestRenderer) =>
   renderer.root.findAll(
@@ -67,6 +75,7 @@ const render = (props: Partial<React.ComponentProps<typeof WaypointModal>> = {})
         onPin={jest.fn()}
         onAdd={jest.fn()}
         onDelete={jest.fn()}
+        onUpdateFence={jest.fn()}
         {...props}
       />,
     );
@@ -204,5 +213,189 @@ describe('WaypointModal', () => {
     const roles = pressables(renderer).map(node => node.props.accessibilityRole);
     expect(roles).toContain('radio');
     expect(roles).toContain('switch');
+  });
+});
+
+describe('WaypointModal — as regras da cerca de cada ponto (#137)', () => {
+  const ponto = {
+    id: 'w1',
+    name: 'Casa',
+    latitude: -23.5,
+    longitude: -46.6,
+    altitude: null,
+    createdAt: 1,
+  };
+
+  const byLabel = (renderer: ReactTestRenderer, label: string) =>
+    pressables(renderer).find(node => node.props.accessibilityLabel === label);
+
+  const abrirEditor = (renderer: ReactTestRenderer) => {
+    const gear = byLabel(renderer, 'gf_fence_button');
+    if (!gear) throw new Error('Botão de configurações da cerca não encontrado');
+    act(() => {
+      gear.props.onPress();
+    });
+  };
+
+  it('o botão de configurações abre o editor do ponto', () => {
+    const renderer = render({ waypoints: [ponto] });
+
+    abrirEditor(renderer);
+
+    expect(texts(renderer)).toContain('gf_fence_radius');
+    expect(texts(renderer)).toContain('gf_fence_exit');
+    expect(texts(renderer)).toContain('gf_fence_window');
+    expect(texts(renderer)).toContain('gf_fence_text');
+  });
+
+  it('o seletor de raio sobe de 50 em 50 e grava a mudança', () => {
+    const onUpdateFence = jest.fn();
+    const renderer = render({ waypoints: [ponto], onUpdateFence });
+    abrirEditor(renderer);
+
+    const mais = byLabel(renderer, 'gf_fence_radius_plus');
+    if (!mais) throw new Error('Botão + não encontrado');
+    act(() => {
+      mais.props.onPress();
+    });
+
+    // O padrão é 150 m; +50 grava 200 (nunca abaixo de 100 nem acima de 500).
+    expect(onUpdateFence).toHaveBeenCalledWith(
+      'w1',
+      expect.objectContaining({ radius: 200 }),
+    );
+  });
+
+  it('o interruptor de saída liga o aviso ao sair', () => {
+    const onUpdateFence = jest.fn();
+    const renderer = render({ waypoints: [ponto], onUpdateFence });
+    abrirEditor(renderer);
+
+    const saida = pressables(
+      renderer,
+    ).find(
+      node =>
+        node.props.accessibilityLabel === 'gf_fence_exit' &&
+        node.props.accessibilityRole === 'switch',
+    );
+    if (!saida) throw new Error('Interruptor de saída não encontrado');
+    act(() => {
+      saida.props.onPress();
+    });
+
+    expect(onUpdateFence).toHaveBeenCalledWith(
+      'w1',
+      expect.objectContaining({ notifyExit: true }),
+    );
+  });
+
+  const findInput = (renderer: ReactTestRenderer, label: string) =>
+    renderer.root
+      .findAllByType(TextInput)
+      .find(node => node.props.accessibilityLabel === label);
+
+  it('a janela de horário só se aplica com as duas horas válidas', () => {
+    const onUpdateFence = jest.fn();
+    const renderer = render({ waypoints: [ponto], onUpdateFence });
+    abrirEditor(renderer);
+
+    // Só uma hora: não é janela, nada se grava. O nó é relido a cada passo
+    // porque cada onChangeText refaz o ecrã e os closures velhos lêem o
+    // rascunho velho.
+    act(() => {
+      findInput(renderer, 'gf_fence_window_from')!.props.onChangeText('20:00');
+    });
+    act(() => {
+      findInput(renderer, 'gf_fence_window_from')!.props.onSubmitEditing();
+    });
+    expect(onUpdateFence).not.toHaveBeenCalled();
+
+    // As duas: 20:00–06:00 = 1200–360 minutos.
+    act(() => {
+      findInput(renderer, 'gf_fence_window_to')!.props.onChangeText('06:00');
+    });
+    act(() => {
+      findInput(renderer, 'gf_fence_window_to')!.props.onSubmitEditing();
+    });
+    expect(onUpdateFence).toHaveBeenCalledWith(
+      'w1',
+      expect.objectContaining({ windowStartMin: 1200, windowEndMin: 360 }),
+    );
+  });
+
+  it('as duas horas vazias voltam a 24 horas', () => {
+    const onUpdateFence = jest.fn();
+    const renderer = render({
+      waypoints: [
+        {
+          ...ponto,
+          fence: {
+            radius: null,
+            notifyExit: false,
+            windowStartMin: 1200,
+            windowEndMin: 360,
+            text: null,
+          },
+        },
+      ],
+      onUpdateFence,
+    });
+    abrirEditor(renderer);
+
+    const sempre = byLabel(renderer, 'gf_fence_window_always');
+    if (!sempre) throw new Error('Botão 24 horas não encontrado');
+    act(() => {
+      sempre.props.onPress();
+    });
+
+    // Tirar a janela deixa o ponto sem nada personalizado: o fence volta a
+    // null, que é o "no padrão" visível para o resto do app.
+    expect(onUpdateFence).toHaveBeenCalledWith('w1', null);
+  });
+});
+
+describe('WaypointModal — o histórico de chegadas (#138)', () => {
+  it('mostra os eventos quando o histórico é aberto', async () => {
+    (getGeofenceHistory as jest.Mock).mockResolvedValueOnce([
+      {
+        id: 'w1',
+        name: 'Casa',
+        type: 'enter',
+        at: Date.now(),
+        accuracy: 8.5,
+        battery: 64,
+      },
+    ]);
+    const renderer = render();
+
+    const toggle = pressables(renderer).find(
+      node => node.props.accessibilityLabel === 'gf_history_show',
+    );
+    if (!toggle) throw new Error('Botão do histórico não encontrado');
+    await act(async () => {
+      toggle.props.onPress();
+    });
+
+    expect(getGeofenceHistory).toHaveBeenCalledTimes(1);
+    const texto = texts(renderer);
+    expect(texto).toContain('Casa');
+    expect(texto).toContain('gf_history_enter');
+    expect(texto).toContain('gf_history_accuracy');
+    expect(texto).toContain('gf_history_battery');
+  });
+
+  it('diz quando ainda não há nada registado', async () => {
+    (getGeofenceHistory as jest.Mock).mockResolvedValueOnce([]);
+    const renderer = render();
+
+    const toggle = pressables(renderer).find(
+      node => node.props.accessibilityLabel === 'gf_history_show',
+    );
+    if (!toggle) throw new Error('Botão do histórico não encontrado');
+    await act(async () => {
+      toggle.props.onPress();
+    });
+
+    expect(texts(renderer)).toContain('gf_history_empty');
   });
 });

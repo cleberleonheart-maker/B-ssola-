@@ -13,9 +13,26 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { spacing, radius } from '../theme/colors';
 import { haversine, initialBearing, formatDistance } from '../utils/geo';
 import { formatAltitude } from '../utils/units';
+import { formatTime } from '../utils/compass';
 import type { Waypoint } from '../services/waypointsService';
-import type { GeofenceFailure } from '../services/geofenceService';
+import {
+  getGeofenceHistory,
+  type GeofenceEvent,
+  type GeofenceFailure,
+} from '../services/geofenceService';
 import type { GeofenceStatus } from '../screens/hooks/useWaypoints';
+import {
+  DEFAULT_FENCE,
+  FENCE_MAX_RADIUS_M,
+  FENCE_MIN_RADIUS_M,
+  FENCE_RADIUS_STEP_M,
+  clampFenceRadius,
+  formatClockMinutes,
+  normalizeFence,
+  parseClockMinutes,
+  resolveFenceRadius,
+  type WaypointFence,
+} from '../utils/geofence';
 
 type Props = {
   visible: boolean;
@@ -36,6 +53,8 @@ type Props = {
   onPin: (id: string | null) => void;
   onAdd: (name: string) => void;
   onDelete: (id: string) => void;
+  /** Grava as regras da cerca de um ponto (ideia #137). */
+  onUpdateFence: (id: string, fence: WaypointFence | null) => void;
 };
 
 const ISSUE_KEYS: Record<GeofenceFailure, string> = {
@@ -52,6 +71,28 @@ const ISSUE_KEYS: Record<GeofenceFailure, string> = {
   invalid_waypoint: 'gf_issue_invalid_waypoint',
   timeout: 'gf_issue_timeout',
   native_error: 'gf_issue_native_error',
+};
+
+/** Rótulo de um evento do histórico: hoje só a hora, mais velho a data. */
+const whenLabel = (ts: number): string => {
+  const when = new Date(ts);
+  const now = new Date();
+  const sameDay =
+    when.getFullYear() === now.getFullYear() &&
+    when.getMonth() === now.getMonth() &&
+    when.getDate() === now.getDate();
+  if (sameDay) return formatTime(ts);
+  const dd = String(when.getDate()).padStart(2, '0');
+  const mm = String(when.getMonth() + 1).padStart(2, '0');
+  return `${dd}/${mm} ${formatTime(ts)}`;
+};
+
+/** O rascunho do editor de cerca: os campos de texto à espera de aplicação. */
+type EditorState = {
+  id: string;
+  from: string;
+  to: string;
+  text: string;
 };
 
 const WaypointModal = ({
@@ -73,11 +114,15 @@ const WaypointModal = ({
   onPin,
   onAdd,
   onDelete,
+  onUpdateFence,
 }: Props) => {
   const { colors } = useTheme();
   const { t } = useLanguage();
   const styles = createStyles();
   const [name, setName] = useState('');
+  const [editor, setEditor] = useState<EditorState | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [history, setHistory] = useState<GeofenceEvent[] | null>(null);
 
   const rows = useMemo(
     () =>
@@ -97,6 +142,93 @@ const WaypointModal = ({
     onAdd(name.trim());
     setName('');
   };
+
+  /** As regras guardadas de um ponto, já normalizadas (ou o padrão). */
+  const fenceOf = (wp: Waypoint): WaypointFence | null => normalizeFence(wp.fence);
+
+  /**
+   * Aplica uma mudança às regras do ponto. O resultado passa de volta pelo
+   * `normalizeFence`: tudo no padrão volta a `null`, para o ponto ficar
+   * visivelmente "sem cerca personalizada".
+   */
+  const applyFence = (wp: Waypoint, patch: Partial<WaypointFence>) => {
+    const base = fenceOf(wp) ?? DEFAULT_FENCE;
+    onUpdateFence(wp.id, normalizeFence({ ...base, ...patch }));
+  };
+
+  const changeRadius = (wp: Waypoint, delta: number) => {
+    const next = clampFenceRadius(resolveFenceRadius(fenceOf(wp)) + delta);
+    applyFence(wp, { radius: next });
+  };
+
+  const toggleExit = (wp: Waypoint) => {
+    applyFence(wp, { notifyExit: !(fenceOf(wp)?.notifyExit ?? false) });
+  };
+
+  const clearWindow = (wp: Waypoint) => {
+    setEditor(prev => (prev ? { ...prev, from: '', to: '' } : prev));
+    applyFence(wp, { windowStartMin: null, windowEndMin: null });
+  };
+
+  /**
+   * Aplica a janela do rascunho. As duas horas juntas ou as duas vazias —
+   * meia hora só não é janela, e guardar metades é como se perde o aviso.
+   */
+  const applyWindow = (wp: Waypoint) => {
+    if (!editor || editor.id !== wp.id) return;
+    const fromEmpty = editor.from.trim().length === 0;
+    const toEmpty = editor.to.trim().length === 0;
+    if (fromEmpty && toEmpty) {
+      applyFence(wp, { windowStartMin: null, windowEndMin: null });
+      return;
+    }
+    const from = parseClockMinutes(editor.from);
+    const to = parseClockMinutes(editor.to);
+    if (from === null || to === null) return;
+    applyFence(wp, { windowStartMin: from, windowEndMin: to });
+  };
+
+  const applyText = (wp: Waypoint) => {
+    if (!editor || editor.id !== wp.id) return;
+    const trimmed = editor.text.trim();
+    applyFence(wp, { text: trimmed.length > 0 ? trimmed : null });
+  };
+
+  const openEditor = (wp: Waypoint) => {
+    if (editor?.id === wp.id) {
+      setEditor(null);
+      return;
+    }
+    const fence = fenceOf(wp);
+    setEditor({
+      id: wp.id,
+      from:
+        fence?.windowStartMin != null
+          ? formatClockMinutes(fence.windowStartMin)
+          : '',
+      to: fence?.windowEndMin != null ? formatClockMinutes(fence.windowEndMin) : '',
+      text: fence?.text ?? '',
+    });
+  };
+
+  const toggleHistory = () => {
+    const next = !historyOpen;
+    setHistoryOpen(next);
+    if (next) {
+      // Relê cada vez que abre: o histórico pode ter crescido com o tempo.
+      setHistory(null);
+      getGeofenceHistory().then(setHistory).catch(() => setHistory([]));
+    }
+  };
+
+  const inputStyle = [
+    styles.fenceInput,
+    {
+      backgroundColor: colors.surfaceAlt,
+      borderColor: colors.border,
+      color: colors.text,
+    },
+  ];
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -228,75 +360,265 @@ const WaypointModal = ({
               rows.map(({ wp, distance, bearing }) => {
                 const active = wp.id === activeId;
                 const pinned = wp.id === pinnedId;
+                const editing = editor?.id === wp.id;
+                const fence = fenceOf(wp);
+                const radiusNow = resolveFenceRadius(fence);
                 return (
-                  <View
-                    key={wp.id}
-                    style={[
-                      styles.row,
-                      {
-                        borderColor: active
-                          ? colors.success
-                          : pinned
-                          ? colors.primary
-                          : colors.border,
-                        backgroundColor:
-                          active || pinned ? colors.surfaceAlt : colors.surface,
-                      },
-                    ]}>
-                    <Pressable
-                      style={styles.rowMain}
-                      onPress={() => onActivate(active ? null : wp.id)}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected: active }}
-                      accessibilityLabel={wp.name}>
-                      <Text style={[styles.rowName, { color: colors.text }]}>
-                        {wp.name}
-                      </Text>
-                      <Text style={[styles.rowMeta, { color: colors.textMuted }]}>
-                        {distance != null
-                          ? t('wp_distance_label', { distance: formatDistance(distance), deg: Math.round(bearing ?? 0) })
-                          : '—'}
-                        {wp.altitude != null ? ` · ${formatAltitude(wp.altitude)}` : ''}
-                      </Text>
-                      {active && (
-                        <Text style={[styles.activeTag, { color: colors.success }]}>
-                          {t('wp_active_tag')}
-                        </Text>
-                      )}
-                      {pinned && (
-                        <Text style={[styles.pinnedTag, { color: colors.primary }]}>
-                          {t('wp_pinned_tag')}
-                        </Text>
-                      )}
-                    </Pressable>
-                    <Pressable
-                      onPress={() => onPin(pinned ? null : wp.id)}
-                      accessibilityRole="switch"
-                      accessibilityLabel={pinned ? t('wp_unpin_virtual') : t('wp_pin_virtual')}
-                      accessibilityState={{ checked: pinned }}
+                  <View key={wp.id}>
+                    <View
                       style={[
-                        styles.pinButton,
-                        { borderColor: pinned ? colors.primary : colors.border },
+                        styles.row,
+                        {
+                          borderColor: active
+                            ? colors.success
+                            : pinned
+                            ? colors.primary
+                            : colors.border,
+                          backgroundColor:
+                            active || pinned ? colors.surfaceAlt : colors.surface,
+                        },
                       ]}>
-                      <Text
+                      <Pressable
+                        style={styles.rowMain}
+                        onPress={() => onActivate(active ? null : wp.id)}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: active }}
+                        accessibilityLabel={wp.name}>
+                        <Text style={[styles.rowName, { color: colors.text }]}>
+                          {wp.name}
+                        </Text>
+                        <Text style={[styles.rowMeta, { color: colors.textMuted }]}>
+                          {distance != null
+                            ? t('wp_distance_label', { distance: formatDistance(distance), deg: Math.round(bearing ?? 0) })
+                            : '—'}
+                          {wp.altitude != null ? ` · ${formatAltitude(wp.altitude)}` : ''}
+                        </Text>
+                        {active && (
+                          <Text style={[styles.activeTag, { color: colors.success }]}>
+                            {t('wp_active_tag')}
+                          </Text>
+                        )}
+                        {pinned && (
+                          <Text style={[styles.pinnedTag, { color: colors.primary }]}>
+                            {t('wp_pinned_tag')}
+                          </Text>
+                        )}
+                      </Pressable>
+                      <Pressable
+                        onPress={() => onPin(pinned ? null : wp.id)}
+                        accessibilityRole="switch"
+                        accessibilityLabel={pinned ? t('wp_unpin_virtual') : t('wp_pin_virtual')}
+                        accessibilityState={{ checked: pinned }}
                         style={[
-                          styles.pinText,
-                          { color: pinned ? colors.primary : colors.textMuted },
+                          styles.pinButton,
+                          { borderColor: pinned ? colors.primary : colors.border },
                         ]}>
-                        📌
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={() => onDelete(wp.id)}
-                      style={styles.deleteButton}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('a11y_delete_waypoint')}>
-                      <Text style={[styles.deleteText, { color: colors.danger }]}>🗑</Text>
-                    </Pressable>
+                        <Text
+                          style={[
+                            styles.pinText,
+                            { color: pinned ? colors.primary : colors.textMuted },
+                          ]}>
+                          📌
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => openEditor(wp)}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('gf_fence_button')}
+                        accessibilityState={{ expanded: editing }}
+                        style={[
+                          styles.pinButton,
+                          { borderColor: editing ? colors.primary : colors.border },
+                        ]}>
+                        <Text
+                          style={[
+                            styles.pinText,
+                            { color: editing ? colors.primary : colors.textMuted },
+                          ]}>
+                          ⚙
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => onDelete(wp.id)}
+                        style={styles.deleteButton}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('a11y_delete_waypoint')}>
+                        <Text style={[styles.deleteText, { color: colors.danger }]}>🗑</Text>
+                      </Pressable>
+                    </View>
+
+                    {editing && editor ? (
+                      <View
+                        style={[styles.fenceEditor, { borderColor: colors.border }]}>
+                        <Text style={[styles.fenceLabel, { color: colors.textMuted }]}>
+                          {t('gf_fence_radius')}
+                        </Text>
+                        <View style={styles.stepperRow}>
+                          <Pressable
+                            onPress={() => changeRadius(wp, -FENCE_RADIUS_STEP_M)}
+                            disabled={radiusNow <= FENCE_MIN_RADIUS_M}
+                            accessibilityRole="button"
+                            accessibilityLabel={t('gf_fence_radius_minus')}
+                            accessibilityState={{
+                              disabled: radiusNow <= FENCE_MIN_RADIUS_M,
+                            }}
+                            style={[
+                              styles.stepperButton,
+                              { borderColor: colors.border },
+                              radiusNow <= FENCE_MIN_RADIUS_M && styles.stepperOff,
+                            ]}>
+                            <Text style={[styles.stepperText, { color: colors.text }]}>
+                              −
+                            </Text>
+                          </Pressable>
+                          <Text style={[styles.stepperValue, { color: colors.text }]}>
+                            {t('gf_fence_meters', { n: radiusNow })}
+                          </Text>
+                          <Pressable
+                            onPress={() => changeRadius(wp, FENCE_RADIUS_STEP_M)}
+                            disabled={radiusNow >= FENCE_MAX_RADIUS_M}
+                            accessibilityRole="button"
+                            accessibilityLabel={t('gf_fence_radius_plus')}
+                            accessibilityState={{
+                              disabled: radiusNow >= FENCE_MAX_RADIUS_M,
+                            }}
+                            style={[
+                              styles.stepperButton,
+                              { borderColor: colors.border },
+                              radiusNow >= FENCE_MAX_RADIUS_M && styles.stepperOff,
+                            ]}>
+                            <Text style={[styles.stepperText, { color: colors.text }]}>
+                              +
+                            </Text>
+                          </Pressable>
+                        </View>
+
+                        <Pressable
+                          onPress={() => toggleExit(wp)}
+                          accessibilityRole="switch"
+                          accessibilityLabel={t('gf_fence_exit')}
+                          accessibilityState={{
+                            checked: fence?.notifyExit === true,
+                          }}
+                          style={styles.fenceSwitchRow}>
+                          <Text style={[styles.fenceSwitch, { color: colors.text }]}>
+                            {fence?.notifyExit === true ? '☑' : '☐'} {t('gf_fence_exit')}
+                          </Text>
+                        </Pressable>
+
+                        <Text style={[styles.fenceLabel, { color: colors.textMuted }]}>
+                          {t('gf_fence_window')}
+                        </Text>
+                        <View style={styles.windowRow}>
+                          <Text style={[styles.windowLabel, { color: colors.textMuted }]}>
+                            {t('gf_fence_window_from')}
+                          </Text>
+                          <TextInput
+                            value={editor.from}
+                            onChangeText={value =>
+                              setEditor(prev => (prev ? { ...prev, from: value } : prev))
+                            }
+                            onSubmitEditing={() => applyWindow(wp)}
+                            onBlur={() => applyWindow(wp)}
+                            placeholder="HH:MM"
+                            placeholderTextColor={colors.textMuted}
+                            accessibilityLabel={t('gf_fence_window_from')}
+                            style={inputStyle}
+                          />
+                          <Text style={[styles.windowLabel, { color: colors.textMuted }]}>
+                            {t('gf_fence_window_to')}
+                          </Text>
+                          <TextInput
+                            value={editor.to}
+                            onChangeText={value =>
+                              setEditor(prev => (prev ? { ...prev, to: value } : prev))
+                            }
+                            onSubmitEditing={() => applyWindow(wp)}
+                            onBlur={() => applyWindow(wp)}
+                            placeholder="HH:MM"
+                            placeholderTextColor={colors.textMuted}
+                            accessibilityLabel={t('gf_fence_window_to')}
+                            style={inputStyle}
+                          />
+                          <Pressable
+                            onPress={() => clearWindow(wp)}
+                            accessibilityRole="button"
+                            accessibilityLabel={t('gf_fence_window_always')}
+                            style={[styles.stepperButton, { borderColor: colors.border }]}>
+                            <Text style={[styles.stepperText, { color: colors.text }]}>
+                              {t('gf_fence_window_always')}
+                            </Text>
+                          </Pressable>
+                        </View>
+                        <Text style={[styles.fenceHint, { color: colors.textMuted }]}>
+                          {t('gf_fence_window_hint')}
+                        </Text>
+
+                        <Text style={[styles.fenceLabel, { color: colors.textMuted }]}>
+                          {t('gf_fence_text')}
+                        </Text>
+                        <TextInput
+                          value={editor.text}
+                          onChangeText={value =>
+                            setEditor(prev => (prev ? { ...prev, text: value } : prev))
+                          }
+                          onSubmitEditing={() => applyText(wp)}
+                          onBlur={() => applyText(wp)}
+                          placeholder={t('gf_fence_text_placeholder')}
+                          placeholderTextColor={colors.textMuted}
+                          accessibilityLabel={t('gf_fence_text')}
+                          style={inputStyle}
+                        />
+                      </View>
+                    ) : null}
                   </View>
                 );
               })
             )}
+
+            <View style={styles.historySection}>
+              <Pressable
+                onPress={toggleHistory}
+                accessibilityRole="button"
+                accessibilityLabel={historyOpen ? t('gf_history_hide') : t('gf_history_show')}
+                accessibilityState={{ expanded: historyOpen }}
+                style={styles.historyToggle}>
+                <Text style={[styles.historyToggleText, { color: colors.primary }]}>
+                  {historyOpen ? t('gf_history_hide') : t('gf_history_show')}
+                </Text>
+              </Pressable>
+              {historyOpen ? (
+                history === null ? (
+                  <Text style={[styles.historyEmpty, { color: colors.textMuted }]}>
+                    ⟳
+                  </Text>
+                ) : history.length === 0 ? (
+                  <Text style={[styles.historyEmpty, { color: colors.textMuted }]}>
+                    {t('gf_history_empty')}
+                  </Text>
+                ) : (
+                  history.slice(0, 30).map((event, index) => (
+                    <View
+                      key={`${event.id}-${event.at}-${index}`}
+                      style={styles.historyRow}>
+                      <Text style={[styles.historyName, { color: colors.text }]}>
+                        {event.name.length > 0 ? event.name : '—'}
+                      </Text>
+                      <Text style={[styles.historyMeta, { color: colors.textMuted }]}>
+                        {event.type === 'exit' ? t('gf_history_exit') : t('gf_history_enter')}{' '}
+                        · {whenLabel(event.at)}
+                        {event.accuracy != null
+                          ? ` · ${t('gf_history_accuracy', { n: Math.round(event.accuracy) })}`
+                          : ''}
+                        {event.battery != null
+                          ? ` · ${t('gf_history_battery', { n: event.battery })}`
+                          : ''}
+                      </Text>
+                    </View>
+                  ))
+                )
+              ) : null}
+            </View>
           </ScrollView>
         </Pressable>
       </Pressable>
@@ -439,6 +761,101 @@ const createStyles = () =>
     },
     deleteText: {
       fontSize: 16,
+    },
+    fenceEditor: {
+      borderWidth: 1,
+      borderRadius: radius.md,
+      padding: spacing.md,
+      marginBottom: spacing.sm,
+      marginTop: -spacing.xs,
+    },
+    fenceLabel: {
+      fontSize: 12,
+      fontWeight: '800',
+      marginTop: spacing.sm,
+      marginBottom: spacing.xs,
+    },
+    stepperRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+    },
+    stepperButton: {
+      borderWidth: 1,
+      borderRadius: radius.full,
+      minWidth: 44,
+      alignItems: 'center',
+      paddingHorizontal: spacing.sm,
+      paddingVertical: spacing.xs,
+    },
+    stepperOff: {
+      opacity: 0.4,
+    },
+    stepperText: {
+      fontSize: 15,
+      fontWeight: '800',
+    },
+    stepperValue: {
+      fontSize: 15,
+      fontWeight: '800',
+      minWidth: 70,
+      textAlign: 'center',
+    },
+    fenceSwitchRow: {
+      marginTop: spacing.sm,
+      paddingVertical: spacing.xs,
+    },
+    fenceSwitch: {
+      fontSize: 14,
+    },
+    windowRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      flexWrap: 'wrap',
+    },
+    windowLabel: {
+      fontSize: 12,
+      marginHorizontal: spacing.xs,
+    },
+    fenceInput: {
+      borderWidth: 1,
+      borderRadius: radius.md,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: spacing.xs,
+      fontSize: 14,
+      minWidth: 76,
+    },
+    fenceHint: {
+      fontSize: 11,
+      marginTop: spacing.xs,
+    },
+    historySection: {
+      marginTop: spacing.md,
+      borderTopWidth: 1,
+      paddingTop: spacing.sm,
+    },
+    historyToggle: {
+      paddingVertical: spacing.xs,
+    },
+    historyToggleText: {
+      fontSize: 13,
+      fontWeight: '800',
+    },
+    historyEmpty: {
+      fontSize: 12,
+      marginTop: spacing.xs,
+    },
+    historyRow: {
+      marginTop: spacing.sm,
+    },
+    historyName: {
+      fontSize: 13,
+      fontWeight: '800',
+    },
+    historyMeta: {
+      fontSize: 12,
+      marginTop: 2,
     },
   });
 

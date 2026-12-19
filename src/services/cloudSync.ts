@@ -27,6 +27,7 @@ import {
   type TrackPoint,
   type TrackPoi,
 } from './trackService';
+import { normalizeFence } from '../utils/geofence';
 
 /**
  * Sincronização de dados com a nuvem (ideia #18).
@@ -186,16 +187,27 @@ const decodeWaypoint = (record: CloudRecordLite): Waypoint | null => {
     longitude,
     altitude: asNumber(d.altitude),
     createdAt: asNumber(d.createdAt) ?? 0,
+    // Regras da cerca (ideia #137): vem normalizado, porque o payload é de
+    // fora — um backup à mão ou um aparelho antigo podem trazer qualquer coisa.
+    fence: normalizeFence(d.fence),
   };
 };
 
-const encodeWaypoint = (wp: Waypoint): unknown => ({
-  name: wp.name,
-  latitude: wp.latitude,
-  longitude: wp.longitude,
-  altitude: wp.altitude,
-  createdAt: wp.createdAt,
-});
+const encodeWaypoint = (wp: Waypoint): unknown => {
+  // O fence só entra no payload quando tem algo: um `fence: null` fixo faria
+  // todo ponto antigo (que sobeu sem o campo) parecer modificado em cada
+  // sync, e o "sobe só o que mudou" virava "sobe tudo outra vez".
+  const fence = normalizeFence(wp.fence);
+  const data: Record<string, unknown> = {
+    name: wp.name,
+    latitude: wp.latitude,
+    longitude: wp.longitude,
+    altitude: wp.altitude,
+    createdAt: wp.createdAt,
+  };
+  if (fence) data.fence = fence;
+  return data;
+};
 
 const decodeNote = (record: CloudRecordLite): FieldNote | null => {
   const d = record.data;

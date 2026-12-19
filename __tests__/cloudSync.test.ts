@@ -249,6 +249,78 @@ describe('syncWaypoints', () => {
     expect(cloudSync.cloudSyncStatus()?.state).toBe('fail');
   });
 
+  it('viaja com o ponto: o fence sobe e desce junto (ideia #137)', async () => {
+    const { cloudSync, waypointsService } = loadModules();
+    const fence = {
+      radius: 300,
+      notifyExit: true,
+      windowStartMin: 1200,
+      windowEndMin: 360,
+      text: 'Parada da escola',
+    };
+    await waypointsService.replaceWaypoints([{ ...wp('a', 'Casa'), fence }]);
+
+    await cloudSync.syncWaypoints();
+
+    const row = store.waypoints.find(r => r.id === 'a');
+    expect((row?.data as { fence?: unknown }).fence).toEqual(fence);
+
+    // Outro aparelho: o mesmo ponto volta com as regras.
+    const { cloudSync: cloudSync2, waypointsService: ws2 } = loadModules({
+      rows: {
+        waypoints: [
+          {
+            user_id: 'user-1',
+            id: 'a',
+            data: {
+              name: 'Casa',
+              latitude: -15.8,
+              longitude: -47.9,
+              altitude: null,
+              createdAt: 1,
+              fence,
+            },
+            updated_at: '2026-01-01T00:00:00Z',
+          },
+        ],
+      },
+    });
+    const resultado = await cloudSync2.syncWaypoints();
+    expect(resultado[0]?.fence).toEqual(fence);
+    expect((await ws2.loadWaypoints())[0]?.fence).toEqual(fence);
+  });
+
+  it('descarta um fence partido que venha da nuvem', async () => {
+    const { cloudSync } = loadModules({
+      rows: {
+        waypoints: [
+          {
+            user_id: 'user-1',
+            id: 'a',
+            data: {
+              name: 'Casa',
+              latitude: -1,
+              longitude: -2,
+              altitude: null,
+              createdAt: 5,
+              fence: {
+                radius: 'muito longe',
+                notifyExit: 'sim',
+                windowStartMin: 99999,
+              },
+            },
+            updated_at: '2026-01-01T00:00:00Z',
+          },
+        ],
+      },
+    });
+
+    const resultado = await cloudSync.syncWaypoints();
+
+    // Nada do que lá vem é confiável: o que não é válido volta a null.
+    expect(resultado[0]?.fence).toBeNull();
+  });
+
   it('não ressobrepõe o mesmo payload de novo (push só do que mudou)', async () => {
     const row: Row = {
       user_id: 'user-1',

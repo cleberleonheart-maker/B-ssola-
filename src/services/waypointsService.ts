@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { noteDeleted } from './syncTombstones';
+import type { WaypointFence } from '../utils/geofence';
 
 export type Waypoint = {
   id: string;
@@ -8,6 +9,12 @@ export type Waypoint = {
   longitude: number;
   altitude: number | null;
   createdAt: number;
+  /**
+   * As regras da cerca de chegada deste ponto (ideia #137). Ausente ou
+   * `null` é o padrão: 150 m, só entrada, 24 horas, texto do sistema.
+   * Viaja na nuvem junto com o ponto (o `data` jsonb leva o objeto inteiro).
+   */
+  fence?: WaypointFence | null;
 };
 
 const STORAGE_KEY = '@bussola/waypoints';
@@ -41,6 +48,21 @@ export const removeWaypoint = async (id: string) => {
 export const replaceWaypoints = async (list: Waypoint[]) => {
   await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(list));
   return list;
+};
+
+/**
+ * Grava as regras da cerca de um ponto (ideia #137). O ponto é o mesmo —
+ * coordenadas e nome ficam; só a cerca muda. Quem chama decide se o `fence`
+ * é `null` (volta ao padrão) ou um objeto com as escolhas da pessoa.
+ */
+export const updateWaypointFence = async (
+  id: string,
+  fence: WaypointFence | null,
+) => {
+  const list = await loadWaypoints();
+  const next = list.map(wp => (wp.id === id ? { ...wp, fence } : wp));
+  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  return next;
 };
 
 export const createWaypointId = () =>

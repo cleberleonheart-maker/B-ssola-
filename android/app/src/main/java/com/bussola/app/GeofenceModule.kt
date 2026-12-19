@@ -10,12 +10,15 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.location.LocationManager
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReadableArray
@@ -32,9 +35,11 @@ import com.google.android.gms.location.GeofencingEvent
 import com.google.android.gms.location.GeofencingRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.tasks.Task
+import java.util.Calendar
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -79,14 +84,27 @@ class GeofenceReceiver : BroadcastReceiver() {
       }
       return
     }
-    if (event.geofenceTransition != Geofence.GEOFENCE_TRANSITION_ENTER) return
+    val entering = event.geofenceTransition == Geofence.GEOFENCE_TRANSITION_ENTER
+    val leaving = event.geofenceTransition == Geofence.GEOFENCE_TRANSITION_EXIT
+    if (!entering && !leaving) return
     val triggering = event.triggeringGeofences ?: return
     for (geofence in triggering) {
       val item = GeofenceBridge.lookup(context, geofence.requestId)
+      // Fora da janela de vigilância a cerca cala-se e não regista nada:
+      // "só vigia de noite" é isto, não é um aviso que se perde (#137).
+      if (item != null && !GeofenceBridge.inWindow(item)) continue
       val name = item?.name?.takeIf { it.isNotEmpty() }
         ?: context.getString(R.string.geofence_generic_waypoint)
       val title = item?.title?.takeIf { it.isNotEmpty() }
-      GeofenceBridge.notifyArrival(context, geofence.requestId, title, name)
+      val text = item?.text?.takeIf { it.isNotEmpty() }
+      // O histórico (#138) é o registo do aparelho: entra mesmo que o
+      // aviso não chegue a sair (canal bloqueado, notificações desligadas).
+      GeofenceBridge.logEvent(context, geofence.requestId, name, entering)
+      if (entering) {
+        GeofenceBridge.notifyArrival(context, geofence.requestId, title, name, text)
+      } else {
+        GeofenceBridge.notifyDeparture(context, geofence.requestId, title, name, text)
+      }
     }
   }
 }
@@ -114,6 +132,12 @@ object GeofenceBridge {
   private const val LAST_FULL_SYNC = "last_full_sync"
   private const val LAST_REQUEST_AT = "last_request_at"
   private const val REQUEST_CODE = 7301
+
+  /** O histórico de chegadas (ideia #138), no mesmo ficheiro de prefs. */
+  const val HISTORY_KEY = "bussola_geofence_historico"
+
+  /** O histórico é um registo, não um arquivo: só os mais recentes. */
+  private const val HISTORY_MAX = 200
 
   /**
    * De quanto em quanto tempo se volta a registar o conjunto todo.
@@ -155,6 +179,13 @@ object GeofenceBridge {
     val latitude: Double,
     val longitude: Double,
     val radius: Float,
+    /** Avisa também quando se sai da cerca, não só quando se entra (#137). */
+    val notifyExit: Boolean = false,
+    /** Corpo próprio da notificação; vazio usa o texto padrão de `strings.xml`. */
+    val text: String = "",
+    /** Janela de horário em minutos desde a meia-noite local; -1 = 24 horas. */
+    val windowStartMin: Int = -1,
+    val windowEndMin: Int = -1,
   )
 
   /**
@@ -215,13 +246,117 @@ object GeofenceBridge {
     )
   }
 
-  private fun build(item: GeofenceItem): Geofence =
-    Geofence.Builder()
+  private fun build(item: GeofenceItem): Geofence {
+    // As transições ficam gravadas no registo: mudar `notifyExit` obriga a
+    // voltar a registar a cerca (a sincronização compara este campo).
+    var transitions = Geofence.GEOFENCE_TRANSITION_ENTER
+    if (item.notifyExit) {
+      transitions = transitions or Geofence.GEOFENCE_TRANSITION_EXIT
+    }
+    return Geofence.Builder()
       .setRequestId(item.id)
       .setCircularRegion(item.latitude, item.longitude, item.radius)
       .setExpirationDuration(Geofence.NEVER_EXPIRE)
-      .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER)
+      .setTransitionTypes(transitions)
       .build()
+  }
+
+  /**
+   * A hora local atual está dentro da janela de vigilância da cerca?
+   *
+   * O Play Services não tem agendadores: a cerca fica registada 24 h e a
+   * janela aplíca-se na hora do disparo. `start > end` atravessa a
+   * meia-noite (22:00–06:00 é uma noite só); `start == end`, ou algum em
+   * falta (-1), é 24 horas — uma janela degenerada não pode calar a cerca.
+   */
+  fun inWindow(item: GeofenceItem): Boolean {
+    if (item.windowStartMin < 0 || item.windowEndMin < 0) return true
+    if (item.windowStartMin == item.windowEndMin) return true
+    val cal = Calendar.getInstance()
+    val now = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+    return if (item.windowStartMin < item.windowEndMin) {
+      now >= item.windowStartMin && now < item.windowEndMin
+    } else {
+      now >= item.windowStartMin || now < item.windowEndMin
+    }
+  }
+
+  /**
+   * A precisão do último fix conhecido, em metros — a melhor entre os
+   * provedores disponíveis.
+   *
+   * O `GeofencingEvent` não traz posição; isto é a fonte mais próxima e
+   * honesta, mesmo que desactualizada. `null` é "não se sabe", e o
+   * histórico guarda a diferença entre as duas coisas.
+   */
+  fun lastKnownAccuracy(context: Context): Double? {
+    val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+    var best: Double? = null
+    val providers = listOf(
+      LocationManager.GPS_PROVIDER,
+      LocationManager.NETWORK_PROVIDER,
+      LocationManager.PASSIVE_PROVIDER,
+    )
+    for (provider in providers) {
+      try {
+        val loc = lm.getLastKnownLocation(provider) ?: continue
+        val acc = loc.accuracy
+        if (acc.isFinite() && acc > 0f && (best == null || acc < best)) {
+          best = acc.toDouble()
+        }
+      } catch (_: SecurityException) {
+        // Sem permissão de localização este provedor não responde; os
+        // outros na lista podem responder.
+      }
+    }
+    return best
+  }
+
+  /** A bateria do aparelho em % (0–100), ou -1 quando se ignora. */
+  fun batteryLevel(context: Context): Int =
+    try {
+      val bm = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+      val level = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+      if (level in 0..100) level else -1
+    } catch (_: Exception) {
+      -1
+    }
+
+  /**
+   * Regista um entrada/saída no histórico (ideia #138).
+   *
+   * O receptor corre quase sempre com a app fechada, por isso o registo é
+   * em disco — o mesmo sítio das cercas, que sobrevive à morte do
+   * processo. O log tem teto: os mais recentes [HISTORY_MAX], os mais
+   * velhos saem primeiro.
+   */
+  fun logEvent(context: Context, id: String, name: String, entering: Boolean) {
+    val entry = JSONObject()
+      .put("id", id)
+      .put("name", name)
+      .put("type", if (entering) "enter" else "exit")
+      .put("at", System.currentTimeMillis())
+    val accuracy = lastKnownAccuracy(context)
+    if (accuracy != null) entry.put("accuracy", accuracy)
+    else entry.put("accuracy", JSONObject.NULL)
+    val battery = batteryLevel(context)
+    if (battery >= 0) entry.put("battery", battery)
+    else entry.put("battery", JSONObject.NULL)
+    val arr = historyJson(context)
+    arr.put(entry)
+    val capped = JSONArray()
+    val start = maxOf(0, arr.length() - HISTORY_MAX)
+    for (i in start until arr.length()) capped.put(arr.get(i))
+    prefs(context).edit().putString(HISTORY_KEY, capped.toString()).commit()
+  }
+
+  /** O histórico tal como está gravado; vazio se não há ou está partido. */
+  fun historyJson(context: Context): JSONArray =
+    try {
+      JSONArray(prefs(context).getString(HISTORY_KEY, null) ?: "[]")
+    } catch (_: Exception) {
+      JSONArray()
+    }
 
   fun request(items: List<GeofenceItem>): GeofencingRequest =
     GeofencingRequest.Builder()
@@ -334,11 +469,46 @@ object GeofenceBridge {
   }
 
   /**
-   * `title` chega do JavaScript e por isso já vem no idioma escolhido no app
-   * (via `addGeofence`). O corpo é montado aqui e por isso vai em `strings.xml`:
-   * escrevê-lo em Kotlin fixava o aviso em português mesmo com o app em inglês.
+   * `title` e `text` chegam do JavaScript e por isso já vêm no idioma
+   * escolhido no app (via `addGeofence`/`syncGeofences`). O corpo por omissão
+   * é montado aqui e por isso vai em `strings.xml`: escrevê-lo em Kotlin
+   * fixava o aviso em português mesmo com o app em inglês. O `text` próprio
+   * da cerca (#137), quando existe, substitui o corpo por omissão.
    */
-  fun notifyArrival(context: Context, id: String, title: String?, name: String) {
+  fun notifyArrival(
+    context: Context,
+    id: String,
+    title: String?,
+    name: String,
+    text: String? = null,
+  ) {
+    val body = text ?: context.getString(R.string.geofence_arrived_text, name)
+    notifyFence(
+      context,
+      id,
+      title ?: context.getString(R.string.geofence_arrived_title),
+      body,
+    )
+  }
+
+  /** O aviso de saída da cerca (#137), quando a pessoa pediu para o ter. */
+  fun notifyDeparture(
+    context: Context,
+    id: String,
+    title: String?,
+    name: String,
+    text: String? = null,
+  ) {
+    val body = text ?: context.getString(R.string.geofence_left_text, name)
+    notifyFence(
+      context,
+      id,
+      title ?: context.getString(R.string.geofence_left_title),
+      body,
+    )
+  }
+
+  private fun notifyFence(context: Context, id: String, title: String, body: String) {
     ensureChannel(context)
     val open = PendingIntent.getActivity(
       context,
@@ -348,8 +518,8 @@ object GeofenceBridge {
     )
     val notification = NotificationCompat.Builder(context, CHANNEL_ID)
       .setSmallIcon(R.drawable.ic_stat_alert)
-      .setContentTitle(title ?: context.getString(R.string.geofence_arrived_title))
-      .setContentText(context.getString(R.string.geofence_arrived_text, name))
+      .setContentTitle(title)
+      .setContentText(body)
       .setContentIntent(open)
       .setAutoCancel(true)
       .build()
@@ -362,14 +532,26 @@ object GeofenceBridge {
   private fun prefs(context: Context): SharedPreferences =
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-  fun remember(context: Context, item: GeofenceItem) {
-    val json = JSONObject()
+  /**
+   * O registo em disco de uma cerca. Os campos novos (#137) têm padrão na
+   * leitura: um registo gravado por uma versão anterior não tem `notifyExit`,
+   * `text` nem janela, e continua a ler como "só entrada, 24 h, texto padrão".
+   */
+  private fun itemJson(item: GeofenceItem): String =
+    JSONObject()
       .put("name", item.name)
       .put("title", item.title)
       .put("latitude", item.latitude)
       .put("longitude", item.longitude)
       .put("radius", item.radius.toDouble())
-    prefs(context).edit().putString(PREFIX + item.id, json.toString()).commit()
+      .put("notifyExit", item.notifyExit)
+      .put("text", item.text)
+      .put("windowStart", item.windowStartMin)
+      .put("windowEnd", item.windowEndMin)
+      .toString()
+
+  fun remember(context: Context, item: GeofenceItem) {
+    prefs(context).edit().putString(PREFIX + item.id, itemJson(item)).commit()
   }
 
   fun forget(context: Context, id: String) {
@@ -393,6 +575,10 @@ object GeofenceBridge {
         latitude = json.optDouble("latitude", 0.0),
         longitude = json.optDouble("longitude", 0.0),
         radius = json.optDouble("radius", 0.0).toFloat(),
+        notifyExit = json.optBoolean("notifyExit", false),
+        text = json.optString("text", ""),
+        windowStartMin = json.optInt("windowStart", -1),
+        windowEndMin = json.optInt("windowEnd", -1),
       )
     } catch (_: Exception) {
       null
@@ -416,13 +602,7 @@ object GeofenceBridge {
       if (key.startsWith(PREFIX)) editor.remove(key)
     }
     for (item in items) {
-      val json = JSONObject()
-        .put("name", item.name)
-        .put("title", item.title)
-        .put("latitude", item.latitude)
-        .put("longitude", item.longitude)
-        .put("radius", item.radius.toDouble())
-      editor.putString(PREFIX + item.id, json.toString())
+      editor.putString(PREFIX + item.id, itemJson(item))
     }
     editor.commit()
   }
@@ -512,10 +692,23 @@ class GeofenceModule(private val reactContext: ReactApplicationContext) :
           latitude = latitude,
           longitude = longitude,
           radius = maxOf(radius, MIN_RADIUS_METERS),
+          notifyExit = map.getBoolean("notifyExit", false),
+          text = (map.getString("text", "") ?: "").take(MAX_TEXT_LEN),
+          windowStartMin = janelaMinuta(map, "windowStart"),
+          windowEndMin = janelaMinuta(map, "windowEnd"),
         ),
       )
     }
     return result
+  }
+
+  /**
+   * A janela de horário chega em minutos desde a meia-noite; -1 (ou fora de
+   * 0–1439) é 24 horas. Um valor partido não pode calar a cerca por engano.
+   */
+  private fun janelaMinuta(map: ReadableMap, chave: String): Int {
+    val valor = map.getInt(chave, -1)
+    return if (valor in 0..1439) valor else -1
   }
 
   @SuppressLint("MissingPermission")
@@ -527,6 +720,10 @@ class GeofenceModule(private val reactContext: ReactApplicationContext) :
     lat: Double,
     lon: Double,
     radius: Double,
+    notifyExit: Boolean,
+    text: String,
+    windowStart: Int,
+    windowEnd: Int,
     promise: Promise,
   ) {
     try {
@@ -579,6 +776,10 @@ class GeofenceModule(private val reactContext: ReactApplicationContext) :
         latitude = lat,
         longitude = lon,
         radius = maxOf(radius.toFloat(), MIN_RADIUS_METERS),
+        notifyExit = notifyExit,
+        text = text.take(MAX_TEXT_LEN),
+        windowStartMin = if (windowStart in 0..1439) windowStart else -1,
+        windowEndMin = if (windowEnd in 0..1439) windowEnd else -1,
       )
       GeofenceBridge.runExclusive { done ->
         try {
@@ -644,7 +845,12 @@ class GeofenceModule(private val reactContext: ReactApplicationContext) :
             previous == null ||
             previous.latitude != item.latitude ||
             previous.longitude != item.longitude ||
-            previous.radius != item.radius
+            previous.radius != item.radius ||
+            // As transições (entrada/saída) ficam no registo do Play
+            // Services: mudar `notifyExit` obriga a voltar a registar. A
+            // janela e o texto próprio léem-se do disco na hora do disparo,
+            // por isso não precisam disto.
+            previous.notifyExit != item.notifyExit
         }
         val finish = {
           GeofenceBridge.replace(reactContext, desired)
@@ -765,11 +971,46 @@ class GeofenceModule(private val reactContext: ReactApplicationContext) :
     promise.resolve(channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE)
   }
 
+  /**
+   * O histórico de chegadas (ideia #138), do mais recente para o mais
+   * antigo. O log em disco guarda do mais velho para o mais novo; aqui
+   * inverte-se para o ecrã poder listar de cima para baixo sem voltar a
+   * inverter.
+   */
+  @ReactMethod
+  fun getGeofenceHistory(promise: Promise) {
+    try {
+      val arr = GeofenceBridge.historyJson(reactContext)
+      val out = Arguments.createArray()
+      for (i in arr.length() - 1 downTo 0) {
+        val entry = arr.optJSONObject(i) ?: continue
+        val map = Arguments.createMap()
+        map.putString("id", entry.optString("id", ""))
+        map.putString("name", entry.optString("name", ""))
+        map.putString("type", entry.optString("type", "enter"))
+        map.putDouble("at", entry.optLong("at", 0L).toDouble())
+        if (entry.has("accuracy") && !entry.isNull("accuracy")) {
+          map.putDouble("accuracy", entry.optDouble("accuracy", 0.0))
+        }
+        if (entry.has("battery") && !entry.isNull("battery")) {
+          map.putInt("battery", entry.optInt("battery", -1))
+        }
+        out.pushMap(map)
+      }
+      promise.resolve(out)
+    } catch (e: Exception) {
+      promise.reject("geofence_error", e.message)
+    }
+  }
+
   companion object {
     /** O limite do Android por aplicação. */
     private const val MAX_GEOFENCES = 100
 
     /** Abaixo disto o Android não garante a cerca. */
     private const val MIN_RADIUS_METERS = 100f
+
+    /** O teto do texto próprio da notificação, o mesmo do lado do JS. */
+    private const val MAX_TEXT_LEN = 200
   }
 }

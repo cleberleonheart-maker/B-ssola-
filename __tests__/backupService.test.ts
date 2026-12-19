@@ -94,6 +94,77 @@ describe('applyBackup — envelope', () => {
     expect(waypoints[0].name).toBe('Marco');
   });
 
+  it('restaura o fence do ponto, normalizado (ideia #137)', async () => {
+    const raw = envelope({
+      data: {
+        waypoints: [
+          {
+            id: 'w1',
+            name: 'Escola',
+            latitude: 1,
+            longitude: 2,
+            createdAt: 1,
+            fence: {
+              radius: 9999,
+              notifyExit: true,
+              windowStartMin: 1200,
+              windowEndMin: 360,
+              text: '  Parada da escola  ',
+            },
+          },
+        ],
+      },
+    });
+
+    await expect(applyBackup(raw)).resolves.toEqual({ ok: true });
+    const [restaurado] = await loadWaypoints();
+    // O raio é prendido no limite e o texto é limpo: o restore nunca grava
+    // o que veio bruto no arquivo.
+    expect(restaurado?.fence).toEqual({
+      radius: 500,
+      notifyExit: true,
+      windowStartMin: 1200,
+      windowEndMin: 360,
+      text: 'Parada da escola',
+    });
+  });
+
+  it('recusa um fence que não é objeto', async () => {
+    const raw = envelope({
+      data: {
+        waypoints: [
+          { id: 'w1', name: 'Marco', latitude: 1, longitude: 2, fence: '24 horas' },
+        ],
+      },
+    });
+
+    await expect(applyBackup(raw)).resolves.toEqual({
+      ok: false,
+      error: 'invalid',
+      detail: 'waypoints[0].fence: esperado objeto ou nulo',
+    });
+    expect(await loadWaypoints()).toHaveLength(0);
+  });
+
+  it('buildBackup leva o fence junto', async () => {
+    await saveWaypoint({
+      ...wp('w1', 'Casa'),
+      fence: {
+        radius: 200,
+        notifyExit: false,
+        windowStartMin: null,
+        windowEndMin: null,
+        text: null,
+      },
+    });
+
+    const raw = await buildBackup();
+    const parsed = JSON.parse(raw) as {
+      data: { waypoints: Array<{ fence?: { radius: number } }> };
+    };
+    expect(parsed.data.waypoints[0].fence?.radius).toBe(200);
+  });
+
   it('recusa JSON quebrado como invalido', async () => {
     await expect(applyBackup('{ isto nao e json')).resolves.toEqual({
       ok: false,

@@ -132,6 +132,49 @@ describe('agentC — contratos nativos por leitura', () => {
     expect(geofence).toContain('NotificationManager.IMPORTANCE_NONE');
   });
 
+  it('a geocerca avisa também à saída e cala-se fora da janela de horário', () => {
+    // As transições ENTRAR e SAIR são as duas que o registo aceita (#137);
+    // a janela aplíca-se na hora do disparo, porque o Play Services não tem
+    // agendadores — fora dela a cerca não avisa e não regista.
+    expect(geofence).toContain('Geofence.GEOFENCE_TRANSITION_EXIT');
+    expect(geofence).toContain('fun inWindow(');
+    expect(geofence).toContain('R.string.geofence_left_title');
+    expect(geofence).toContain('R.string.geofence_left_text');
+
+    const onReceive = corpoDe(geofence, /override fun onReceive\(/);
+    expect(onReceive).toContain('Geofence.GEOFENCE_TRANSITION_ENTER');
+    expect(onReceive).toContain('Geofence.GEOFENCE_TRANSITION_EXIT');
+    expect(onReceive).toContain('GeofenceBridge.inWindow');
+    expect(onReceive).toContain('GeofenceBridge.notifyDeparture');
+
+    for (const idioma of ['values', 'values-en', 'values-es']) {
+      const xml = ler(path.join(RES_DIR, idioma, 'strings.xml'));
+      expect(xml).toMatch(/<string name="geofence_left_title">/);
+      expect(xml).toMatch(/<string name="geofence_left_text">/);
+    }
+  });
+
+  it('o histórico de chegadas regista precisão e bateria, com teto', () => {
+    // O receptor corre com a app fechada: o registo é em disco, limitado aos
+    // mais recentes, e traz a precisão do último fix e a bateria da hora (#138).
+    expect(geofence).toContain('fun logEvent(');
+    expect(geofence).toContain('HISTORY_MAX');
+    expect(geofence).toContain('fun lastKnownAccuracy(');
+    expect(geofence).toContain('BATTERY_PROPERTY_CAPACITY');
+    expect(geofence).toContain('fun historyJson(');
+    expect(geofence).toContain('fun getGeofenceHistory(');
+
+    const onReceive = corpoDe(geofence, /override fun onReceive\(/);
+    expect(onReceive).toContain('GeofenceBridge.logEvent');
+  });
+
+  it('mudar o aviso de saída obriga a voltar a registar a cerca', () => {
+    // As transições ficam no registo do Play Services: radius/lat/lon já
+    // re-registravam; `notifyExit` também tem de re-registar (#137).
+    const sync = corpoDe(geofence, /fun syncGeofences\(/);
+    expect(sync).toContain('previous.notifyExit != item.notifyExit');
+  });
+
   it('a geocerca recupera depois do arranque e quando deixa de estar disponível', () => {
     expect(geofence).toContain('class GeofenceBootReceiver');
     expect(geofence).toContain('Intent.ACTION_BOOT_COMPLETED');

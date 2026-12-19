@@ -1855,15 +1855,24 @@ API depreciada no Kotlin), a #114 (a reescrita integral do AsyncStorage) e a
   dispara notificação (só a rede notifica). Alertas expirados saem na hora
   (`pruneExpired`), e sismos caducam aos 24 h.
 
-- [ ] **137. 📍 Geocercas avançadas** — hoje a cerca é fixa nos 150 m e
-  vale para todos os pontos. Permitir raio por ponto (100–500 m), aviso
-  ao sair, janela de horário (só vigia de noite, por exemplo) e texto
-  próprio na notificação. Continua a valer o limite de 100 cercas do
-  sistema, escolhendo as mais próximas.
+- [x] **137. 📍 Geocercas avançadas** — ✅ feito na v7.85 (code 216).
+  Cada ponto guarda as suas regras da cerca (`fence` no `Waypoint`, viaja
+  na nuvem no `data` jsonb e no backup): raio de 100–500 m em passos de
+  50, aviso também ao sair, janela de horário (HH:MM–HH:MM, atravessa a
+  meia-noite; vazia é 24 h) e texto próprio da notificação. O editor fica
+  no ⚙ de cada linha no modal de pontos. O nativo trata da entrada e da
+  saída (`GEOFENCE_TRANSITION_EXIT`), aplica a janela na hora do disparo
+  (o Play Services não tem agendadores) e volta a registar a cerca quando
+  muda o aviso de saída — as transições ficam no registo. Regras puras em
+  `src/utils/geofence.ts`; o limite de 100 cercas mais próximas mantém-se.
 
-- [ ] **138. 🧾 Histórico de chegadas** — registar quando se entrou e
-  quando se saiu de cada cerca, com a precisão do fix e a bateria do
-  aparelho. Serve para responder "quando cheguei mesmo?" e para perceber
+- [x] **138. 🧾 Histórico de chegadas** — ✅ feito na v7.85 (code 216).
+  O receptor nativo regista cada entrada/saída (só dentro da janela) com a
+  hora, a precisão do último fix conhecido e a bateria da hora, num log em
+  disco limitado aos 200 mais recentes — sobrevive à morte do processo,
+  porque o aviso dispara com a app fechada. Leitura via
+  `getGeofenceHistory`; o ecrã lista os 30 mais recentes no fim do modal
+  de pontos. Serve para responder "quando cheguei mesmo?" e para perceber
   cercas que disparam no sítio errado.
 
 - [ ] **139. 🛡️ Central de privacidade** — uma tela que mostra o que a

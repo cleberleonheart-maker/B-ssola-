@@ -5,6 +5,8 @@
     <string name="geofence_channel_desc">Notifies you when you get close to a saved waypoint</string>
     <string name="geofence_arrived_title">You have arrived</string>
     <string name="geofence_arrived_text">You got close to %1$s</string>
+    <string name="geofence_left_title">You left</string>
+    <string name="geofence_left_text">You left %1$s</string>
     <string name="geofence_generic_waypoint">waypoint</string>
 
     <string name="live_channel_name">Live tracking</string>
