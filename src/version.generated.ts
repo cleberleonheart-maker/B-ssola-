@@ -1,3 +1,3 @@
 // gerado automaticamente a cada build
-export const APP_VERSION_CODE = 217;
-export const APP_VERSION = 'v7.86';
+export const APP_VERSION_CODE = 218;
+export const APP_VERSION = 'v7.87';

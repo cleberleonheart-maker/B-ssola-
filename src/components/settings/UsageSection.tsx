@@ -1,10 +1,13 @@
 import React from 'react';
+import { Alert } from 'react-native';
 import { useLanguage } from '../../i18n/LanguageContext';
 import type { Translator } from '../../i18n/strings';
 import type { LocationMode } from '../../services/locationService';
 import type { AppMode } from '../../services/preferencesService';
+import { FIX_STALE_OPTIONS } from '../../utils/fixQuality';
 import {
   Caption,
+  ChevronRow,
   GroupCard,
   RadioRow,
   SectionLabel,
@@ -32,6 +35,9 @@ type Props = {
   onSelectAppMode: (mode: AppMode) => void;
   locationMode: LocationMode;
   onSelectMode: (mode: LocationMode) => void;
+  /** Depois de quantos minutos o fix GPS passa a "antigo" (ideia #129). */
+  fixStaleMinutes: number;
+  onChangeFixStale: (minutes: number) => void;
   keepAwake: boolean;
   onToggleKeepAwake: () => void;
 };
@@ -48,12 +54,25 @@ const UsageSection = ({
   onSelectAppMode,
   locationMode,
   onSelectMode,
+  fixStaleMinutes,
+  onChangeFixStale,
   keepAwake,
   onToggleKeepAwake,
 }: Props) => {
   const { t } = useLanguage();
   const locationModes = LOCATION_MODES(t);
   const appModes = APP_MODES(t);
+
+  const pickFixStale = () => {
+    Alert.alert(
+      t('set_fix_stale_title'),
+      t('set_fix_stale_hint'),
+      FIX_STALE_OPTIONS.map(minutes => ({
+        text: `${minutes} min`,
+        onPress: () => onChangeFixStale(minutes),
+      })),
+    );
+  };
 
   return (
     <>
@@ -87,6 +106,13 @@ const UsageSection = ({
             onPress={() => onSelectMode(mode.key)}
           />
         ))}
+        <ChevronRow
+          divider
+          icon="⏳"
+          label={t('set_fix_stale_title')}
+          sub={`${fixStaleMinutes} min`}
+          onPress={pickFixStale}
+        />
       </GroupCard>
 
       <Caption label={t('set_caption_screen')} />

@@ -230,6 +230,16 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     ui_speed: 'Velocidade',
     ui_odometer: 'Odômetro',
     ui_updated: 'Atualizado',
+    ui_fix_age: 'Idade do fix',
+    ui_fix_stale: 'antigo',
+    ui_fix_provider: 'Provedor do fix',
+    fix_age_now: 'agora',
+    fix_age_seconds: 'há {n} s',
+    fix_age_minutes: 'há {n} min',
+    fix_age_hours: 'há {n} h',
+    set_fix_stale_title: 'Marcar fix como antigo após',
+    set_fix_stale_hint:
+      'Um fix velho não confirma a chegada a um ponto guardado.',
     set_check_update: 'Verificar atualização',
     set_check_update_sub: 'Procura uma versão mais recente no servidor.',
     set_up_to_date: 'Você está atualizado ✓',
@@ -1433,6 +1443,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_wp_import_title: 'Pontos de fora entram',
     wn_wp_import_desc:
       'Importe por GeoJSON ou partilhe um ponto por ligação.',
+    wn_fix_age_title: 'Fix com idade e qualidade',
+    wn_fix_age_desc:
+      'O painel mostra há quanto tempo a posição foi medida; fix antigo não confirma chegada.',
   },
 
   en: {
@@ -1636,6 +1649,16 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     ui_speed: 'Speed',
     ui_odometer: 'Odometer',
     ui_updated: 'Updated',
+    ui_fix_age: 'Fix age',
+    ui_fix_stale: 'stale',
+    ui_fix_provider: 'Fix provider',
+    fix_age_now: 'now',
+    fix_age_seconds: '{n} s ago',
+    fix_age_minutes: '{n} min ago',
+    fix_age_hours: '{n} h ago',
+    set_fix_stale_title: 'Mark fix as stale after',
+    set_fix_stale_hint:
+      'A stale fix does not confirm arrival at a saved point.',
     set_check_update: 'Check for updates',
     set_check_update_sub: 'Looks for a newer version on the server.',
     set_up_to_date: 'You are up to date ✓',
@@ -2838,6 +2861,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_wp_import_title: 'Points come in from outside',
     wn_wp_import_desc:
       'Import via GeoJSON or share a point by link.',
+    wn_fix_age_title: 'Fix with age and quality',
+    wn_fix_age_desc:
+      'The panel shows how old the position is; a stale fix does not confirm arrival.',
   },
 
   es: {
@@ -3041,6 +3067,16 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     ui_speed: 'Velocidad',
     ui_odometer: 'Odómetro',
     ui_updated: 'Actualizado',
+    ui_fix_age: 'Edad del fix',
+    ui_fix_stale: 'antiguo',
+    ui_fix_provider: 'Proveedor del fix',
+    fix_age_now: 'ahora',
+    fix_age_seconds: 'hace {n} s',
+    fix_age_minutes: 'hace {n} min',
+    fix_age_hours: 'hace {n} h',
+    set_fix_stale_title: 'Marcar fix como antiguo tras',
+    set_fix_stale_hint:
+      'Un fix viejo no confirma la llegada a un punto guardado.',
     set_check_update: 'Buscar actualizaciones',
     set_check_update_sub: 'Busca una versión más reciente en el servidor.',
     set_up_to_date: 'Estás actualizado ✓',
@@ -4242,5 +4278,8 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_wp_import_title: 'Puntos de fuera entran',
     wn_wp_import_desc:
       'Importa por GeoJSON o comparte un punto por enlace.',
+    wn_fix_age_title: 'Fix con edad y calidad',
+    wn_fix_age_desc:
+      'El panel muestra hace cuánto se midió la posición; un fix viejo no confirma llegada.',
   },
 };

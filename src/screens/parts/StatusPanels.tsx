@@ -16,6 +16,7 @@ import {
 } from '../../utils/compass';
 import { formatDistance } from '../../utils/geo';
 import { formatAltitude, formatAccuracy, formatSpeed } from '../../utils/units';
+import { fixAgeMs, formatFixAge, isFixStale } from '../../utils/fixQuality';
 import { createStyles } from './styles';
 
 export type Celestial = {
@@ -45,6 +46,8 @@ type Props = {
   onResetBaseline: () => void;
   location: LocationFix;
   hasFix: boolean;
+  /** Depois de quantos minutos o fix passa a "antigo" (ideia #129). */
+  fixStaleMinutes: number;
   locError: string | null;
   locLoading: boolean;
   locExpanded: boolean;
@@ -82,6 +85,14 @@ const StatusPanels = (props: Props) => {
     };
   }, []);
 
+  // A idade do fix tem de andar sozinha: parado, o GPS pode não mandar fix
+  // nenhum e o "há X s" congelava no valor do último segundo (ideia #129).
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNowTick(Date.now()), 5000);
+    return () => clearInterval(id);
+  }, []);
+
   const {
     showPanels,
     showInstrumentPanels,
@@ -96,6 +107,7 @@ const StatusPanels = (props: Props) => {
     onResetBaseline,
     location,
     hasFix,
+    fixStaleMinutes,
     locError,
     locLoading,
     locExpanded,
@@ -110,6 +122,13 @@ const StatusPanels = (props: Props) => {
     useMils,
     declination,
   } = props;
+
+  const fixAge = fixAgeMs(location.updatedAt, nowTick);
+  const fixStale = isFixStale(
+    location.updatedAt,
+    nowTick,
+    fixStaleMinutes * 60_000,
+  );
 
   const altitudeText =
     baroAlt != null
@@ -315,6 +334,23 @@ const StatusPanels = (props: Props) => {
                   </Text>
                 </View>
                 <View style={[styles.coordCell, styles.coordCellDivider, styles.coordRowDivider]}>
+                  <Text style={styles.coordLabel}>{t('ui_fix_age')}</Text>
+                  <Text
+                    style={[
+                      styles.coordValue,
+                      fixStale && { color: colors.warning },
+                    ]}>
+                    {fixAge != null ? formatFixAge(fixAge, t) : '—'}
+                    {fixStale ? ` · ${t('ui_fix_stale')}` : ''}
+                  </Text>
+                </View>
+                <View style={[styles.coordCell, styles.coordRowDivider]}>
+                  <Text style={styles.coordLabel}>{t('ui_fix_provider')}</Text>
+                  <Text style={styles.coordValue}>
+                    {location.provider ?? '—'}
+                  </Text>
+                </View>
+                <View style={[styles.coordCell, styles.coordCellDivider, styles.coordRowDivider]}>
                   <Text style={styles.coordLabel}>{t('ui_destination')}</Text>
                   <Text style={styles.coordValue}>
                     {activeTarget
@@ -346,7 +382,11 @@ const StatusPanels = (props: Props) => {
                 {(place?.cep ? `CEP ${place.cep}` : '') +
                   (location.accuracy != null
                     ? `${place?.cep ? '  ·  ' : ''}±${formatAccuracy(location.accuracy)}`
-                    : '')}
+                    : '') +
+                  // O fix velho tem de ser visível sem abrir o painel: é a
+                  // diferença entre "estou aqui" e "estava aqui à séria"
+                  // (ideia #129).
+                  (fixStale ? `  ·  ${t('ui_fix_stale')}` : '')}
               </Text>
             </View>
           )}

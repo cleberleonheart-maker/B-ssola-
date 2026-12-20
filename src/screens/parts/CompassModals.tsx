@@ -59,6 +59,8 @@ export type CompassModalsProps = {
   onChangeEmergencyContact: (contact: string) => void;
   beaconIntervalMinutes: number;
   onChangeBeaconInterval: (minutes: number) => void;
+  fixStaleMinutes: number;
+  onChangeFixStale: (minutes: number) => void;
   fallDetection: boolean;
   onToggleFallDetection: (enabled: boolean) => void;
   onExportBackup: () => Promise<void>;
@@ -139,6 +141,8 @@ const CompassModals = (props: CompassModalsProps) => {
     onChangeEmergencyContact,
     beaconIntervalMinutes,
     onChangeBeaconInterval,
+    fixStaleMinutes,
+    onChangeFixStale,
     fallDetection,
     onToggleFallDetection,
     onExportBackup,
@@ -214,6 +218,8 @@ const CompassModals = (props: CompassModalsProps) => {
         onChangeEmergencyContact={onChangeEmergencyContact}
         beaconIntervalMinutes={beaconIntervalMinutes}
         onChangeBeaconInterval={onChangeBeaconInterval}
+        fixStaleMinutes={fixStaleMinutes}
+        onChangeFixStale={onChangeFixStale}
         fallDetection={fallDetection}
         onToggleFallDetection={onToggleFallDetection}
         onExportBackup={onExportBackup}

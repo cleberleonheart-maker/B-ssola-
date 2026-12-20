@@ -1793,12 +1793,17 @@ API depreciada no Kotlin), a #114 (a reescrita integral do AsyncStorage) e a
 
 ## Ideias novas (14/12/2026, 10ª leva — confiança, segurança e uso diário)
 
-- [ ] **129. 🧭 Mostrar a idade e a qualidade do fix GPS** — o painel mostra a
-      precisão, mas não diz há quanto tempo a posição foi medida. Num vale ou
-      dentro de um edifício, um fix de dois minutos com ±80 m parece tão atual
-      quanto um fix de três segundos com ±4 m. Mostrar idade, precisão e
-      provider, marcar o fix como antigo depois de um limite configurável e
-      nunca usar um fix expirado para confirmar a chegada a um waypoint.
+- [x] **129. 🧭 Mostrar a idade e a qualidade do fix GPS** — ✅ feito na
+      v7.87 (code 218). O painel de localização ganhou duas células —
+      "Idade do fix" (há 12 s / há 3 min, a andar sozinho de 5 em 5 s) e
+      "Provedor do fix" (o que o sistema reporta, GPS ou rede) — e o fix
+      antigo fica marcado em âmbar, no valor e no resumo colapsado. O limite
+      é configurável em Definições > Utilização > Localização (1–60 min,
+      padrão 2). A regra de segurança: **um fix velho não confirma a chegada
+      a um waypoint** — o `useWaypoints` confere a idade do carimbo no
+      momento exato da confirmação, porque a distância de um fix de dois
+      minutos é a de outro lugar. Sem carimbo, a resposta honesta é "antigo".
+      Regra pura em `src/utils/fixQuality.ts`.
 
 - [ ] **130. 🛟 Check-in de segurança com contacto de emergência** — a app
       lembra a cada X minutos que a pessoa confirme que está bem. Se não

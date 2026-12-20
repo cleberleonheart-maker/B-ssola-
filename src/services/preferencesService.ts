@@ -1,6 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { cacheEmergencyContact } from './sosSender';
 import { DEFAULT_DECLINATION, type Declination } from '../utils/declination';
+import {
+  FIX_STALE_DEFAULT_MIN,
+  clampFixStaleMinutes,
+} from '../utils/fixQuality';
 import type { UnitSystem } from '../utils/units';
 import type { AxisConfirmation } from '../utils/sensorDiagnostics';
 
@@ -358,6 +362,30 @@ export const loadBeaconInterval = async (): Promise<number> => {
 
 export const saveBeaconInterval = async (m: number) => {
   await AsyncStorage.setItem(EMERG_BEACON_INTERVAL_KEY, String(Math.max(5, Math.round(m))));
+};
+
+/**
+ * Depois de quantos minutos um fix GPS passa a "antigo" (ideia #129). Um
+ * valor que não seja número ou caia fora do limite volta ao padrão de dois
+ * minutos: um limite partido não pode calar o aviso de fix velho para
+ * sempre.
+ */
+const FIX_STALE_MINUTES_KEY = '@bussola/fixStaleMinutes';
+
+export const loadFixStaleMinutes = async (): Promise<number> => {
+  try {
+    const raw = Number(await AsyncStorage.getItem(FIX_STALE_MINUTES_KEY));
+    return Number.isFinite(raw) ? clampFixStaleMinutes(raw) : FIX_STALE_DEFAULT_MIN;
+  } catch {
+    return FIX_STALE_DEFAULT_MIN;
+  }
+};
+
+export const saveFixStaleMinutes = async (minutes: number) => {
+  await AsyncStorage.setItem(
+    FIX_STALE_MINUTES_KEY,
+    String(clampFixStaleMinutes(minutes)),
+  );
 };
 
 const FALL_DETECT_KEY = '@bussola/fallDetect';
