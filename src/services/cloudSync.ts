@@ -27,6 +27,7 @@ import {
   type TrackPoint,
   type TrackPoi,
 } from './trackService';
+import { syncNotesPhotos } from './photoSyncService';
 import { normalizeFence } from '../utils/geofence';
 
 /**
@@ -222,7 +223,11 @@ const decodeNote = (record: CloudRecordLite): FieldNote | null => {
     lon,
     alt: asNumber(d.alt),
     at: asNumber(d.at) ?? 0,
-    photoPath: typeof d.photoPath === 'string' ? d.photoPath : null,
+    // O photoPath é local (ideia #113): já não sincroniza — o caminho de um
+    // aparelho não existe noutro. O que vem da nuvem é o photoRef, e o
+    // photoSyncService é que materializa o ficheiro local a partir dele.
+    photoPath: null,
+    photoRef: typeof d.photoRef === 'string' ? d.photoRef : null,
     heading: asNumber(d.heading),
     // Veio da nuvem: já está sincronizada, mesmo que o sinal tenha vindo do
     // `push` de outro aparelho.
@@ -230,15 +235,21 @@ const decodeNote = (record: CloudRecordLite): FieldNote | null => {
   };
 };
 
-const encodeNote = (note: FieldNote): unknown => ({
-  text: note.text,
-  lat: note.lat,
-  lon: note.lon,
-  alt: note.alt,
-  at: note.at,
-  photoPath: note.photoPath,
-  heading: note.heading,
-});
+const encodeNote = (note: FieldNote): unknown => {
+  const data: Record<string, unknown> = {
+    text: note.text,
+    lat: note.lat,
+    lon: note.lon,
+    alt: note.alt,
+    at: note.at,
+    heading: note.heading,
+  };
+  // O photoRef só entra quando há foto na nuvem: um `photoRef: null` fixo faria
+  // toda nota sem foto parecer modificada em cada sync — o mesmo truque do
+  // fence em `encodeWaypoint`.
+  if (note.photoRef) data.photoRef = note.photoRef;
+  return data;
+};
 
 const decodeTrack = (record: CloudRecordLite): RecordedTrack | null => {
   const d = record.data;
@@ -428,6 +439,29 @@ export const syncAllCollections = async (): Promise<CloudSyncResult> => {
   const waypoints = await syncCollection(WAYPOINTS_PLAN);
   const notes = await syncCollection(NOTES_PLAN);
   const tracks = await syncCollection(TRACKS_PLAN);
+
+  // Fotos das notas (ideia #113): sobe as que faltam na nuvem e descas as que
+  // faltam neste aparelho. Corre por último e é best-effort — as coleções já
+  // ficaram gravadas, e uma foto que falhe não as parti. O `photoRef` que
+  // acabou de subir volta à nuvem para os outros aparelhos o conhecerem.
+  const userId = await ensureCloudUser();
+  if (userId) {
+    const fotos = await syncNotesPhotos(userId, notes.list);
+    if (fotos.changed) {
+      await replaceNotes(fotos.notes);
+      if (fotos.toPush.length > 0) {
+        const ok = await pushNotes(
+          userId,
+          fotos.toPush.map(n => ({ id: n.id, data: encodeNote(n) })),
+        );
+        if (!ok) {
+          console.warn('[cloudSync] falha ao reenviar o photoRef das notas');
+        }
+      }
+      notes.list = fotos.notes;
+    }
+  }
+
   const state = pior([waypoints.state, notes.state, tracks.state]);
   const conflicts = [
     ...waypoints.conflicts,

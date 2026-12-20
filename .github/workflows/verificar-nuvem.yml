@@ -69,7 +69,7 @@ jobs:
       - run: npm ci
 
       - name: Confere o schema versionado
-        run: node scripts/verificar-schema.mjs scripts/schema/000001_base.sql
+        run: node scripts/verificar-schema.mjs scripts/schema/000001_base.sql scripts/schema/000002_photos.sql
 
       - name: Confere tabelas, funcoes e colunas
         # `bash -e` (o default do GitHub) + `pipefail` faziam deste passo o
@@ -115,7 +115,8 @@ jobs:
             scripts/app_version.sql \
             scripts/crashes.sql \
             scripts/track_shares.sql \
-            scripts/account_delete.sql
+            scripts/account_delete.sql \
+            scripts/photos.sql
 
       - name: Liga o manual linking no projecto (#102)
         # Nao e schema e nao passa pelo publicar-sql.sh: e configuracao do

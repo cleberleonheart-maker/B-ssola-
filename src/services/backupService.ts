@@ -292,6 +292,12 @@ const validateNote = (value: unknown, caminho: string): string | null => {
   if (value.photoPath != null && typeof value.photoPath !== 'string') {
     return `${caminho}.photoPath: esperado texto ou nulo`;
   }
+  // O backup leva a REFERÊNCIA da foto (photoRef), não os bytes — os bytes
+  // vivem na tabela `photos` da nuvem (ideia #113). Restauro sem nuvem fica
+  // com um photoRef órfão, que o photoSyncService ignora sem rebentar.
+  if (value.photoRef != null && typeof value.photoRef !== 'string') {
+    return `${caminho}.photoRef: esperado texto ou nulo`;
+  }
   if (value.heading != null && !isNumero(value.heading)) {
     return `${caminho}.heading: esperado número ou nulo`;
   }

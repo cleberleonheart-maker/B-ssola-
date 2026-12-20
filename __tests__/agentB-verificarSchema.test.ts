@@ -27,9 +27,11 @@ describe('scripts/verificar-schema.mjs', () => {
       'crashes.sql',
       'track_shares.sql',
       'account_delete.sql',
+      'photos.sql',
     ]);
     expect([...migracoes.matchAll(/'([^']+\.sql)'/g)].map(x => x[1])).toEqual([
       'schema/000001_base.sql',
+      'schema/000002_photos.sql',
     ]);
   });
 
@@ -46,7 +48,10 @@ describe('scripts/verificar-schema.mjs', () => {
   });
 
   it('aplica o dump em ordem no PGlite e devolve verde', () => {
-    const saida = rodar('scripts/schema/000001_base.sql');
+    const saida = rodar(
+      'scripts/schema/000001_base.sql',
+      'scripts/schema/000002_photos.sql',
+    );
     expect(saida).toMatch(/schema versionado: \d+ verificações/);
     expect(saida).not.toMatch(/FALHA/);
   }, 30000);

@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.provider.MediaStore
+import android.util.Base64
 import androidx.core.content.FileProvider
 import com.facebook.react.bridge.ActivityEventListener
 import com.facebook.react.bridge.BaseActivityEventListener
@@ -80,6 +81,64 @@ class PhotoModule(private val reactContext: ReactApplicationContext) :
       pendingPromise = null
       pendingPhotoFileRef.set(null)
       promise.reject("photo_error", e.message)
+    }
+  }
+
+  /**
+   * Lê os bytes de uma foto guardada e devolve em base64 (ideia #113).
+   *
+   * É o que permite subir a foto para a nuvem: o `cloud.ts` recebe o base64 e
+   * envia-o para a tabela `photos`. O caminho vem do `takePhoto` (`file://…`)
+   * ou de um download anterior; o prefixo é removido para ler o ficheiro real.
+   */
+  @ReactMethod
+  fun readPhoto(path: String, promise: Promise) {
+    try {
+      val file = File(path.removePrefix("file://"))
+      if (!file.exists()) {
+        promise.reject("photo_not_found", "Ficheiro não encontrado")
+        return
+      }
+      promise.resolve(Base64.encodeToString(file.readBytes(), Base64.NO_WRAP))
+    } catch (e: Exception) {
+      promise.reject("photo_read_error", e.message)
+    }
+  }
+
+  /**
+   * Grava bytes (base64) numa foto em `filesDir/photos` e devolve o caminho
+   * `file://` (ideia #113). É o caminho inverso do `readPhoto`: recebe a foto
+   * da nuvem (tabela `photos`) e materializa-a no disco para o ecrã mostrar.
+   *
+   * O nome é sanitizado para não sair do directório — vem da rede, e um `../`
+   * não pode escrever fora de `photos`.
+   */
+  @ReactMethod
+  fun writePhoto(name: String, base64: String, promise: Promise) {
+    try {
+      val dir = File(reactContext.filesDir, "photos")
+      if (!dir.exists()) dir.mkdirs()
+      val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_").take(100)
+      val file = File(dir, safe)
+      file.writeBytes(Base64.decode(base64, Base64.DEFAULT))
+      promise.resolve("file://" + file.absolutePath)
+    } catch (e: Exception) {
+      promise.reject("photo_write_error", e.message)
+    }
+  }
+
+  /**
+   * Diz se uma foto local existe (ideia #113). O download só corre quando a
+   * foto falta — um restauro de backup noutra aparelho traz um `photoPath`
+   * velho que já não existe, e sem esta consulta havia de reler bytes todos os
+   * arranques só para decidir se descarrega.
+   */
+  @ReactMethod
+  fun photoExists(path: String, promise: Promise) {
+    try {
+      promise.resolve(File(path.removePrefix("file://")).exists())
+    } catch (e: Exception) {
+      promise.resolve(false)
     }
   }
 

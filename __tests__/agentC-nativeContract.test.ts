@@ -209,6 +209,34 @@ describe('agentC — contratos nativos por leitura', () => {
     expect(photo).toContain('reactContext.removeActivityEventListener');
   });
 
+  it('a foto lê e grava bytes em base64 para a nuvem, sanitizando o nome (ideia #113)', () => {
+    expect(photo).toContain('import android.util.Base64');
+    expect(photo).toContain('fun readPhoto(');
+    expect(photo).toContain('fun writePhoto(');
+    expect(photo).toContain('fun photoExists(');
+
+    const read = corpoDe(photo, /fun readPhoto\(/);
+    expect(read).toContain('removePrefix("file://")');
+    expect(read).toContain('Base64.encodeToString');
+    expect(read).toContain('Base64.NO_WRAP');
+    expect(read).toContain('photo_not_found');
+
+    const write = corpoDe(photo, /fun writePhoto\(/);
+    expect(write).toContain('Base64.decode');
+    expect(write).toContain('File(reactContext.filesDir, "photos")');
+    // O nome vem da rede: tem de ficar dentro de photos, sem `../` nem path
+    // traversal — daí o regex de sanitização e o teto de comprimento.
+    expect(write).toContain('Regex("[^A-Za-z0-9._-]")');
+    expect(write).toContain('.take(100)');
+    expect(write).toContain('photo_write_error');
+
+    // O download só corre quando a foto falta; existe para não reler bytes só
+    // para decidir (ideia #113).
+    const exists = corpoDe(photo, /fun photoExists\(/);
+    expect(exists).toContain('.exists()');
+    expect(exists).toContain('promise.resolve(false)');
+  });
+
   it('o SOS cancela o tick ao parar, espera 10 s e verifica SEND_SMS antes do envio', () => {
     const onStartCommand = corpoDe(sos, /override fun onStartCommand\(/);
     expect(onStartCommand).toContain('ACTION_CANCEL');

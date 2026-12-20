@@ -77,6 +77,7 @@ describe('o verificador da nuvem', () => {
       'waypoints',
       'crashes',
       'track_shares',
+      'photos',
     ];
     expect(tabelasDaNuvem().sort()).toEqual([...esperadas].sort());
   });

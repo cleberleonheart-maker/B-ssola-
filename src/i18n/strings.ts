@@ -1470,6 +1470,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_data_safety_title: 'Trilhas retomáveis e dados protegidos',
     wn_data_safety_desc:
       'Gravação de trilha interrompida pode ser retomada; dados corrompidos são recuperados.',
+    wn_photo_sync_title: 'Fotos das notas na nuvem',
+    wn_photo_sync_desc:
+      'As fotos das anotações já sincronizam com a nuvem: num telefone novo voltam a aparecer em vez de se perderem.',
   },
 
   en: {
@@ -2912,6 +2915,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_data_safety_title: 'Resumable tracks and protected data',
     wn_data_safety_desc:
       'An interrupted track recording can be resumed; corrupted data is recovered.',
+    wn_photo_sync_title: 'Note photos in the cloud',
+    wn_photo_sync_desc:
+      'Note photos now sync with the cloud: on a new phone they reappear instead of being lost.',
   },
 
   es: {
@@ -4353,5 +4359,8 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_data_safety_title: 'Pistas retomables y datos protegidos',
     wn_data_safety_desc:
       'Una grabación de pista interrumpida puede retomarse; los datos corruptos se recuperan.',
+    wn_photo_sync_title: 'Fotos de las notas en la nube',
+    wn_photo_sync_desc:
+      'Las fotos de las anotaciones ya se sincronizan con la nube: en un teléfono nuevo vuelven a aparecer en vez de perderse.',
   },
 };

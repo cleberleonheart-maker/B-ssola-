@@ -48,9 +48,10 @@ const FICHEIROS = [
   'crashes.sql',
   'track_shares.sql',
   'account_delete.sql',
+  'photos.sql',
 ];
 
-const MIGRACOES = ['schema/000001_base.sql'];
+const MIGRACOES = ['schema/000001_base.sql', 'schema/000002_photos.sql'];
 
 /** O que o `cloud.ts` toca, e o que o `web/live.html` chama sem login.
  *  Das funções comparo a assinatura com o nome do argumento (`p_token`), e não
@@ -67,6 +68,7 @@ const TABELAS = [
   'waypoints',
   'crashes',
   'track_shares',
+  'photos',
 ];
 const FUNCOES = [
   'get_live_position(p_token text)',

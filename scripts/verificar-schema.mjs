@@ -15,9 +15,10 @@ export const FICHEIROS = [
   'crashes.sql',
   'track_shares.sql',
   'account_delete.sql',
+  'photos.sql',
 ];
 
-export const MIGRACOES = ['schema/000001_base.sql'];
+export const MIGRACOES = ['schema/000001_base.sql', 'schema/000002_photos.sql'];
 
 const TABELAS = [
   'app_version',
@@ -29,6 +30,7 @@ const TABELAS = [
   'waypoints',
   'crashes',
   'track_shares',
+  'photos',
 ];
 
 const FUNCOES = [

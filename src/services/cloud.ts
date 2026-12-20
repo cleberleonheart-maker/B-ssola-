@@ -633,6 +633,79 @@ export const deleteCloudRecords = async (
   }
 };
 
+/**
+ * Fotos (ideia #113): bytes em base64 na tabela `photos`.
+ *
+ * A PK é composta `(user_id, id)`, por isso o upsert casa por `user_id,id` — o
+ * genérico `pushRecords` casa só por `id` e não serve aqui. O timeout é maior
+ * que o default (6 s): uma foto de alguns MB não cabe num round-trip apertado
+ * em dados móveis.
+ */
+const PHOTO_TIMEOUT_MS = 30000;
+
+export const pushPhotos = async (
+  userId: string,
+  items: { id: string; data: string }[],
+): Promise<boolean> => {
+  if (items.length === 0) return true;
+  if (!client) return false;
+  try {
+    const rows = items.map(item => ({
+      user_id: userId,
+      id: item.id,
+      data: item.data,
+      updated_at: new Date().toISOString(),
+    }));
+    const { error } = await withTimeout(
+      client.from('photos').upsert(rows, { onConflict: 'user_id,id' }),
+      PHOTO_TIMEOUT_MS,
+    );
+    if (error) {
+      console.warn('[cloud] falha ao salvar photos', error.message);
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Descarga as fotos pedidas, já como mapa `id → base64` (ideia #113). Um
+ * `photoRef` que a nuvem não conhece simplesmente não vem no mapa: quem chama
+ * trata a falta como "não há download", não como erro.
+ */
+export const fetchPhotos = async (
+  userId: string,
+  ids: string[],
+): Promise<Record<string, string>> => {
+  if (ids.length === 0) return {};
+  if (!client) return {};
+  try {
+    const { data, error } = await withTimeout(
+      client
+        .from('photos')
+        .select('id, data')
+        .eq('user_id', userId)
+        .in('id', ids),
+      PHOTO_TIMEOUT_MS,
+    );
+    if (error) {
+      console.warn('[cloud] falha ao buscar photos', error.message);
+      return {};
+    }
+    const out: Record<string, string> = {};
+    for (const row of (data as { id: string; data: string | null }[] | null) ?? []) {
+      if (typeof row.id === 'string' && typeof row.data === 'string') {
+        out[row.id] = row.data;
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+};
+
 export const fetchLatestAppVersion = async (): Promise<AppVersion | null> => {
   if (!client) {
     return null;

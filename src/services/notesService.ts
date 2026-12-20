@@ -9,6 +9,12 @@ export type FieldNote = {
   alt: number | null;
   at: number;
   photoPath: string | null;
+  /**
+   * Referência da foto na nuvem (ideia #113): o `id` da linha em `photos` que
+   * guarda os bytes. `null`/ausente = a foto ainda não subiu (ou não há). É
+   * isto que viaja na nuvem; o `photoPath` acima é local e não sincroniza.
+   */
+  photoRef?: string | null;
   heading: number | null;
   cloudSynced: boolean;
 };
