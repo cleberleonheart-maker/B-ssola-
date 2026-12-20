@@ -1,6 +1,6 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { haversine } from '../utils/geo';
 import { noteDeleted } from './syncTombstones';
+import { readJsonValidated, updateJson, type Validator } from './safeStorage';
 
 export type TrackPoint = {
   lat: number;
@@ -98,35 +98,75 @@ export const createTrackId = () =>
 export const createPoiId = () =>
   `poi-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
-export const loadTracks = async (): Promise<RecordedTrack[]> => {
-  try {
-    const raw = await AsyncStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as RecordedTrack[]) : [];
-  } catch {
-    return [];
-  }
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+const isNumero = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value);
+
+/** Um ponto só entra na trilha se tiver lat/lon/ts válidos (ideia #114). */
+const validateTrackPoint = (value: unknown): TrackPoint | null => {
+  if (!isRecord(value)) return null;
+  if (!isNumero(value.lat) || !isNumero(value.lon)) return null;
+  if (!isNumero(value.ts)) return null;
+  return value as TrackPoint;
 };
 
+/**
+ * Uma trilha só entra na lista se for uma trilha (ideia #114): id e nome
+ * texto, pontos válidos. Um ponto corrompido derruba a trilha inteira — o
+ * mesmo critério do backup, para que o que se guarda e o que se restaura
+ * tenham o mesmo formato.
+ */
+const validateTrack = (value: unknown): RecordedTrack | null => {
+  if (!isRecord(value)) return null;
+  if (typeof value.id !== 'string' || value.id.length === 0) return null;
+  if (typeof value.name !== 'string') return null;
+  if (!Array.isArray(value.points)) return null;
+  for (const ponto of value.points) {
+    if (validateTrackPoint(ponto) === null) return null;
+  }
+  return value as RecordedTrack;
+};
+
+/** A lista sobrevive a uma trilha corrompida: o que não bate é descartado. */
+const validateTrackList: Validator<RecordedTrack[]> = value => {
+  if (!Array.isArray(value)) return null;
+  const out: RecordedTrack[] = [];
+  for (const item of value) {
+    const tr = validateTrack(item);
+    if (tr) out.push(tr);
+  }
+  return out;
+};
+
+export const loadTracks = async (): Promise<RecordedTrack[]> =>
+  readJsonValidated(STORAGE_KEY, validateTrackList, []);
+
 export const saveTrack = async (track: RecordedTrack) => {
-  const list = await loadTracks();
-  const next = [track, ...list];
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  const next = await updateJson(
+    STORAGE_KEY,
+    validateTrackList,
+    [],
+    list => [track, ...list],
+  );
   return next;
 };
 
 export const deleteTrack = async (id: string) => {
-  const list = await loadTracks();
-  const next = list.filter(tr => tr.id !== id);
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  const next = await updateJson(
+    STORAGE_KEY,
+    validateTrackList,
+    [],
+    list => list.filter(tr => tr.id !== id),
+  );
   // Lápide para o sync apagar a linha na nuvem (ideia #18).
   await noteDeleted('tracks', id);
   return next;
 };
 
-export const replaceTracks = async (list: RecordedTrack[]) => {
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-  return list;
-};
+export const replaceTracks = async (list: RecordedTrack[]) =>
+  updateJson(STORAGE_KEY, validateTrackList, [], () => list);
 
 export const simplifyPath = (
   points: TrackPoint[],

@@ -6,6 +6,7 @@ import {
   StyleSheet,
   ScrollView,
   Vibration,
+  Alert,
 } from 'react-native';
 import { useThemeColors } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -42,6 +43,12 @@ import {
 } from '../services/trackService';
 import { ensureCloudUser, pushTracks } from '../services/cloud';
 import { flushOdometer } from '../services/odometerService';
+import { logError, reportActionError } from '../services/appError';
+import {
+  clearDraft,
+  loadDraft,
+  saveDraft,
+} from '../services/trackDraftService';
 import { sunEvents } from '../utils/astro';
 import {
   estimateReturnBeforeDark,
@@ -54,6 +61,10 @@ const MIN_GAP_MS = 1000;
 const ARRIVE_BACK_METERS = 15;
 // distância ao traço que conta como "sair da rota" no retorno pela trilha
 const OFF_ROUTE_METERS = 30;
+// A cada quantos pontos a gravação deixa um rascunho em disco (ideia #114):
+// de 10 em 10, o JSON da trilha não é reescrito a cada fix, e a perda
+// máxima se o app morrer a meio é de ~10 pontos.
+const DRAFT_EVERY_POINTS = 10;
 
 // A caixa da pré-visualização. A projeção usa estes números e não os seus
 // próprios: quando os dois viviam separados, o desenho saía 2x mais largo que
@@ -98,9 +109,76 @@ const TrackView = ({ location, heading = 0, mils = false }: Props) => {
   const lastPtRef = useRef<TrackPoint | null>(null);
   const startedAtRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // O `stop` também corre no desmontar (para salvar a gravação em andamento)
+  // e precisa do tradutor sem que isso mude as dependências do efeito de
+  // limpeza — um `t` nas deps faria o cleanup correr a cada mudança de
+  // idioma e salvar a trilha no meio da gravação.
+  const tRef = useRef(t);
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
 
   useEffect(() => {
-    void loadTracks().then(setSaved);
+    void loadTracks()
+      .then(setSaved)
+      .catch(error => logError('tracks.load', error));
+  }, []);
+
+  /**
+   * Recuperação de gravação interrompida (ideia #114): o rascunho só existe
+   * se a app morreu a meio de uma gravação. Perguntar antes de descartar —
+   * o que foi percorrido pode ser o único registo daquele caminho.
+   *
+   * Corre uma vez por montagem: o `resumeAskedRef` evita que a mudança de
+   * idioma (que recria o efeito) volte a perguntar por cima de uma pergunta
+   * que já está na tela.
+   */
+  const resumeAskedRef = useRef(false);
+  useEffect(() => {
+    if (resumeAskedRef.current) return;
+    resumeAskedRef.current = true;
+    void (async () => {
+      const draft = await loadDraft();
+      if (!draft) return;
+      if (draft.points.length < 2) {
+        // Um rascunho de um ponto só não vale a pena perguntar.
+        void clearDraft();
+        return;
+      }
+      Alert.alert(
+        tRef.current('err_track_resume_title'),
+        tRef.current('err_track_resume_body'),
+        [
+          {
+            text: tRef.current('err_track_resume_no'),
+            style: 'cancel',
+            onPress: () => {
+              void clearDraft();
+              setCloudMsg(tRef.current('err_track_resume_discarded'));
+            },
+          },
+          {
+            text: tRef.current('err_track_resume_ok'),
+            onPress: () => {
+              pointsRef.current = draft.points;
+              poisRef.current = draft.pois;
+              lastPtRef.current = draft.points[draft.points.length - 1];
+              startedAtRef.current = draft.startedAt;
+              setPoints(draft.points);
+              setPois(draft.pois);
+              setRecording(true);
+              if (timerRef.current) {
+                clearInterval(timerRef.current);
+              }
+              timerRef.current = setInterval(() => {
+                setElapsed(Date.now() - startedAtRef.current);
+              }, 1000);
+              setCloudMsg(tRef.current('err_track_resume_done'));
+            },
+          },
+        ],
+      );
+    })();
   }, []);
 
   const start = useCallback(() => {
@@ -123,6 +201,13 @@ const TrackView = ({ location, heading = 0, mils = false }: Props) => {
     setPois([]);
     setPoints([first]);
     setRecording(true);
+    // O rascunho nasce no primeiro ponto: se o app morrer antes do primeiro
+    // intervalo de gravação, ao menos o sítio de partida fica recuperável.
+    void saveDraft({
+      startedAt: startedAtRef.current,
+      points: pointsRef.current,
+      pois: [],
+    });
     timerRef.current = setInterval(() => {
       setElapsed(Date.now() - startedAtRef.current);
     }, 1000);
@@ -159,8 +244,10 @@ const TrackView = ({ location, heading = 0, mils = false }: Props) => {
     // 1,5 s de distância ainda só no debounce do serviço, e uma trilha recém
     // salva é exatamente quando se olha o odômetro. Sem isto, o total da tela
     // podia não bater com a distância da trilha que a pessoa acabou de gravar.
-    flushOdometer().catch(() => {});
+    flushOdometer().catch(error => logError('odometer.flush', error));
     if (pts.length < 2) {
+      // Gravação sem trilha: o rascunho cumpriu o papel, pode ir.
+      void clearDraft();
       return;
     }
     const stats = computeTrackStats(pts);
@@ -174,7 +261,17 @@ const TrackView = ({ location, heading = 0, mils = false }: Props) => {
       pois: poisRef.current,
       ...stats,
     };
-    void saveTrack(track).then(setSaved);
+    saveTrack(track)
+      .then(list => {
+        setSaved(list);
+        // Só limpa o rascunho depois de a trilha estar salva: se a gravação
+        // falhar, o rascunho fica para o próximo arranque recuperar — apagar
+        // antes seria perder a gravação duas vezes.
+        void clearDraft();
+      })
+      .catch(error =>
+        reportActionError(tRef.current, 'track.save', error, 'err_save_track'),
+      );
     pointsRef.current = [];
     poisRef.current = [];
     lastPtRef.current = null;
@@ -197,6 +294,7 @@ const TrackView = ({ location, heading = 0, mils = false }: Props) => {
       clearInterval(timerRef.current);
       timerRef.current = null;
     }
+    void clearDraft();
     pointsRef.current = [];
     poisRef.current = [];
     lastPtRef.current = null;
@@ -233,6 +331,16 @@ const TrackView = ({ location, heading = 0, mils = false }: Props) => {
     lastPtRef.current = pt;
     pointsRef.current = [...pointsRef.current, pt];
     setPoints(pointsRef.current);
+    // Rascunho de vez em quando (ideia #114): de 10 em 10 pontos, para não
+    // reescrever o JSON da trilha inteira a cada fix. Se o app morrer a
+    // meio, perde-se no máximo estes 10 pontos.
+    if (pointsRef.current.length % DRAFT_EVERY_POINTS === 0) {
+      void saveDraft({
+        startedAt: startedAtRef.current,
+        points: pointsRef.current,
+        pois: poisRef.current,
+      });
+    }
   }, [location, recording]);
 
   const liveStats = useMemo(() => computeTrackStats(points), [points]);
@@ -280,7 +388,9 @@ const TrackView = ({ location, heading = 0, mils = false }: Props) => {
     }
     if (sunset && returnDark?.late && !lateNotifiedRef.current) {
       lateNotifiedRef.current = true;
-      showReturnBeforeDarkNotification(formatClock(sunset), t).catch(() => {});
+      showReturnBeforeDarkNotification(formatClock(sunset), t).catch(error =>
+        logError('track.returnDark', error),
+      );
     }
   }, [recording, returnDark, sunset, t]);
 
@@ -333,14 +443,21 @@ const TrackView = ({ location, heading = 0, mils = false }: Props) => {
     [drawPoints],
   );
 
-  const removeTrack = useCallback(async (id: string) => {
-    const next = await deleteTrack(id);
-    setSaved(next);
-    setCloudMsg(null);
-    if (navId === id) {
-      setNavId(null);
-    }
-  }, [navId]);
+  const removeTrack = useCallback(
+    async (id: string) => {
+      try {
+        const next = await deleteTrack(id);
+        setSaved(next);
+        setCloudMsg(null);
+        if (navId === id) {
+          setNavId(null);
+        }
+      } catch (error) {
+        reportActionError(t, 'track.delete', error, 'err_delete_track');
+      }
+    },
+    [navId, t],
+  );
 
   const uploadTrack = useCallback(async (track: RecordedTrack) => {
     try {

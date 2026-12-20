@@ -26,6 +26,7 @@ import {
 } from '../services/notesService';
 import { ensureCloudUser, pushNotes } from '../services/cloud';
 import { exportNotesReport } from '../services/noteReport';
+import { logError, reportActionError } from '../services/appError';
 
 type Props = {
   latitude: number;
@@ -58,7 +59,9 @@ const FieldNotesSheet = ({
   };
 
   useEffect(() => {
-    void loadNotes().then(setNotes);
+    void loadNotes()
+      .then(setNotes)
+      .catch(error => logError('notes.load', error));
   }, []);
 
   const canAdd = text.trim().length > 0 && hasFix;
@@ -76,11 +79,15 @@ const FieldNotesSheet = ({
       heading: photoPath ? photoHeading : heading,
       cloudSynced: false,
     };
-    const next = await saveNote(note);
-    setNotes(next);
-    setText('');
-    setPhotoPath(null);
-    setPhotoHeading(null);
+    try {
+      const next = await saveNote(note);
+      setNotes(next);
+      setText('');
+      setPhotoPath(null);
+      setPhotoHeading(null);
+    } catch (error) {
+      reportActionError(t, 'note.save', error, 'err_save_note');
+    }
   };
 
   const takePhoto = async () => {
@@ -102,8 +109,12 @@ const FieldNotesSheet = ({
   };
 
   const remove = async (id: string) => {
-    const next = await deleteNote(id);
-    setNotes(next);
+    try {
+      const next = await deleteNote(id);
+      setNotes(next);
+    } catch (error) {
+      reportActionError(t, 'note.delete', error, 'err_delete_note');
+    }
   };
 
   const syncCloud = useCallback(async (note: FieldNote) => {

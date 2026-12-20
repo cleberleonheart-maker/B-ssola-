@@ -46,6 +46,7 @@ import { getBatteryLevel } from '../services/battery';
 import { getNetworkInfo } from '../services/network';
 import { setWidgetShareState } from '../services/widgetService';
 import { loadEmergencyContact } from '../services/preferencesService';
+import { logError } from '../services/appError';
 import {
   buildMessage,
   normalizeBeaconContact,
@@ -111,7 +112,7 @@ const EmergencyModal = ({
         const { contact: normalizado } = await normalizeBeaconContact(contact || '');
         if (mounted) setBeaconContact(normalizado);
       })
-      .catch(() => {});
+      .catch(error => logError('beacon.loadContact', error));
     return () => {
       mounted = false;
     };
@@ -222,7 +223,9 @@ const EmergencyModal = ({
         {
           text: t('em_whatsapp_fix'),
           onPress: () => {
-            Linking.openSettings().catch(() => {});
+            Linking.openSettings().catch(error =>
+              logError('beacon.openSettings', error),
+            );
           },
         },
       ]);

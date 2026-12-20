@@ -120,6 +120,24 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     err_mode: 'Erro no modo {mode}',
     err_retry: 'Tentar de novo',
     err_copied: 'Detalhes copiados',
+    err_generic: 'Não foi possível concluir a ação. Tente de novo.',
+    err_save_point: 'Não foi possível guardar o ponto.',
+    err_delete_point: 'Não foi possível apagar o ponto.',
+    err_import_points: 'Não foi possível guardar os pontos importados.',
+    err_save_note: 'Não foi possível guardar a anotação.',
+    err_delete_note: 'Não foi possível apagar a anotação.',
+    err_save_track: 'Não foi possível guardar a trilha.',
+    err_delete_track: 'Não foi possível apagar a trilha.',
+    err_backup_export: 'Não foi possível gerar o backup.',
+    err_sync_cloud: 'Não foi possível sincronizar com a nuvem.',
+    err_pin_save: 'Não foi possível guardar o PIN.',
+    err_track_resume_title: 'Gravação interrompida',
+    err_track_resume_body:
+      'Há uma gravação de trilha incompleta. Quer retomá-la?',
+    err_track_resume_ok: 'Retomar',
+    err_track_resume_no: 'Descartar',
+    err_track_resume_done: 'Gravação retomada.',
+    err_track_resume_discarded: 'Gravação descartada.',
     ui_back_home: 'Painel',
     wind_title: 'Índice de vento',
     wind_low: 'Calmo',
@@ -1446,6 +1464,12 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_fix_age_title: 'Fix com idade e qualidade',
     wn_fix_age_desc:
       'O painel mostra há quanto tempo a posição foi medida; fix antigo não confirma chegada.',
+    wn_error_reporting_title: 'Erros já não são silenciosos',
+    wn_error_reporting_desc:
+      'Ao guardar, apagar ou partilhar, a app avisa quando algo falha em vez de falhar calada.',
+    wn_data_safety_title: 'Trilhas retomáveis e dados protegidos',
+    wn_data_safety_desc:
+      'Gravação de trilha interrompida pode ser retomada; dados corrompidos são recuperados.',
   },
 
   en: {
@@ -1539,6 +1563,24 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     err_mode: 'Error in {mode} mode',
     err_retry: 'Try again',
     err_copied: 'Details copied',
+    err_generic: 'Could not complete the action. Try again.',
+    err_save_point: 'Could not save the point.',
+    err_delete_point: 'Could not delete the point.',
+    err_import_points: 'Could not save the imported points.',
+    err_save_note: 'Could not save the note.',
+    err_delete_note: 'Could not delete the note.',
+    err_save_track: 'Could not save the track.',
+    err_delete_track: 'Could not delete the track.',
+    err_backup_export: 'Could not generate the backup.',
+    err_sync_cloud: 'Could not sync with the cloud.',
+    err_pin_save: 'Could not save the PIN.',
+    err_track_resume_title: 'Recording interrupted',
+    err_track_resume_body:
+      'There is an unfinished track recording. Resume it?',
+    err_track_resume_ok: 'Resume',
+    err_track_resume_no: 'Discard',
+    err_track_resume_done: 'Recording resumed.',
+    err_track_resume_discarded: 'Recording discarded.',
     ui_back_home: 'Panel',
     wind_title: 'Wind index',
     wind_low: 'Calm',
@@ -2864,6 +2906,12 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_fix_age_title: 'Fix with age and quality',
     wn_fix_age_desc:
       'The panel shows how old the position is; a stale fix does not confirm arrival.',
+    wn_error_reporting_title: 'Errors are no longer silent',
+    wn_error_reporting_desc:
+      'When saving, deleting or sharing, the app tells you when something fails instead of failing quietly.',
+    wn_data_safety_title: 'Resumable tracks and protected data',
+    wn_data_safety_desc:
+      'An interrupted track recording can be resumed; corrupted data is recovered.',
   },
 
   es: {
@@ -2957,6 +3005,24 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     err_mode: 'Error en el modo {mode}',
     err_retry: 'Intentar de nuevo',
     err_copied: 'Detalles copiados',
+    err_generic: 'No se pudo completar la acción. Inténtelo de nuevo.',
+    err_save_point: 'No se pudo guardar el punto.',
+    err_delete_point: 'No se pudo borrar el punto.',
+    err_import_points: 'No se pudieron guardar los puntos importados.',
+    err_save_note: 'No se pudo guardar la anotación.',
+    err_delete_note: 'No se pudo borrar la anotación.',
+    err_save_track: 'No se pudo guardar la pista.',
+    err_delete_track: 'No se pudo borrar la pista.',
+    err_backup_export: 'No se pudo generar la copia.',
+    err_sync_cloud: 'No se pudo sincronizar con la nube.',
+    err_pin_save: 'No se pudo guardar el PIN.',
+    err_track_resume_title: 'Grabación interrumpida',
+    err_track_resume_body:
+      'Hay una grabación de pista sin terminar. ¿Quieres retomarla?',
+    err_track_resume_ok: 'Retomar',
+    err_track_resume_no: 'Descartar',
+    err_track_resume_done: 'Grabación retomada.',
+    err_track_resume_discarded: 'Grabación descartada.',
     ui_back_home: 'Panel',
     wind_title: 'Índice de viento',
     wind_low: 'Calma',
@@ -4281,5 +4347,11 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_fix_age_title: 'Fix con edad y calidad',
     wn_fix_age_desc:
       'El panel muestra hace cuánto se midió la posición; un fix viejo no confirma llegada.',
+    wn_error_reporting_title: 'Los errores ya no son silenciosos',
+    wn_error_reporting_desc:
+      'Al guardar, borrar o compartir, la app avisa cuando algo falla en vez de fallar en silencio.',
+    wn_data_safety_title: 'Pistas retomables y datos protegidos',
+    wn_data_safety_desc:
+      'Una grabación de pista interrumpida puede retomarse; los datos corruptos se recuperan.',
   },
 };

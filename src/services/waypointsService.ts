@@ -1,5 +1,5 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { noteDeleted } from './syncTombstones';
+import { readJsonValidated, updateJson, type Validator } from './safeStorage';
 import type { WaypointFence } from '../utils/geofence';
 
 export type Waypoint = {
@@ -19,36 +19,69 @@ export type Waypoint = {
 
 const STORAGE_KEY = '@bussola/waypoints';
 
-export const loadWaypoints = async (): Promise<Waypoint[]> => {
-  try {
-    const raw = await AsyncStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Waypoint[]) : [];
-  } catch {
-    return [];
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+/**
+ * Um ponto só entra na lista se for um ponto (ideia #114): id e nome texto,
+ * coordenadas números finitos. O resto — altitude, data, cerca — é opcional
+ * e um backup antigo nem sempre traz.
+ */
+const validateWaypoint = (value: unknown): Waypoint | null => {
+  if (!isRecord(value)) return null;
+  if (typeof value.id !== 'string' || value.id.length === 0) return null;
+  if (typeof value.name !== 'string') return null;
+  if (typeof value.latitude !== 'number' || !Number.isFinite(value.latitude)) {
+    return null;
   }
+  if (typeof value.longitude !== 'number' || !Number.isFinite(value.longitude)) {
+    return null;
+  }
+  return value as Waypoint;
 };
 
+/**
+ * A lista sobrevive a um item corrompido: o que não bate é descartado, o que
+ * bate fica. Um registo estragado não pode levar os pontos bons abaixo.
+ */
+const validateWaypointList: Validator<Waypoint[]> = value => {
+  if (!Array.isArray(value)) return null;
+  const out: Waypoint[] = [];
+  for (const item of value) {
+    const wp = validateWaypoint(item);
+    if (wp) out.push(wp);
+  }
+  return out;
+};
+
+export const loadWaypoints = async (): Promise<Waypoint[]> =>
+  readJsonValidated(STORAGE_KEY, validateWaypointList, []);
+
 export const saveWaypoint = async (wp: Waypoint) => {
-  const list = await loadWaypoints();
-  const next = [...list, wp];
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  const next = await updateJson(
+    STORAGE_KEY,
+    validateWaypointList,
+    [],
+    list => [...list, wp],
+  );
   return next;
 };
 
 export const removeWaypoint = async (id: string) => {
-  const list = await loadWaypoints();
-  const next = list.filter(w => w.id !== id);
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  const next = await updateJson(
+    STORAGE_KEY,
+    validateWaypointList,
+    [],
+    list => list.filter(w => w.id !== id),
+  );
   // Deixa a lápide para o sync apagar a linha na nuvem (ideia #18): sem ela, o
   // ponto apagado aqui voltava no próximo pull.
   await noteDeleted('waypoints', id);
   return next;
 };
 
-export const replaceWaypoints = async (list: Waypoint[]) => {
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-  return list;
-};
+export const replaceWaypoints = async (list: Waypoint[]) =>
+  updateJson(STORAGE_KEY, validateWaypointList, [], () => list);
 
 /**
  * Grava as regras da cerca de um ponto (ideia #137). O ponto é o mesmo —
@@ -59,9 +92,12 @@ export const updateWaypointFence = async (
   id: string,
   fence: WaypointFence | null,
 ) => {
-  const list = await loadWaypoints();
-  const next = list.map(wp => (wp.id === id ? { ...wp, fence } : wp));
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  const next = await updateJson(
+    STORAGE_KEY,
+    validateWaypointList,
+    [],
+    list => list.map(wp => (wp.id === id ? { ...wp, fence } : wp)),
+  );
   return next;
 };
 

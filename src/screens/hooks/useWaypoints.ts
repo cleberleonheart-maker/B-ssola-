@@ -19,7 +19,9 @@ import {
   type GeofenceFailure,
 } from '../../services/geofenceService';
 import { speak } from '../../assistant/voice';
+import { logError, reportActionError } from '../../services/appError';
 import { elevationAngle, haversine, initialBearing } from '../../utils/geo';
+import { isFixStale } from '../../utils/fixQuality';
 import {
   normalizeFence,
   resolveFenceRadius,
@@ -53,6 +55,12 @@ export type UseWaypointsOptions = {
   voiceGuide: boolean;
   /** Chamado quando o ponto apagado era o marco virtual. */
   clearVirtualWp?: (id: string) => void;
+  /**
+   * Depois de quantos milissegundos o fix passa a "antigo" (ideia #129).
+   * Um fix velho não confirma chegada: a distância que ele dá é a de outro
+   * lugar, medido noutro momento.
+   */
+  fixStaleMs: number;
   t: Translator;
 };
 
@@ -110,6 +118,7 @@ export const useWaypoints = ({
   virtualWpId,
   voiceGuide,
   clearVirtualWp,
+  fixStaleMs,
   t,
 }: UseWaypointsOptions): WaypointsState => {
   const [waypoints, setWaypoints] = useState<Waypoint[]>([]);
@@ -134,17 +143,25 @@ export const useWaypoints = ({
         setWaypoints(next);
         setWaypointsLoaded(true);
       })
-      .catch(() => setWaypointsLoaded(true));
+      .catch(error => {
+        logError('waypoints.load', error);
+        setWaypointsLoaded(true);
+      });
     // Sincronização com a nuvem (ideia #18): puxa o que existe noutro aparelho,
     // junta com o local e sobe o que mudou. Corre em segundo plano e não
     // bloqueia o arranque; sem rede, o `setWaypoints` leva a lista local.
+    // Falha de sync em segundo plano: log e estado (`cloudSyncStatus`), sem
+    // popup — a rede não é confiável e o arranque não pode ser barulhento.
     syncAllCollections()
       .then(result => setWaypoints(result.waypoints))
-      .catch(() => {});
+      .catch(error => logError('sync.all', error));
   }, []);
 
   const reload = useCallback(async () => {
-    const next = await loadWaypoints().catch(() => null);
+    const next = await loadWaypoints().catch(error => {
+      logError('waypoints.reload', error);
+      return null;
+    });
     if (next) setWaypoints(next);
   }, []);
 
@@ -159,12 +176,20 @@ export const useWaypoints = ({
         altitude: location.altitude,
         createdAt: Date.now(),
       };
-      const next = await saveWaypoint(wp);
-      setWaypoints(next);
+      try {
+        const next = await saveWaypoint(wp);
+        setWaypoints(next);
+      } catch (error) {
+        reportActionError(t, 'waypoint.save', error, 'err_save_point');
+        return;
+      }
       // Sobe o ponto novo e junta o que a nuvem tenha entretanto (ideia #18).
-      syncWaypoints().then(setWaypoints).catch(() => {});
+      // Falha de sync: log — o ponto já está salvo no aparelho.
+      syncWaypoints()
+        .then(setWaypoints)
+        .catch(error => logError('sync.waypoints', error));
     },
-    [location],
+    [location, t],
   );
 
   const addRemoteWaypoint = useCallback(
@@ -177,50 +202,84 @@ export const useWaypoints = ({
         altitude: null,
         createdAt: Date.now(),
       };
-      const next = await saveWaypoint(entry);
-      setWaypoints(next);
-      syncWaypoints().then(setWaypoints).catch(() => {});
+      try {
+        const next = await saveWaypoint(entry);
+        setWaypoints(next);
+      } catch (error) {
+        reportActionError(t, 'waypoint.save', error, 'err_save_point');
+        return;
+      }
+      syncWaypoints()
+        .then(setWaypoints)
+        .catch(error => logError('sync.waypoints', error));
     },
-    [],
+    [t],
   );
 
-  const deleteWaypoint = useCallback(async (id: string) => {
-    const next = await removeWaypoint(id);
-    setWaypoints(next);
-    // `removeWaypoint` deixou a lápide; o sync apaga a linha na nuvem (ideia #18).
-    syncWaypoints().then(setWaypoints).catch(() => {});
-    setActiveWpId(current => (current === id ? null : current));
-    clearVirtualWp?.(id);
-  }, [clearVirtualWp]);
+  const deleteWaypoint = useCallback(
+    async (id: string) => {
+      let next: Waypoint[];
+      try {
+        next = await removeWaypoint(id);
+      } catch (error) {
+        reportActionError(t, 'waypoint.delete', error, 'err_delete_point');
+        return;
+      }
+      setWaypoints(next);
+      // `removeWaypoint` deixou a lápide; o sync apaga a linha na nuvem (ideia #18).
+      syncWaypoints()
+        .then(setWaypoints)
+        .catch(error => logError('sync.waypoints', error));
+      setActiveWpId(current => (current === id ? null : current));
+      clearVirtualWp?.(id);
+    },
+    [clearVirtualWp, t],
+  );
 
   const updateFence = useCallback(
     async (id: string, fence: WaypointFence | null) => {
-      const next = await guardarFence(id, fence);
+      let next: Waypoint[];
+      try {
+        next = await guardarFence(id, fence);
+      } catch (error) {
+        reportActionError(t, 'waypoint.fence', error, 'err_save_point');
+        return;
+      }
       setWaypoints(next);
       // O payload do ponto na nuvem inclui o fence: subir a mudança é o mesmo
       // syncWaypoints de sempre, que compara payloads e só empurra o que mudou.
-      syncWaypoints().then(setWaypoints).catch(() => {});
+      syncWaypoints()
+        .then(setWaypoints)
+        .catch(error => logError('sync.waypoints', error));
     },
-    [],
+    [t],
   );
 
   const importPoints = useCallback(
     async (points: WaypointPoint[]) => {
       if (points.length === 0) return;
-      const current = await loadWaypoints();
-      const entries: Waypoint[] = points.map((p, index) => ({
-        id: createWaypointId(),
-        name: p.name ?? t('wp_import_default_name', { n: index + 1 }),
-        latitude: p.latitude,
-        longitude: p.longitude,
-        altitude: p.altitude,
-        createdAt: Date.now(),
-      }));
-      // Um lote entra de uma vez: `saveWaypoint` por ponto reescreveria a
-      // lista inteira em cada volta.
-      const next = await replaceWaypoints([...current, ...entries]);
+      let next: Waypoint[];
+      try {
+        const current = await loadWaypoints();
+        const entries: Waypoint[] = points.map((p, index) => ({
+          id: createWaypointId(),
+          name: p.name ?? t('wp_import_default_name', { n: index + 1 }),
+          latitude: p.latitude,
+          longitude: p.longitude,
+          altitude: p.altitude,
+          createdAt: Date.now(),
+        }));
+        // Um lote entra de uma vez: `saveWaypoint` por ponto reescreveria a
+        // lista inteira em cada volta.
+        next = await replaceWaypoints([...current, ...entries]);
+      } catch (error) {
+        reportActionError(t, 'waypoint.import', error, 'err_import_points');
+        return;
+      }
       setWaypoints(next);
-      syncWaypoints().then(setWaypoints).catch(() => {});
+      syncWaypoints()
+        .then(setWaypoints)
+        .catch(error => logError('sync.waypoints', error));
     },
     [t],
   );
@@ -318,6 +377,12 @@ export const useWaypoints = ({
   }, [waypoints, location.latitude, location.longitude]);
 
   // Chegada ao destino: vibra, avisa e fala — uma vez por ponto.
+  //
+  // Um fix velho não confirma a chegada (ideia #129): a distância que ele
+  // dá é a de outro lugar, medida noutro momento. Quem está a chegar depressa
+  // e perde o sinal no vale não pode receber "chegaste" com a posição de
+  // dois minutos atrás. A conferência da idade acontece quando o efeito
+  // corre — exatamente no momento da confirmação.
   useEffect(() => {
     if (!activeTarget || !activeWpId) {
       arrivedWpRef.current = null;
@@ -325,7 +390,8 @@ export const useWaypoints = ({
       return;
     }
     if (activeTarget.distance <= ARRIVE_METERS) {
-      if (arrivedWpRef.current !== activeWpId) {
+      const stale = isFixStale(location.updatedAt, Date.now(), fixStaleMs);
+      if (!stale && arrivedWpRef.current !== activeWpId) {
         arrivedWpRef.current = activeWpId;
         setArrived(true);
         try {
@@ -344,7 +410,7 @@ export const useWaypoints = ({
       arrivedWpRef.current = null;
       setArrived(false);
     }
-  }, [activeTarget, activeWpId, voiceGuide, t]);
+  }, [activeTarget, activeWpId, voiceGuide, t, location.updatedAt, fixStaleMs]);
 
   const refreshGeofences = useCallback(() => {
     setGeofenceRefresh(value => value + 1);

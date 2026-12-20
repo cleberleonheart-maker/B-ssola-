@@ -65,6 +65,7 @@ import {
   requestNotificationPermission,
 } from '../services/geofenceService';
 import { openLocationSettings } from '../services/locationService';
+import { logError } from '../services/appError';
 import { createStyles } from './parts/styles';
 import StatusPanels from './parts/StatusPanels';
 import ModeView from './parts/ModeView';
@@ -147,6 +148,7 @@ const CompassScreen = () => {
     emergencyContact,
     beaconEnabled,
     beaconIntervalMinutes,
+    fixStaleMinutes,
     fallDetection,
     virtualWpId,
     selectDisplayMode,
@@ -159,6 +161,7 @@ const CompassScreen = () => {
     toggleBeacon,
     changeEmergencyContact,
     changeBeaconInterval,
+    changeFixStaleMinutes,
     toggleFallDetection,
     selectVirtualWp,
     saveCalibration,
@@ -236,6 +239,7 @@ const CompassScreen = () => {
     virtualWpId,
     voiceGuide,
     clearVirtualWp,
+    fixStaleMs: fixStaleMinutes * 60_000,
     t,
   });
 
@@ -259,7 +263,7 @@ const CompassScreen = () => {
     const refresh = () => {
       getTotals()
         .then(setOdoHistory)
-        .catch(() => {});
+        .catch(error => logError('odometer.load', error));
       loadTracks()
         .then(tracks => {
           let longest: (typeof tracks)[number] | null = null;
@@ -275,7 +279,7 @@ const CompassScreen = () => {
             longestName: longest ? longest.name : null,
           });
         })
-        .catch(() => {});
+        .catch(error => logError('tracks.load', error));
     };
     refresh();
     const id = setInterval(refresh, 20000);
@@ -303,7 +307,7 @@ const CompassScreen = () => {
 
   const addWaypointForAssistant = useCallback(
     (name: string) => {
-      addWaypoint(name).catch(() => {});
+      addWaypoint(name).catch(error => logError('waypoint.assistant', error));
     },
     [addWaypoint],
   );
@@ -352,12 +356,12 @@ const CompassScreen = () => {
   useEffect(() => {
     const sub = AppState.addEventListener('change', state => {
       if (state === 'background' || state === 'inactive') {
-        flushOdometer().catch(() => {});
+        flushOdometer().catch(error => logError('odometer.flush', error));
       }
     });
     return () => {
       sub.remove();
-      flushOdometer().catch(() => {});
+      flushOdometer().catch(error => logError('odometer.flush', error));
     };
   }, []);
 
@@ -570,7 +574,13 @@ const CompassScreen = () => {
   }, [heading, cardinalFull, baroPressure, baroAlt, location.altitude, widgetTemp]);
 
   const handleVerifyPin = useCallback(async (pin: string): Promise<boolean> => {
-    const stored = await loadLockPin();
+    let stored: string | null;
+    try {
+      stored = await loadLockPin();
+    } catch (error) {
+      logError('lock.loadPin', error);
+      return false;
+    }
     const ok = stored != null && stored === pin;
     if (ok) {
       resetPinAttempts();
@@ -579,7 +589,11 @@ const CompassScreen = () => {
     const now = Date.now();
     const current = getPinAttempts();
     if (!isPinLocked(current, now)) {
-      savePinAttempts(registerFailedAttempt(current, now));
+      try {
+        await savePinAttempts(registerFailedAttempt(current, now));
+      } catch (error) {
+        logError('lock.pinAttempts', error);
+      }
     }
     return false;
   }, []);
@@ -609,7 +623,7 @@ const CompassScreen = () => {
       await Promise.all([reloadPreferences(), reloadWaypoints()]);
       getTotals()
         .then(setOdoHistory)
-        .catch(() => {});
+        .catch(error => logError('odometer.reload', error));
       return null;
     },
     [reloadPreferences, reloadWaypoints],
@@ -711,6 +725,7 @@ const CompassScreen = () => {
       onResetBaseline={() => setBaroBaseline(null)}
       location={location}
       hasFix={hasFix}
+      fixStaleMinutes={fixStaleMinutes}
       locError={locError}
       locLoading={locLoading}
       locExpanded={locExpanded}
@@ -851,6 +866,8 @@ const CompassScreen = () => {
         onChangeEmergencyContact={changeEmergencyContact}
         beaconIntervalMinutes={beaconIntervalMinutes}
         onChangeBeaconInterval={changeBeaconInterval}
+        fixStaleMinutes={fixStaleMinutes}
+        onChangeFixStale={changeFixStaleMinutes}
         fallDetection={fallDetection}
         onToggleFallDetection={toggleFallDetection}
         onExportBackup={handleExportBackup}

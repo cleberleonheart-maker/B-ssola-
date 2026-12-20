@@ -5,6 +5,7 @@ import {
   isSevere,
 } from '../../services/alertsService';
 import { showAlertNotification } from '../../services/notifications';
+import { logError } from '../../services/appError';
 import type { Translator } from '../../i18n/strings';
 
 export type WeatherAlertsState = {
@@ -60,11 +61,13 @@ export const useWeatherAlerts = (
             const key = `${alert.severity}|${alert.event}|${alert.expires ?? 'x'}`;
             if (!notifiedAlertsRef.current.has(key)) {
               notifiedAlertsRef.current.add(key);
-              showAlertNotification(alert, t).catch(() => {});
+              showAlertNotification(alert, t).catch(error =>
+                logError('alerts.notify', error),
+              );
             }
           });
       })
-      .catch(() => {});
+      .catch(error => logError('alerts.fetch', error));
     return () => {
       cancelled = true;
     };
@@ -96,11 +99,13 @@ export const useWeatherAlerts = (
               const key = `${alert.severity}|${alert.event}|${alert.expires ?? 'x'}`;
               if (!notifiedAlertsRef.current.has(key)) {
                 notifiedAlertsRef.current.add(key);
-                showAlertNotification(alert, t).catch(() => {});
+                showAlertNotification(alert, t).catch(error =>
+                  logError('alerts.notify', error),
+                );
               }
             });
         })
-        .catch(() => {});
+        .catch(error => logError('alerts.fetch', error));
     };
     const id = setInterval(check, 30 * 60 * 1000);
     return () => {

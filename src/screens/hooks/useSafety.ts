@@ -5,6 +5,7 @@ import { startFallDetection, stopFallDetection } from '../../services/fallDetect
 import { startBeaconLoop } from '../../services/beaconLoop';
 import { loadBeaconLastSent, saveBeaconLastSent } from '../../services/preferencesService';
 import { showBeaconNotification } from '../../services/notifications';
+import { logError } from '../../services/appError';
 import type { Translator } from '../../i18n/strings';
 
 export type UseSafetyOptions = {
@@ -97,7 +98,9 @@ export const useSafety = ({
       getLastSentAt: loadBeaconLastSent,
       markNotified: saveBeaconLastSent,
       onDue: () => {
-        showBeaconNotification(t).catch(() => {});
+        showBeaconNotification(t).catch(error =>
+          logError('beacon.notification', error),
+        );
         if (beaconPromptRef.current) return;
         beaconPromptRef.current = true;
         Alert.alert(t('beacon_due_title'), t('beacon_due_body'), [

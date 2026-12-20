@@ -23,6 +23,7 @@ import { BACKUP_FILE_VERSION, type BackupMode } from '../services/backupService'
 import { APP_VERSION, APP_VERSION_CODE } from '../version.generated';
 import { checkForUpdate, type AvailableUpdate } from '../services/versionService';
 import { loadSoundPref, saveSoundPref, soundAvailable } from '../services/sound';
+import { logError, reportActionError } from '../services/appError';
 import UpdateAvailableModal from './UpdateAvailableModal';
 import WhatsNewModal from './WhatsNewModal';
 import SettingsIndex from './settings/SettingsIndex';
@@ -78,6 +79,8 @@ type Props = {
   onChangeEmergencyContact: (contact: string) => void;
   beaconIntervalMinutes: number;
   onChangeBeaconInterval: (minutes: number) => void;
+  fixStaleMinutes: number;
+  onChangeFixStale: (minutes: number) => void;
   fallDetection: boolean;
   onToggleFallDetection: (enabled: boolean) => void;
   onExportBackup: () => Promise<void>;
@@ -121,6 +124,8 @@ const SettingsModal = ({
   onChangeEmergencyContact,
   beaconIntervalMinutes,
   onChangeBeaconInterval,
+  fixStaleMinutes,
+  onChangeFixStale,
   fallDetection,
   onToggleFallDetection,
   onExportBackup,
@@ -195,18 +200,20 @@ const SettingsModal = ({
     if (!visible) return;
     loadLockPin()
       .then(pin => setHasPin(pin != null))
-      .catch(() => {});
+      .catch(error => logError('lock.loadPin', error));
     loadLockBiometric()
       .then(setBiometricEnabled)
-      .catch(() => {});
+      .catch(error => logError('lock.loadBiometric', error));
     isBiometricAvailable()
       .then(setBiometricAvailable)
-      .catch(() => {});
+      .catch(error => logError('lock.biometricAvailable', error));
   }, [visible]);
 
   const toggleBiometric = useCallback((enabled: boolean) => {
     setBiometricEnabled(enabled);
-    saveLockBiometric(enabled).catch(() => {});
+    saveLockBiometric(enabled).catch(error =>
+      logError('lock.saveBiometric', error),
+    );
   }, []);
 
   const closePinFlow = React.useCallback(() => {
@@ -227,7 +234,12 @@ const SettingsModal = ({
         return;
       }
       if (digits === flow.first) {
-        await onSetPin(digits);
+        try {
+          await onSetPin(digits);
+        } catch (error) {
+          reportActionError(t, 'pin.save', error, 'err_pin_save');
+          return;
+        }
         closePinFlow();
         setHasPin(true);
         Alert.alert(t('lock_title'), t('lock_pin_created'));
@@ -257,7 +269,12 @@ const SettingsModal = ({
         return;
       }
       if (digits === flow.first) {
-        await onSetPin(digits);
+        try {
+          await onSetPin(digits);
+        } catch (error) {
+          reportActionError(t, 'pin.save', error, 'err_pin_save');
+          return;
+        }
         closePinFlow();
         setHasPin(true);
         Alert.alert(t('lock_title'), t('lock_pin_created'));
@@ -271,7 +288,12 @@ const SettingsModal = ({
 
     const ok = await onVerifyPin(digits);
     if (ok) {
-      await onSetPin(null);
+      try {
+        await onSetPin(null);
+      } catch (error) {
+        reportActionError(t, 'pin.remove', error, 'err_pin_save');
+        return;
+      }
       closePinFlow();
       setHasPin(false);
       Alert.alert(t('lock_title'), t('lock_pin_removed'));
@@ -355,13 +377,13 @@ const SettingsModal = ({
   useEffect(() => {
     loadSoundPref()
       .then(setSoundOn)
-      .catch(() => {});
+      .catch(error => logError('sound.load', error));
   }, []);
 
   const toggleSound = () => {
     const next = !soundOn;
     setSoundOn(next);
-    saveSoundPref(next).catch(() => {});
+    saveSoundPref(next).catch(error => logError('sound.save', error));
   };
 
   const handleCheckUpdate = async () => {
@@ -435,6 +457,8 @@ const SettingsModal = ({
                 onSelectAppMode={onSelectAppMode}
                 locationMode={locationMode}
                 onSelectMode={onSelectMode}
+                fixStaleMinutes={fixStaleMinutes}
+                onChangeFixStale={onChangeFixStale}
                 keepAwake={keepAwake}
                 onToggleKeepAwake={onToggleKeepAwake}
               />

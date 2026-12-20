@@ -8,6 +8,7 @@ import {
   loadDisplayMode,
   loadEmergencyContact,
   loadFallDetectionEnabled,
+  loadFixStaleMinutes,
   loadKeepAwake,
   loadUnitSystem,
   loadUseMils,
@@ -20,6 +21,7 @@ import {
   saveDisplayMode,
   saveEmergencyContact,
   saveFallDetectionEnabled,
+  saveFixStaleMinutes,
   saveKeepAwake,
   saveUnitSystem,
   saveUseMils,
@@ -28,12 +30,14 @@ import {
   type AppMode,
   type DisplayMode,
 } from '../../services/preferencesService';
+import { FIX_STALE_DEFAULT_MIN } from '../../utils/fixQuality';
 import {
   loadCalibration,
   type MagCalibration,
 } from '../../services/calibrationService';
 import { clearBeaconLastSent } from '../../services/preferencesService';
 import { setKeepScreenOn } from '../../services/keepAwake';
+import { logError } from '../../services/appError';
 import { setUnitSystem, type UnitSystem } from '../../utils/units';
 import type { Declination } from '../../utils/declination';
 
@@ -54,6 +58,8 @@ export type PreferencesState = {
   emergencyContact: string;
   beaconEnabled: boolean;
   beaconIntervalMinutes: number;
+  /** Depois de quantos minutos o fix GPS passa a "antigo" (ideia #129). */
+  fixStaleMinutes: number;
   fallDetection: boolean;
   virtualWpId: string | null;
 
@@ -67,6 +73,7 @@ export type PreferencesState = {
   toggleBeacon: (enabled: boolean) => void;
   changeEmergencyContact: (contact: string) => void;
   changeBeaconInterval: (minutes: number) => void;
+  changeFixStaleMinutes: (minutes: number) => void;
   toggleFallDetection: (enabled: boolean) => void;
   selectVirtualWp: (id: string | null) => void;
   saveCalibration: (cal: MagCalibration | null) => void;
@@ -100,27 +107,36 @@ export const usePreferences = (): PreferencesState => {
   const [emergencyContact, setEmergencyContact] = useState('');
   const [beaconEnabled, setBeaconEnabled] = useState(false);
   const [beaconIntervalMinutes, setBeaconIntervalMinutes] = useState(30);
+  const [fixStaleMinutes, setFixStaleMinutes] = useState(FIX_STALE_DEFAULT_MIN);
   const [fallDetection, setFallDetection] = useState(false);
   const [virtualWpId, setVirtualWpId] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     await Promise.all([
-      loadAppMode().then(setAppModeState).catch(() => {}),
+      loadAppMode()
+        .then(setAppModeState)
+        .catch(error => logError('prefs.reload', error)),
       loadDeclination()
         .then(decl => {
           declinationRef.current = decl;
           setDeclinationState(decl);
         })
-        .catch(() => {}),
-      loadVoiceGuide().then(setVoiceGuide).catch(() => {}),
-      loadVirtualWp().then(setVirtualWpId).catch(() => {}),
-      loadUseMils().then(setUseMils).catch(() => {}),
+        .catch(error => logError('prefs.reload', error)),
+      loadVoiceGuide()
+        .then(setVoiceGuide)
+        .catch(error => logError('prefs.reload', error)),
+      loadVirtualWp()
+        .then(setVirtualWpId)
+        .catch(error => logError('prefs.reload', error)),
+      loadUseMils()
+        .then(setUseMils)
+        .catch(error => logError('prefs.reload', error)),
       loadUnitSystem()
         .then(units => {
           setUnitSystem(units);
           setUnitSystemState(units);
         })
-        .catch(() => {}),
+        .catch(error => logError('prefs.reload', error)),
     ]);
   }, []);
 
@@ -131,33 +147,54 @@ export const usePreferences = (): PreferencesState => {
         setCalibration(cal);
         setCalibrated(cal !== null);
       })
-      .catch(() => {});
+      .catch(error => logError('prefs.load', error));
     loadDeclination()
       .then(decl => {
         declinationRef.current = decl;
         setDeclinationState(decl);
       })
-      .catch(() => {});
-    loadAppMode().then(setAppModeState).catch(() => {});
-    loadDisplayMode().then(setDisplayModeState).catch(() => {});
-    loadVoiceGuide().then(setVoiceGuide).catch(() => {});
+      .catch(error => logError('prefs.load', error));
+    loadAppMode()
+      .then(setAppModeState)
+      .catch(error => logError('prefs.load', error));
+    loadDisplayMode()
+      .then(setDisplayModeState)
+      .catch(error => logError('prefs.load', error));
+    loadVoiceGuide()
+      .then(setVoiceGuide)
+      .catch(error => logError('prefs.load', error));
     loadVirtualWp()
       .then(id => {
         setVirtualWpId(id);
       })
-      .catch(() => {});
-    loadUseMils().then(setUseMils).catch(() => {});
+      .catch(error => logError('prefs.load', error));
+    loadUseMils()
+      .then(setUseMils)
+      .catch(error => logError('prefs.load', error));
     loadUnitSystem()
       .then(units => {
         setUnitSystem(units);
         setUnitSystemState(units);
       })
-      .catch(() => {});
-    loadKeepAwake().then(setKeepAwake).catch(() => {});
-    loadEmergencyContact().then(setEmergencyContact).catch(() => {});
-    loadBeaconEnabled().then(setBeaconEnabled).catch(() => {});
-    loadBeaconInterval().then(setBeaconIntervalMinutes).catch(() => {});
-    loadFallDetectionEnabled().then(setFallDetection).catch(() => {});
+      .catch(error => logError('prefs.load', error));
+    loadKeepAwake()
+      .then(setKeepAwake)
+      .catch(error => logError('prefs.load', error));
+    loadEmergencyContact()
+      .then(setEmergencyContact)
+      .catch(error => logError('prefs.load', error));
+    loadBeaconEnabled()
+      .then(setBeaconEnabled)
+      .catch(error => logError('prefs.load', error));
+    loadBeaconInterval()
+      .then(setBeaconIntervalMinutes)
+      .catch(error => logError('prefs.load', error));
+    loadFixStaleMinutes()
+      .then(setFixStaleMinutes)
+      .catch(error => logError('prefs.load', error));
+    loadFallDetectionEnabled()
+      .then(setFallDetection)
+      .catch(error => logError('prefs.load', error));
   }, []);
 
   // Tela sempre acesa: aplica na janela da Activity sempre que o toggle (ou a
@@ -168,24 +205,24 @@ export const usePreferences = (): PreferencesState => {
 
   const selectDisplayMode = useCallback((mode: DisplayMode) => {
     setDisplayModeState(mode);
-    saveDisplayMode(mode).catch(() => {});
+    saveDisplayMode(mode).catch(error => logError('prefs.save', error));
   }, []);
 
   const selectAppMode = useCallback((mode: AppMode) => {
     setAppModeState(mode);
-    saveAppMode(mode).catch(() => {});
+    saveAppMode(mode).catch(error => logError('prefs.save', error));
   }, []);
 
   const setDeclination = useCallback((decl: Declination) => {
     declinationRef.current = decl;
     setDeclinationState(decl);
-    saveDeclination(decl).catch(() => {});
+    saveDeclination(decl).catch(error => logError('prefs.save', error));
   }, []);
 
   const toggleVoiceGuide = useCallback(() => {
     setVoiceGuide(prev => {
       const next = !prev;
-      saveVoiceGuide(next).catch(() => {});
+      saveVoiceGuide(next).catch(error => logError('prefs.save', error));
       return next;
     });
   }, []);
@@ -193,7 +230,7 @@ export const usePreferences = (): PreferencesState => {
   const toggleMils = useCallback(() => {
     setUseMils(prev => {
       const next = !prev;
-      saveUseMils(next).catch(() => {});
+      saveUseMils(next).catch(error => logError('prefs.save', error));
       return next;
     });
   }, []);
@@ -201,7 +238,7 @@ export const usePreferences = (): PreferencesState => {
   const toggleUnitSystem = useCallback(() => {
     setUnitSystemState(prev => {
       const next: UnitSystem = prev === 'imperial' ? 'metric' : 'imperial';
-      saveUnitSystem(next).catch(() => {});
+      saveUnitSystem(next).catch(error => logError('prefs.save', error));
       // aplica já na fonte: as formatações leem a escolha viva em `units.ts`
       setUnitSystem(next);
       return next;
@@ -211,39 +248,44 @@ export const usePreferences = (): PreferencesState => {
   const toggleKeepAwake = useCallback(() => {
     setKeepAwake(prev => {
       const next = !prev;
-      saveKeepAwake(next).catch(() => {});
+      saveKeepAwake(next).catch(error => logError('prefs.save', error));
       return next;
     });
   }, []);
 
   const toggleBeacon = useCallback((enabled: boolean) => {
     setBeaconEnabled(enabled);
-    saveBeaconEnabled(enabled).catch(() => {});
+    saveBeaconEnabled(enabled).catch(error => logError('prefs.save', error));
     // Ligar o beacon conta como pedir um aviso: o primeiro não espera o
     // intervalo inteiro.
     if (enabled) {
-      clearBeaconLastSent().catch(() => {});
+      clearBeaconLastSent().catch(error => logError('prefs.save', error));
     }
   }, []);
 
   const changeEmergencyContact = useCallback((contact: string) => {
     setEmergencyContact(contact);
-    saveEmergencyContact(contact).catch(() => {});
+    saveEmergencyContact(contact).catch(error => logError('prefs.save', error));
   }, []);
 
   const changeBeaconInterval = useCallback((minutes: number) => {
     setBeaconIntervalMinutes(minutes);
-    saveBeaconInterval(minutes).catch(() => {});
+    saveBeaconInterval(minutes).catch(error => logError('prefs.save', error));
+  }, []);
+
+  const changeFixStaleMinutes = useCallback((minutes: number) => {
+    setFixStaleMinutes(minutes);
+    saveFixStaleMinutes(minutes).catch(error => logError('prefs.save', error));
   }, []);
 
   const toggleFallDetection = useCallback((enabled: boolean) => {
     setFallDetection(enabled);
-    saveFallDetectionEnabled(enabled).catch(() => {});
+    saveFallDetectionEnabled(enabled).catch(error => logError('prefs.save', error));
   }, []);
 
   const selectVirtualWp = useCallback((id: string | null) => {
     setVirtualWpId(id);
-    saveVirtualWp(id).catch(() => {});
+    saveVirtualWp(id).catch(error => logError('prefs.save', error));
   }, []);
 
   const saveCalibrationValue = useCallback((cal: MagCalibration | null) => {
@@ -267,6 +309,7 @@ export const usePreferences = (): PreferencesState => {
     emergencyContact,
     beaconEnabled,
     beaconIntervalMinutes,
+    fixStaleMinutes,
     fallDetection,
     virtualWpId,
     selectDisplayMode,
@@ -279,6 +322,7 @@ export const usePreferences = (): PreferencesState => {
     toggleBeacon,
     changeEmergencyContact,
     changeBeaconInterval,
+    changeFixStaleMinutes,
     toggleFallDetection,
     selectVirtualWp,
     saveCalibration: saveCalibrationValue,

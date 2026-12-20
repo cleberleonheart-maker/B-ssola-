@@ -401,6 +401,37 @@ const mergeById = <T extends { id: string }>(current: T[], incoming: T[]): T[] =
   return [...byId.values()];
 };
 
+/**
+ * Converte um waypoint do backup para o formato atual do ecrã.
+ *
+ * Backups antigos gravavam `lat`/`lon` em vez de `latitude`/`longitude` (o
+ * `validateWaypoint` aceita os dois), e o `loadWaypoints` de hoje valida o
+ * formato atual: sem esta conversão, um backup antigo restaurava pontos que
+ * o ecrã depois descartava por não terem coordenadas.
+ */
+const normalizarWaypoint = (wp: unknown): Waypoint | null => {
+  if (!isRecord(wp)) return null;
+  const lat = isNumero(wp.latitude)
+    ? wp.latitude
+    : isNumero(wp.lat)
+      ? wp.lat
+      : null;
+  const lon = isNumero(wp.longitude)
+    ? wp.longitude
+    : isNumero(wp.lon)
+      ? wp.lon
+      : null;
+  if (lat === null || lon === null) return null;
+  return {
+    ...(wp as object),
+    latitude: lat,
+    longitude: lon,
+    // O fence volta normalizado: um backup à mão pode trazer qualquer coisa
+    // dentro dele, e o ecrã e o nativo têm de receber só o que é válido.
+    fence: normalizeFence(wp.fence),
+  } as Waypoint;
+};
+
 export const applyBackup = async (
   raw: string,
   options: { mode?: BackupMode } = {},
@@ -416,12 +447,9 @@ export const applyBackup = async (
 
   try {
     if (Array.isArray(data.waypoints)) {
-      // O fence volta normalizado: um backup à mão pode trazer qualquer coisa
-      // dentro dele, e o ecrã e o nativo têm de receber só o que é válido.
-      const incoming = (data.waypoints as Waypoint[]).map(wp => ({
-        ...wp,
-        fence: normalizeFence(wp.fence),
-      }));
+      const incoming = (data.waypoints as Waypoint[])
+        .map(normalizarWaypoint)
+        .filter((wp): wp is Waypoint => wp !== null);
       await replaceWaypoints(
         mode === 'merge' ? mergeById(await loadWaypoints(), incoming) : incoming,
       );

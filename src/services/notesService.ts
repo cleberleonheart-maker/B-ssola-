@@ -1,5 +1,5 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { noteDeleted } from './syncTombstones';
+import { readJsonValidated, updateJson, type Validator } from './safeStorage';
 
 export type FieldNote = {
   id: string;
@@ -15,40 +15,70 @@ export type FieldNote = {
 
 const STORAGE_KEY = '@bussola/fieldNotes';
 
-export const loadNotes = async (): Promise<FieldNote[]> => {
-  try {
-    const raw = await AsyncStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as FieldNote[]) : [];
-  } catch {
-    return [];
-  }
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+/**
+ * Uma anotação só entra na lista se for uma anotação (ideia #114): id e texto
+ * texto, coordenadas números finitos. Os campos que uma geração antiga não
+ * conhecia (`heading`, `photoPath`, `cloudSynced`) podem faltar — o ecrã já
+ * os tolera como ausentes.
+ */
+const validateNote = (value: unknown): FieldNote | null => {
+  if (!isRecord(value)) return null;
+  if (typeof value.id !== 'string' || value.id.length === 0) return null;
+  if (typeof value.text !== 'string') return null;
+  if (typeof value.lat !== 'number' || !Number.isFinite(value.lat)) return null;
+  if (typeof value.lon !== 'number' || !Number.isFinite(value.lon)) return null;
+  return value as FieldNote;
 };
 
+/** A lista sobrevive a um item corrompido: o que não bate é descartado. */
+const validateNoteList: Validator<FieldNote[]> = value => {
+  if (!Array.isArray(value)) return null;
+  const out: FieldNote[] = [];
+  for (const item of value) {
+    const note = validateNote(item);
+    if (note) out.push(note);
+  }
+  return out;
+};
+
+export const loadNotes = async (): Promise<FieldNote[]> =>
+  readJsonValidated(STORAGE_KEY, validateNoteList, []);
+
 export const saveNote = async (note: FieldNote) => {
-  const list = await loadNotes();
-  const next = [note, ...list];
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  const next = await updateJson(
+    STORAGE_KEY,
+    validateNoteList,
+    [],
+    list => [note, ...list],
+  );
   return next;
 };
 
 export const deleteNote = async (id: string) => {
-  const list = await loadNotes();
-  const next = list.filter(n => n.id !== id);
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  const next = await updateJson(
+    STORAGE_KEY,
+    validateNoteList,
+    [],
+    list => list.filter(n => n.id !== id),
+  );
   // Lápide para o sync apagar a linha na nuvem (ideia #18).
   await noteDeleted('notes', id);
   return next;
 };
 
-export const replaceNotes = async (list: FieldNote[]) => {
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-  return list;
-};
+export const replaceNotes = async (list: FieldNote[]) =>
+  updateJson(STORAGE_KEY, validateNoteList, [], () => list);
 
 export const markSynced = async (id: string): Promise<FieldNote[]> => {
-  const list = await loadNotes();
-  const next = list.map(n => (n.id === id ? { ...n, cloudSynced: true } : n));
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  const next = await updateJson(
+    STORAGE_KEY,
+    validateNoteList,
+    [],
+    list => list.map(n => (n.id === id ? { ...n, cloudSynced: true } : n)),
+  );
   return next;
 };
 

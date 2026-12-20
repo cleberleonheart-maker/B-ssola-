@@ -5,6 +5,7 @@ import { reverseGeocode } from '../../services/geocodingService';
 import { addDistance } from '../../services/odometerService';
 import { updateFixQuality } from '../../services/sensorLogService';
 import { setLastLocation } from '../../services/lastLocation';
+import { logError } from '../../services/appError';
 import { haversine } from '../../utils/geo';
 import { lunarPosition, moonPhase, solarPosition, type CelestialPoint } from '../../utils/astro';
 import type { Translator } from '../../i18n/strings';
@@ -117,7 +118,7 @@ export const useLocation = ({
       if (d > 0 && d < 500) {
         distTotalRef.current += d;
         setOdometer(distTotalRef.current);
-        addDistance(d).catch(() => {});
+        addDistance(d).catch(error => logError('odometer.add', error));
       }
       prevFixRef.current = { latitude: fix.latitude, longitude: fix.longitude };
 
@@ -214,7 +215,7 @@ export const useLocation = ({
       .then(res => {
         if (!cancelled && res) setPlace(res);
       })
-      .catch(() => {});
+      .catch(error => logError('geocoding.reverse', error));
     return () => {
       cancelled = true;
     };
