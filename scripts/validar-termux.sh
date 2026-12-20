@@ -8,7 +8,7 @@
 # Uso (no Termux do telemóvel):
 #   bash validar-termux.sh                 # descarrega o APK do release e instala
 #   bash validar-termux.sh caminho.apk     # instala um APK já descarregado
-#   ASSET=bussola-v219.apk bash validar-termux.sh
+#   ASSET=bussola-v220.apk bash validar-termux.sh
 #
 # A instalação é por cima ("-r") e o APK é do mesmo key de produção: os pontos,
 # as notas, o PIN e o levantamento de EMF ficam como estavam.
@@ -17,8 +17,8 @@ set -euo pipefail
 PKG="com.bussola.app"
 ACT="$PKG/.MainActivity"
 REPO="cleberleonheart-maker/B-ssola-"
-ASSET="${ASSET:-bussola-v219.apk}"
-SHA="${SHA:-b0ac3a78678614789530b9dea5233b25856bdc14dc9f61490b98b33d17e73979}"
+ASSET="${ASSET:-bussola-v220.apk}"
+SHA="${SHA:-139b6ce6abdeaf1597a6e5e0d6762e28201576b6a9581a4c85c25e412fad58ab}"
 DIR="${DIR:-$HOME/bussola}"
 
 APK="${1:-$DIR/$ASSET}"
@@ -74,12 +74,10 @@ echo "   logcat -s ReactNativeJS:V AndroidRuntime:E | tail -100"
 echo
 echo "== o guião (à mão, no aparelho) =="
 cat <<'GUIA'
- 1. "What was done": in builds 218–219 test the fix age and the resumable
-    recording. The location panel must show "Fix age" and "Fix provider"; a fix
-    older than the limit (Settings > Usage > Location) turns amber and does not
-    confirm arrival at a point. Record a track, kill the app and reopen: it must
-    ask whether to resume the recording. And when saving, deleting or sharing
-    something fails, the app must show a warning instead of failing quietly.
+ 1. "What was done": in build 220 note photos sync with the cloud (photos
+    table) instead of only the local path. To verify you need two phones on the
+    same account (or a reinstall): take a photo on a note on one and it must
+    appear on the note on the other, instead of showing a broken icon.
 2. Attack mode: in Settings > SOS, tap "📨 Quiet SMS sending" and allow the
    permission. Put the "🚨 SOS" tile in the Quick Settings panel and lock the
    phone. Tap the tile: the app must NOT open, the screen must not light up,

@@ -7,7 +7,7 @@
 # escrito, porque nenhuma máquina sabe se a impressão digital destravou.
 #
 # Uso:
-#   bash scripts/validar-apk.sh                    # usa o APK do release 219
+#   bash scripts/validar-apk.sh                    # usa o APK do release 220
 #   bash scripts/validar-apk.sh /caminho/app.apk   # usa um APK local
 #   SKIP_INSTALL=1 bash scripts/validar-apk.sh     # não instala, só vigia
 #
@@ -22,8 +22,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PKG="com.bussola.app"
 ACT="$PKG/.MainActivity"
 REPO="cleberleonheart-maker/B-ssola-"
-ASSET="bussola-v219.apk"
-SHA="b0ac3a78678614789530b9dea5233b25856bdc14dc9f61490b98b33d17e73979"
+ASSET="bussola-v220.apk"
+SHA="139b6ce6abdeaf1597a6e5e0d6762e28201576b6a9581a4c85c25e412fad58ab"
 VIGIA_S=45
 
 APK="${1:-}"
@@ -101,13 +101,11 @@ fi
 echo
 echo "== o guião que falta (à mão, no aparelho) =="
 cat <<'GUIA'
- 1. "O que foi feito": nos builds 218–219 testar a idade do fix e a gravação
-    retomável. No painel de localização têm de aparecer "Idade do fix" e
-    "Provedor do fix"; um fix mais velho que o limite (Definições > Utilização
-    > Localização) fica em âmbar e não confirma a chegada a um ponto. Grava uma
-    trilha, mata a app e reabre: tem de perguntar se queres retomar a gravação.
-    E ao guardar, apagar ou partilhar algo que falhe, a app tem de mostrar um
-    aviso em vez de falhar calada.
+ 1. "O que foi feito": na build 220 as fotos das anotações sincronizam com a
+    nuvem (tabela `photos`), em vez de só o caminho local. Para verificar
+    precisas de dois aparelhos com a mesma conta (ou reinstalar): tira uma foto
+    numa nota num deles e a foto tem de aparecer na nota no outro, em vez de
+    ficar com o ícone partido.
 2. Modo de assalto: em Definições > SOS, toca em "📨 Envio de SMS em silêncio" e
    permite a permissão. Põe a tile "🚨 Assalto" no painel de Definições
    Rápidas e bloqueia o telemóvel. Toca na tile: a app NÃO pode abrir, o ecrã
