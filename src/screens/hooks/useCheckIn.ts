@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, type AlertButton } from 'react-native';
+import { Alert } from 'react-native';
 
 import { logError } from '../../services/appError';
 import {
@@ -133,7 +133,11 @@ export const useCheckIn = ({
         void showCheckInAlarmNotification(t);
         if (alarmPromptRef.current) return;
         alarmPromptRef.current = true;
-        const buttons: AlertButton[] = [
+        const buttons: {
+          text: string;
+          onPress?: () => void;
+          style?: 'default' | 'cancel' | 'destructive';
+        }[] = [
           {
             text: t('checkin_confirm_yes'),
             onPress: () => {
