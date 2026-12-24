@@ -83,7 +83,12 @@ const nativePhotoModule = (): PhotoNative | null => {
   return m && typeof m.clearPhotos === 'function' ? m : null;
 };
 
-/** Apaga os bytes das fotos em `filesDir/photos` (melhor esforço). */
+/**
+ * Apaga os bytes das fotos em `filesDir/photos`. A falha é registada **e
+ * relançada**: `clearLocalPrivacyData` precisa dela para não dizer "tudo
+ * limpo" quando as fotos sobreviveram. Os outros passos correm na mesma —
+ * o `Promise.allSettled` de quem chama é que faz o melhor esforço.
+ */
 export const clearLocalPhotos = async (): Promise<void> => {
   const m = nativePhotoModule();
   if (!m?.clearPhotos) return;
@@ -91,6 +96,7 @@ export const clearLocalPhotos = async (): Promise<void> => {
     await m.clearPhotos();
   } catch (error) {
     logError('privacy.photos', error);
+    throw error;
   }
 };
 

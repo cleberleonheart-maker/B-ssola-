@@ -78,9 +78,18 @@ export const formatCheckInRemaining = (
   return t('checkin_in_sec', { n: Math.max(1, Math.ceil(remaining / 1000)) });
 };
 
-/** Hora local do prazo, no formato HH:MM. */
-export const formatCheckInClock = (at: number, locale = 'pt-BR'): string =>
+/**
+ * Hora do prazo, no formato HH:MM. Sem `timeZone`, usa o fuso local do
+ * aparelho (o que a interface mostra); os testes passam um fuso explícito
+ * para não depender da máquina.
+ */
+export const formatCheckInClock = (
+  at: number,
+  locale = 'pt-BR',
+  timeZone?: string,
+): string =>
   new Date(at).toLocaleTimeString(locale, {
     hour: '2-digit',
     minute: '2-digit',
+    timeZone,
   });

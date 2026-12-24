@@ -89,7 +89,7 @@ describe('collectPrivacySnapshot', () => {
       id: 'wb1',
       lat: 41.15,
       lon: -8.61,
-      ts: 1,
+      ts: Date.now(),
     });
     setLastLocation(41.15, -8.61);
 
@@ -111,7 +111,7 @@ describe('clearLocalPrivacyData', () => {
     await saveWaypoint(waypoint('w1'));
     await saveNote(note('n1', 'file:///data/photos/n1.jpg'));
     await saveTrack(track('t1', true));
-    await appendWhereabouts({ id: 'wb1', lat: 41.15, lon: -8.61, ts: 1 });
+    await appendWhereabouts({ id: 'wb1', lat: 41.15, lon: -8.61, ts: Date.now() });
     setLastLocation(41.15, -8.61);
 
     expect(await clearLocalPrivacyData()).toBe(true);

@@ -1549,6 +1549,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_checkin_title: 'Check-in de segurança',
     wn_checkin_desc:
       'Opcional: a cada intervalo a app pede confirmação; sem resposta, toca um alarme local forte e só depois oferece SMS ao contacto — nunca envia sozinha.',
+    wn_privclear_title: 'Limpeza de privacidade honesta',
+    wn_privclear_desc:
+      'Se as fotos não puderem ser apagadas, a central de privacidade avisa que a limpeza foi incompleta, em vez de dizer que está tudo limpo.',
   },
 
   en: {
@@ -3070,6 +3073,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_checkin_title: 'Safety check-in',
     wn_checkin_desc:
       'Optional: the app asks for confirmation at each interval; if you do not answer, a loud local alarm sounds and only then is an SMS offered — never sent automatically.',
+    wn_privclear_title: 'Honest privacy cleanup',
+    wn_privclear_desc:
+      'If photos cannot be deleted, the privacy center warns that the cleanup was incomplete, instead of saying everything is clean.',
   },
 
   es: {
@@ -4590,5 +4596,8 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_checkin_title: 'Check-in de seguridad',
     wn_checkin_desc:
       'Opcional: la app pide confirmación en cada intervalo; si no respondes, suena una alarma local fuerte y solo después se ofrece un SMS al contacto, nunca se envía solo.',
+    wn_privclear_title: 'Limpieza de privacidad honesta',
+    wn_privclear_desc:
+      'Si las fotos no se pueden borrar, el centro de privacidad avisa que la limpieza fue incompleta, en vez de decir que todo está limpio.',
   },
 };
