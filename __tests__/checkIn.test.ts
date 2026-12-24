@@ -168,11 +168,12 @@ describe('o ciclo do check-in', () => {
     expect(onAlarm).not.toHaveBeenCalled();
 
     // Passada a janela (2 min), o alarme dispara uma vez e fica gravado.
-    // now = T0 + 31min 30s + 1min = T0 + 32min 30s >= dueAt + janela.
+    // O tick do loop roda a cada 60s a partir de T0, então quando now atinge
+    // T0 + 32min 30s o tick em T0 + 32min já disparou o alarme.
     await jest.advanceTimersByTimeAsync(1 * 60_000);
     expect(onAlarm).toHaveBeenCalledTimes(1);
     const alarmed = await loadCheckInState();
-    expect(alarmed?.alarmedAt).toBe(T0 + 32 * 60_000 + 30_000);
+    expect(alarmed?.alarmedAt).toBe(T0 + 32 * 60_000);
 
     await jest.advanceTimersByTimeAsync(10 * 60_000);
     expect(onAlarm).toHaveBeenCalledTimes(1);

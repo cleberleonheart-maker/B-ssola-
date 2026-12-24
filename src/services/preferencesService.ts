@@ -386,9 +386,11 @@ export const saveCheckInEnabled = async (enabled: boolean) => {
 
 export const loadCheckInInterval = async (): Promise<number> => {
   try {
-    const raw = Number(await AsyncStorage.getItem(CHECK_IN_INTERVAL_KEY));
-    return Number.isFinite(raw)
-      ? clampCheckInInterval(raw)
+    const raw = await AsyncStorage.getItem(CHECK_IN_INTERVAL_KEY);
+    if (raw === null) return DEFAULT_CHECK_IN_INTERVAL_MINUTES;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed)
+      ? clampCheckInInterval(parsed)
       : DEFAULT_CHECK_IN_INTERVAL_MINUTES;
   } catch {
     return DEFAULT_CHECK_IN_INTERVAL_MINUTES;
