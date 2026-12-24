@@ -1550,7 +1550,7 @@ API depreciada no Kotlin), a #114 (a reescrita integral do AsyncStorage) e a
       do idioma guardado, com o português como recurso. O
       `__tests__/agentA-locationPermissions.test.ts` fixa a paridade.
 
-- [ ] **113. 🖼️ As fotos das notas vivem no cache do Android** — o
+- [x] **113. 🖼️ As fotos das notas vivem no cache do Android** — o
       `PhotoModule.kt:65` grava em `cacheDir/photos`, e é esse caminho que
       fica guardado e sincronizado (`notesService.ts:13`,
       `trackService.ts:25`). O sistema pode limpar o cache quando falta
@@ -1559,11 +1559,19 @@ API depreciada no Kotlin), a #114 (a reescrita integral do AsyncStorage) e a
       nunca vão na nuvem. `filesDir` resolve o primeiro; o segundo é um
       problema de formato, não de caminho.
 
-      **Meio feito no commit `a2c016c`**: a câmara passou a gravar em
-      `filesDir/photos` (o cache do Android já não pode limpar a foto), e os
-      serviços aceitam caminhos antigos e novos sem os filtrar. **Falta a
-      outra metade**: os bytes da foto continuam a não ir para a nuvem — o
-      que sobe é o caminho, e num aparelho novo esse caminho não existe.
+      **Feito na v7.89 (code 220, commit `673029a`)**: a primeira metade já
+      vinha do commit `a2c016c` (`filesDir/photos`, caminhos antigos e novos
+      aceites). A outra metade fechou-se com a tabela `photos` no Supabase
+      (`scripts/photos.sql`, `scripts/schema/000002_photos.sql`, PK composta
+      `(user_id, id)`, RLS por dono), o módulo nativo `PhotoModule.kt` com
+      `readPhoto`/`writePhoto`/`photoExists`, e o `photoSyncService.ts` que
+      sobe os bytes quando a nota ainda não tem `photoRef` e desce a foto
+      (gravando-a em `filesDir/photos` e actualizando o `photoPath`) quando
+      existe `photoRef` mas o ficheiro local falta. `photoPath` deixou de
+      sincronizar; o que viaja é o `photoRef`. Sync best-effort, sem partir
+      as notas se uma foto falhar. O `__tests__/photoSync.test.ts` fixa as
+      decisões de upload/download e `__tests__/agentC-nativeContract.test.ts`
+      a paridade do contrato nativo.
 
 - [ ] **114. 💾 AsyncStorage como base de dados, com reescrita integral** —
       o `trackService.ts:110-115` reserializa e reescreve a lista **completa**
