@@ -36,6 +36,7 @@ import DataSection from './settings/DataSection';
 import CloudSection from './settings/CloudSection';
 import ShareHistorySection from './settings/ShareHistorySection';
 import AccountSection from './settings/AccountSection';
+import PrivacySection from './settings/PrivacySection';
 import SecuritySection, { type PinFlowKind } from './settings/SecuritySection';
 import SosSection from './settings/SosSection';
 import AppSection from './settings/AppSection';
@@ -509,6 +510,10 @@ const SettingsModal = ({
 
             <View onLayout={mark('conta')}>
               <AccountSection />
+            </View>
+
+            <View onLayout={mark('privacidade')}>
+              <PrivacySection />
             </View>
 
             <View onLayout={mark('seguranca')}>

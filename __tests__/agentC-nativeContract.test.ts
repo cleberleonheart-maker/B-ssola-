@@ -237,6 +237,14 @@ describe('agentC — contratos nativos por leitura', () => {
     expect(exists).toContain('promise.resolve(false)');
   });
 
+  it('a central de privacidade apaga só ficheiros de filesDir/photos (ideia #139)', () => {
+    const clear = corpoDe(photo, /fun clearPhotos\(/);
+    expect(clear).toContain('File(reactContext.filesDir, "photos")');
+    expect(clear).toContain('it.isFile');
+    expect(clear).toContain('file.delete()');
+    expect(clear).toContain('photo_clear_error');
+  });
+
   it('o SOS cancela o tick ao parar, espera 10 s e verifica SEND_SMS antes do envio', () => {
     const onStartCommand = corpoDe(sos, /override fun onStartCommand\(/);
     expect(onStartCommand).toContain('ACTION_CANCEL');

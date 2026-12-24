@@ -1655,7 +1655,7 @@ API depreciada no Kotlin), a #114 (a reescrita integral do AsyncStorage) e a
       apanham a classe de bug que esta lista descreve: o Kotlin a divergir
       do JavaScript sem ninguém ver.
 
-- [ ] **120. 🧷 29 promessas "penduradas" e o `strict` desligado** — a regra
+- [x] **120. 🧷 29 promessas "penduradas" e o `strict` desligado** — a regra
       `no-floating-promises` está desligada no `.eslintrc.js:5-9` para calar
       os avisos que o próprio ficheiro admite, e o `tsconfig.json` não liga
       `strict` (`locationService.ts:67` e `battery.ts:28` precisam de `any`
@@ -1663,17 +1663,19 @@ API depreciada no Kotlin), a #114 (a reescrita integral do AsyncStorage) e a
       caso, guardar o contacto de emergência ou enviar a posição falha sem o
       utilizador saber.
 
-      **Parcialmente feito na v7.83**: o `strict` já vinha ligado pela
-      configuração base do React Native e os dois `any` citados foram
-      eliminados. A regra `no-floating-promises` passou a usar os tipos do
-      projeto e está ativa como erro; as chamadas deliberadamente em segundo
-      plano foram marcadas com `void`. O caminho das geocercas já não fica
-      pendurado: o `geofenceService.ts` envolve o pedido nativo num prazo e
-      transforma o silêncio do Android numa falha visível no ecrã de pontos.
-      **Falta o essencial**: `void` declara a intenção, mas não trata a
-      rejeição. As operações críticas de rede, ficheiro e gravação ainda
-      precisam de uma política comum que reporte a falha ao utilizador em vez
-      de a esconder.
+      **Feito na v7.83 + v7.88 (code 219, commit `1dc3501`)**: o `strict` já
+      vinha ligado pela configuração base do React Native e os dois `any`
+      citados foram eliminados; `no-floating-promises` passou a usar os tipos
+      do projeto e está ativa como erro, com as chamadas deliberadamente em
+      segundo plano marcadas com `void`, e o `geofenceService.ts` envolve o
+      pedido nativo num prazo. A outra metade fechou-se com o
+      `src/services/appError.ts`: `logError` (fila curta de diagnóstico, nunca
+      lança) para trabalho de fundo, `reportActionError` (regista **e** mostra
+      um diálogo traduzido) para acções disparadas pelo utilizador, e as
+      chaves `err_*` nos três idiomas. Os chamadores críticos em
+      `useWaypoints.ts`, `FieldNotesSheet.tsx`, `TrackView.tsx`,
+      `SettingsModal.tsx` e `CompassScreen.tsx` passaram a usar a política
+      comum. O `__tests__/appError.test.ts` fixa o contrato.
 
 - [x] **121. 🎒 O backup valida o envelope, não o conteúdo** — o
       `backupService.ts:191` faz `parsed.data as Partial<BackupData>` sem
@@ -1888,10 +1890,25 @@ API depreciada no Kotlin), a #114 (a reescrita integral do AsyncStorage) e a
   de pontos. Serve para responder "quando cheguei mesmo?" e para perceber
   cercas que disparam no sítio errado.
 
-- [ ] **139. 🛡️ Central de privacidade** — uma tela que mostra o que a
+- [x] **139. 🛡️ Central de privacidade** — uma tela que mostra o que a
   app guardou (waypoints, trilhas, notas, posição), que permissões usa
   em segundo plano e um botão para limpar tudo. Hoje essa informação
   está espalhada por várias telas.
+
+  **Feito na v7.90 (code 221)**: nova secção `privacidade` em Configurações
+  (`src/components/settings/PrivacySection.tsx`, registada em `sections.ts`
+  e `SettingsModal.tsx`), com o retrato do que vive no aparelho (waypoints,
+  trilhas, notas, fotos de notas e POIs, última posição e pontos de "Onde
+  estive"), o inventário das permissões em segundo plano (localização,
+  notificações, câmera, microfone) e o botão "Limpar dados locais" com
+  confirmação que diz exactamente o que se perde. O `privacyService.ts`
+  junta as contagens e a limpeza (incluindo os ficheiros em
+  `filesDir/photos` via `PhotoModule.clearPhotos`, e caches de trilha,
+  alertas, EMF, sensor e barómetro), sem tocar nas preferências, no PIN,
+  na conta nem na nuvem — para isso continua a existir "Apagar conta"
+  (#101). Textos novos em pt/en/es e no `changelog.ts` da v221;
+  `__tests__/privacy.test.ts` e `__tests__/agentC-nativeContract.test.ts`
+  fixam o contrato.
 
 - [x] **140. 🔄 Importar waypoints** — ✅ feito na v7.86 (code 217),
   com o QR para depois. Pontos entram por **GeoJSON** (Point, MultiPoint,

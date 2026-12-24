@@ -406,6 +406,7 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     shares_stopped: 'parada',
     shares_expired: 'expirou',
     set_section_account: 'Conta',
+    set_section_privacy: 'Privacidade',
     account_delete: 'Apagar a minha conta e os dados',
     account_delete_sub: 'Some da nuvem: notas, trilhas, memória da assistente, crashes e partilhas. O que está guardado no aparelho fica.',
     account_delete_working: 'A apagar…',
@@ -1473,6 +1474,51 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_photo_sync_title: 'Fotos das notas na nuvem',
     wn_photo_sync_desc:
       'As fotos das anotações já sincronizam com a nuvem: num telefone novo voltam a aparecer em vez de se perderem.',
+    privacy_stored_title: 'O que a app guardou',
+    privacy_stored_sub:
+      'Contagens do que vive neste aparelho agora. A nuvem e a conta não aparecem aqui.',
+    privacy_data_waypoints: 'Pontos guardados',
+    privacy_data_tracks: 'Trilhas gravadas',
+    privacy_data_notes: 'Anotações de campo',
+    privacy_data_photos: 'Fotos (notas e POIs)',
+    privacy_data_position: 'Última posição',
+    privacy_position_yes: 'Guardada',
+    privacy_position_no: 'Nenhuma',
+    privacy_data_whereabouts: 'Pontos de "Onde estive"',
+    privacy_permissions_title: 'Permissões em segundo plano',
+    privacy_perm_location: 'Localização',
+    privacy_perm_location_desc:
+      'Usada em segundo plano para rastreio ao vivo, geocercas, beacon SOS e "Onde estive", quando ligados.',
+    privacy_perm_notifications: 'Notificações',
+    privacy_perm_notifications_desc:
+      'Alertas civis, chegada a pontos guardados e avisos de segurança.',
+    privacy_perm_camera: 'Câmera',
+    privacy_perm_camera_desc:
+      'Só abre quando você abre a Visão AR ou tira uma foto para uma anotação.',
+    privacy_perm_mic: 'Microfone',
+    privacy_perm_mic_desc:
+      'Usado nos comandos de voz da Kefera e no índice de vento, somente com a tela aberta.',
+    privacy_note_title: 'O que não é enviado',
+    privacy_note_desc:
+      'A posição só sai do aparelho quando você liga o rastreio ao vivo ou o beacon SOS. Limpar os dados aqui não apaga a nuvem nem a conta.',
+    privacy_clear_title: 'Limpar dados locais',
+    privacy_clear_sub:
+      'Apaga pontos, trilhas, notas, fotos, última posição e caches do aparelho. Não toca na conta nem na nuvem.',
+    privacy_clear_working: 'Apagando dados locais…',
+    privacy_clear_confirm_title: 'Limpar tudo do aparelho?',
+    privacy_clear_confirm_desc:
+      'Apaga waypoints, trilhas, notas, fotos locais, última posição, "Onde estive" e caches. A conta e os dados na nuvem ficam intactos; para apagá-los use Conta → Apagar conta.',
+    privacy_clear_cancel: 'Cancelar',
+    privacy_clear_do: 'Limpar',
+    privacy_clear_done_title: 'Dados locais apagados',
+    privacy_clear_done_desc:
+      'O que estava guardado neste aparelho foi removido.',
+    privacy_clear_error_title: 'Limpeza incompleta',
+    privacy_clear_error_desc:
+      'Alguns dados não puderam ser apagados. Tente novamente ou reinicie o app.',
+    wn_privacy_title: 'Central de privacidade',
+    wn_privacy_desc:
+      'Veja em um só lugar o que a app guardou, o que usa em segundo plano e limpe os dados locais quando quiser.',
   },
 
   en: {
@@ -1852,6 +1898,7 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     shares_stopped: 'stopped',
     shares_expired: 'expired',
     set_section_account: 'Account',
+    set_section_privacy: 'Privacy',
     account_delete: 'Delete my account and data',
     account_delete_sub: 'Removes from the cloud: notes, tracks, assistant memory, crash reports and shares. What is stored on the device stays.',
     account_delete_working: 'Deleting…',
@@ -2918,6 +2965,51 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_photo_sync_title: 'Note photos in the cloud',
     wn_photo_sync_desc:
       'Note photos now sync with the cloud: on a new phone they reappear instead of being lost.',
+    privacy_stored_title: 'What the app stored',
+    privacy_stored_sub:
+      'Counts of what lives on this device right now. The cloud and your account are not listed here.',
+    privacy_data_waypoints: 'Saved waypoints',
+    privacy_data_tracks: 'Recorded tracks',
+    privacy_data_notes: 'Field notes',
+    privacy_data_photos: 'Photos (notes and POIs)',
+    privacy_data_position: 'Last position',
+    privacy_position_yes: 'Stored',
+    privacy_position_no: 'None',
+    privacy_data_whereabouts: '"Where I went" points',
+    privacy_permissions_title: 'Background permissions',
+    privacy_perm_location: 'Location',
+    privacy_perm_location_desc:
+      'Used in the background for live tracking, geofences, SOS beacon and "Where I went", when enabled.',
+    privacy_perm_notifications: 'Notifications',
+    privacy_perm_notifications_desc:
+      'Civil alerts, arrivals at saved points and safety warnings.',
+    privacy_perm_camera: 'Camera',
+    privacy_perm_camera_desc:
+      'Only opens when you open AR View or take a photo for a field note.',
+    privacy_perm_mic: 'Microphone',
+    privacy_perm_mic_desc:
+      'Used for Kefera voice commands and the wind index, only while the screen is open.',
+    privacy_note_title: 'What is not sent',
+    privacy_note_desc:
+      'Your position only leaves the device when you enable live tracking or the SOS beacon. Clearing data here does not delete the cloud or your account.',
+    privacy_clear_title: 'Clear local data',
+    privacy_clear_sub:
+      'Deletes waypoints, tracks, notes, photos, last position and caches from this device. Your account and the cloud are untouched.',
+    privacy_clear_working: 'Clearing local data…',
+    privacy_clear_confirm_title: 'Clear everything on this device?',
+    privacy_clear_confirm_desc:
+      'Deletes waypoints, tracks, notes, local photos, last position, "Where I went" and caches. Your account and cloud data stay intact; to delete them use Account → Delete account.',
+    privacy_clear_cancel: 'Cancel',
+    privacy_clear_do: 'Clear',
+    privacy_clear_done_title: 'Local data cleared',
+    privacy_clear_done_desc:
+      'Everything stored on this device has been removed.',
+    privacy_clear_error_title: 'Cleanup incomplete',
+    privacy_clear_error_desc:
+      'Some data could not be deleted. Try again or restart the app.',
+    wn_privacy_title: 'Privacy center',
+    wn_privacy_desc:
+      'See in one place what the app stored, what it may use in the background, and clear local data whenever you want.',
   },
 
   es: {
@@ -3297,6 +3389,7 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     shares_stopped: 'detenida',
     shares_expired: 'expiró',
     set_section_account: 'Cuenta',
+    set_section_privacy: 'Privacidad',
     account_delete: 'Borrar mi cuenta y mis datos',
     account_delete_sub: 'Elimina de la nube: notas, rutas, memoria de la asistente, crashes y partilhas. Lo guardado en el dispositivo queda.',
     account_delete_working: 'Borrando…',
@@ -4362,5 +4455,50 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_photo_sync_title: 'Fotos de las notas en la nube',
     wn_photo_sync_desc:
       'Las fotos de las anotaciones ya se sincronizan con la nube: en un teléfono nuevo vuelven a aparecer en vez de perderse.',
+    privacy_stored_title: 'Lo que la app guardó',
+    privacy_stored_sub:
+      'Recuentos de lo que vive en este dispositivo ahora. La nube y tu cuenta no aparecen aquí.',
+    privacy_data_waypoints: 'Puntos guardados',
+    privacy_data_tracks: 'Pistas grabadas',
+    privacy_data_notes: 'Notas de campo',
+    privacy_data_photos: 'Fotos (notas y POIs)',
+    privacy_data_position: 'Última posición',
+    privacy_position_yes: 'Guardada',
+    privacy_position_no: 'Ninguna',
+    privacy_data_whereabouts: 'Puntos de "Dónde estuve"',
+    privacy_permissions_title: 'Permisos en segundo plano',
+    privacy_perm_location: 'Ubicación',
+    privacy_perm_location_desc:
+      'Se usa en segundo plano para el rastreo en vivo, geocercas, baliza SOS y "Dónde estuve", cuando están activados.',
+    privacy_perm_notifications: 'Notificaciones',
+    privacy_perm_notifications_desc:
+      'Alertas civiles, llegada a puntos guardados y avisos de seguridad.',
+    privacy_perm_camera: 'Cámara',
+    privacy_perm_camera_desc:
+      'Solo se abre cuando abres la Vista AR o haces una foto para una anotación.',
+    privacy_perm_mic: 'Micrófono',
+    privacy_perm_mic_desc:
+      'Se usa para los comandos de voz de Kefera y el índice de viento, solo con la pantalla abierta.',
+    privacy_note_title: 'Lo que no se envía',
+    privacy_note_desc:
+      'Tu posición solo sale del dispositivo cuando activas el rastreo en vivo o la baliza SOS. Borrar los datos aquí no elimina la nube ni tu cuenta.',
+    privacy_clear_title: 'Borrar datos locales',
+    privacy_clear_sub:
+      'Borra puntos, pistas, notas, fotos, última posición y cachés del dispositivo. No toca tu cuenta ni la nube.',
+    privacy_clear_working: 'Borrando datos locales…',
+    privacy_clear_confirm_title: '¿Borrar todo del dispositivo?',
+    privacy_clear_confirm_desc:
+      'Borra waypoints, pistas, notas, fotos locales, última posición, "Dónde estuve" y cachés. Tu cuenta y los datos en la nube siguen intactos; para borrarlos usa Cuenta → Borrar cuenta.',
+    privacy_clear_cancel: 'Cancelar',
+    privacy_clear_do: 'Borrar',
+    privacy_clear_done_title: 'Datos locales borrados',
+    privacy_clear_done_desc:
+      'Lo que estaba guardado en este dispositivo se ha eliminado.',
+    privacy_clear_error_title: 'Limpieza incompleta',
+    privacy_clear_error_desc:
+      'Algunos datos no se pudieron borrar. Inténtalo de nuevo o reinicia la app.',
+    wn_privacy_title: 'Centro de privacidad',
+    wn_privacy_desc:
+      'Mira en un solo lugar qué guardó la app, qué puede usar en segundo plano y borra los datos locales cuando quieras.',
   },
 };

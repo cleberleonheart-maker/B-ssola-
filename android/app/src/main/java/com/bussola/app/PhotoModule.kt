@@ -142,6 +142,27 @@ class PhotoModule(private val reactContext: ReactApplicationContext) :
     }
   }
 
+  /**
+   * Apaga as fotos locais em `filesDir/photos` (ideia #139, central de
+   * privacidade) e devolve quantas foram removidas. A nuvem não é tocada:
+   * a limpeza é só do que vive neste aparelho, e apaga ficheiros dentro do
+   * directório de fotos sem seguir links nem subdirectórios.
+   */
+  @ReactMethod
+  fun clearPhotos(promise: Promise) {
+    try {
+      val dir = File(reactContext.filesDir, "photos")
+      val files = dir.listFiles()?.filter { it.isFile } ?: emptyList()
+      var removed = 0
+      for (file in files) {
+        if (file.delete()) removed++
+      }
+      promise.resolve(removed)
+    } catch (e: Exception) {
+      promise.reject("photo_clear_error", e.message)
+    }
+  }
+
   override fun initialize() {
     super.initialize()
     reactContext.addActivityEventListener(activityEventListener)

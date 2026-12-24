@@ -13,6 +13,7 @@ export type SettingsSectionId =
   | 'dados'
   | 'nuvem'
   | 'conta'
+  | 'privacidade'
   | 'seguranca'
   | 'sos'
   | 'app';
@@ -33,6 +34,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
   { id: 'dados', labelKey: 'set_section_data', icon: '💾' },
   { id: 'nuvem', labelKey: 'set_section_cloud', icon: '☁️' },
   { id: 'conta', labelKey: 'set_section_account', icon: '🆔' },
+  { id: 'privacidade', labelKey: 'set_section_privacy', icon: '🛡️' },
   { id: 'seguranca', labelKey: 'set_section_security', icon: '🔐' },
   { id: 'sos', labelKey: 'set_section_sos', icon: '🆘' },
   { id: 'app', labelKey: 'set_section_app', icon: '📦' },
