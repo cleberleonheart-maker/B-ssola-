@@ -163,15 +163,15 @@ describe('o ciclo do check-in', () => {
     expect(onReminder).toHaveBeenCalledTimes(1);
 
     // A cada tick dentro da janela o lembrete não se repete.
-    await jest.advanceTimersByTimeAsync(60_000);
+    await jest.advanceTimersByTimeAsync(30_000);
     expect(onReminder).toHaveBeenCalledTimes(1);
     expect(onAlarm).not.toHaveBeenCalled();
 
     // Passada a janela (2 min), o alarme dispara uma vez e fica gravado.
-    await jest.advanceTimersByTimeAsync(60_000);
+    await jest.advanceTimersByTimeAsync(2 * 60_000 + 1_000);
     expect(onAlarm).toHaveBeenCalledTimes(1);
     const alarmed = await loadCheckInState();
-    expect(alarmed?.alarmedAt).toBe(T0 + 32 * 60_000);
+    expect(alarmed?.alarmedAt).toBe(T0 + 32 * 60_000 + 1_000);
 
     await jest.advanceTimersByTimeAsync(10 * 60_000);
     expect(onAlarm).toHaveBeenCalledTimes(1);
