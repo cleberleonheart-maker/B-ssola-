@@ -7,7 +7,7 @@
 # escrito, porque nenhuma máquina sabe se a impressão digital destravou.
 #
 # Uso:
-#   bash scripts/validar-apk.sh                    # usa o APK do release 220
+#   bash scripts/validar-apk.sh                    # usa o APK do release 223
 #   bash scripts/validar-apk.sh /caminho/app.apk   # usa um APK local
 #   SKIP_INSTALL=1 bash scripts/validar-apk.sh     # não instala, só vigia
 #
@@ -22,8 +22,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PKG="com.bussola.app"
 ACT="$PKG/.MainActivity"
 REPO="cleberleonheart-maker/B-ssola-"
-ASSET="bussola-v220.apk"
-SHA="139b6ce6abdeaf1597a6e5e0d6762e28201576b6a9581a4c85c25e412fad58ab"
+ASSET="bussola-v223.apk"
+SHA="7121bd9a2c8a7f7c152b9d2c430de0ca8e2c0428d2878e212b2b142a81a97fab"
 VIGIA_S=45
 
 APK="${1:-}"
@@ -101,11 +101,11 @@ fi
 echo
 echo "== o guião que falta (à mão, no aparelho) =="
 cat <<'GUIA'
- 1. "O que foi feito": na build 220 as fotos das anotações sincronizam com a
-    nuvem (tabela `photos`), em vez de só o caminho local. Para verificar
-    precisas de dois aparelhos com a mesma conta (ou reinstalar): tira uma foto
-    numa nota num deles e a foto tem de aparecer na nota no outro, em vez de
-    ficar com o ícone partido.
+ 1. "O que foi feito": na build 223 a central de privacidade passou a reportar
+    limpeza incompleta — se as fotos não puderem ser apagadas, o ecrã já não
+    diz "tudo limpo". Verificação: Definições > Privacidade, apaga os dados
+    locais e confirma que o estado final corresponde ao resultado real
+    (concluída ou incompleta).
 2. Modo de assalto: em Definições > SOS, toca em "📨 Envio de SMS em silêncio" e
    permite a permissão. Põe a tile "🚨 Assalto" no painel de Definições
    Rápidas e bloqueia o telemóvel. Toca na tile: a app NÃO pode abrir, o ecrã

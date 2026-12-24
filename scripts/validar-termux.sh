@@ -8,7 +8,7 @@
 # Uso (no Termux do telemóvel):
 #   bash validar-termux.sh                 # descarrega o APK do release e instala
 #   bash validar-termux.sh caminho.apk     # instala um APK já descarregado
-#   ASSET=bussola-v220.apk bash validar-termux.sh
+#   ASSET=bussola-v223.apk bash validar-termux.sh
 #
 # A instalação é por cima ("-r") e o APK é do mesmo key de produção: os pontos,
 # as notas, o PIN e o levantamento de EMF ficam como estavam.
@@ -17,8 +17,8 @@ set -euo pipefail
 PKG="com.bussola.app"
 ACT="$PKG/.MainActivity"
 REPO="cleberleonheart-maker/B-ssola-"
-ASSET="${ASSET:-bussola-v220.apk}"
-SHA="${SHA:-139b6ce6abdeaf1597a6e5e0d6762e28201576b6a9581a4c85c25e412fad58ab}"
+ASSET="${ASSET:-bussola-v223.apk}"
+SHA="${SHA:-7121bd9a2c8a7f7c152b9d2c430de0ca8e2c0428d2878e212b2b142a81a97fab}"
 DIR="${DIR:-$HOME/bussola}"
 
 APK="${1:-$DIR/$ASSET}"
@@ -74,10 +74,10 @@ echo "   logcat -s ReactNativeJS:V AndroidRuntime:E | tail -100"
 echo
 echo "== o guião (à mão, no aparelho) =="
 cat <<'GUIA'
- 1. "What was done": in build 220 note photos sync with the cloud (photos
-    table) instead of only the local path. To verify you need two phones on the
-    same account (or a reinstall): take a photo on a note on one and it must
-    appear on the note on the other, instead of showing a broken icon.
+ 1. "O que foi feito": na build 223 a central de privacidade passou a reportar
+    limpeza incompleta — se as fotos não puderem ser apagadas, o ecrã já não
+    diz "tudo limpo". Verificação: Definições > Privacidade, apaga os dados
+    locais e confirma que o estado final corresponde ao resultado real.
 2. Attack mode: in Settings > SOS, tap "📨 Quiet SMS sending" and allow the
    permission. Put the "🚨 SOS" tile in the Quick Settings panel and lock the
    phone. Tap the tile: the app must NOT open, the screen must not light up,
