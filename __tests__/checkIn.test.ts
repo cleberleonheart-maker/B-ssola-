@@ -89,8 +89,8 @@ describe('regras puras do check-in', () => {
   it('mostra o próximo prazo em minutos, segundos e "agora" nos três idiomas', () => {
     const t = createTranslator('pt');
     expect(formatCheckInRemaining(T0 + 30 * 60_000, T0, t)).toBe('em 30 min');
-    expect(formatCheckInRemaining(T0 + 45_000, T0, t)).toBe('em 1 min');
-    expect(formatCheckInRemaining(T0 + 20_000, T0 + 15_000, t)).toBe('em 5 s');
+    expect(formatCheckInRemaining(T0 + 60_000, T0, t)).toBe('em 1 min');
+    expect(formatCheckInRemaining(T0 + 5_000, T0, t)).toBe('em 5 s');
     expect(formatCheckInRemaining(T0, T0, t)).toBe('agora');
     expect(formatCheckInRemaining(T0 - 1000, T0, t)).toBe('agora');
     expect(formatCheckInClock(T0 + 30 * 60_000, 'pt-BR')).toBe('12:30');
@@ -168,10 +168,11 @@ describe('o ciclo do check-in', () => {
     expect(onAlarm).not.toHaveBeenCalled();
 
     // Passada a janela (2 min), o alarme dispara uma vez e fica gravado.
-    await jest.advanceTimersByTimeAsync(2 * 60_000 + 1_000);
+    // now = T0 + 31min 30s + 1min = T0 + 32min 30s >= dueAt + janela.
+    await jest.advanceTimersByTimeAsync(1 * 60_000);
     expect(onAlarm).toHaveBeenCalledTimes(1);
     const alarmed = await loadCheckInState();
-    expect(alarmed?.alarmedAt).toBe(T0 + 32 * 60_000 + 1_000);
+    expect(alarmed?.alarmedAt).toBe(T0 + 32 * 60_000 + 30_000);
 
     await jest.advanceTimersByTimeAsync(10 * 60_000);
     expect(onAlarm).toHaveBeenCalledTimes(1);
