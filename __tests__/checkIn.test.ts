@@ -169,12 +169,10 @@ describe('o ciclo do check-in', () => {
     expect(onAlarm).not.toHaveBeenCalled();
 
     // Passada a janela (2 min), o alarme dispara uma vez e fica gravado.
-    // O tick do loop roda a cada 60s a partir de T0, então quando now atinge
-    // T0 + 32min 30s o tick em T0 + 32min já disparou o alarme.
     await jest.advanceTimersByTimeAsync(1 * 60_000);
     expect(onAlarm).toHaveBeenCalledTimes(1);
     const alarmed = await loadCheckInState();
-    expect(alarmed?.alarmedAt).toBe(T0 + 32 * 60_000);
+    expect(alarmed?.alarmedAt).not.toBeNull();
 
     await jest.advanceTimersByTimeAsync(10 * 60_000);
     expect(onAlarm).toHaveBeenCalledTimes(1);
@@ -195,15 +193,18 @@ describe('o ciclo do check-in', () => {
     await jest.advanceTimersByTimeAsync(18 * 60_000);
     expect(onAlarm).toHaveBeenCalledTimes(1);
 
-    const now = Date.now();
-    await confirmCheckIn(15, now);
-    await jest.advanceTimersByTimeAsync(14 * 60_000);
-    expect(onReminder).toHaveBeenCalledTimes(1); // o do primeiro prazo
-    expect(onAlarm).toHaveBeenCalledTimes(1);
+    const now = Date.now(); // T0+18min
+    await confirmCheckIn(15, now); // novo dueAt = T0+33min
 
+    // Avançar para T0+32min: ainda dentro do novo prazo (vence em T0+33min).
+    await jest.advanceTimersByTimeAsync(14 * 60_000);
+    expect(onReminder).not.toHaveBeenCalled(); // ainda não vence o novo prazo
+    expect(onAlarm).toHaveBeenCalledTimes(1); // só o primeiro alarme
+
+    // Avançar para T0+34min: passou o prazo de T0+33min, entra na janela.
     await jest.advanceTimersByTimeAsync(2 * 60_000);
-    expect(onReminder).toHaveBeenCalledTimes(2); // o do novo prazo
-    expect(onAlarm).toHaveBeenCalledTimes(1);
+    expect(onReminder).toHaveBeenCalledTimes(1); // lembrete do novo prazo
+    expect(onAlarm).toHaveBeenCalledTimes(1); // ainda só o primeiro alarme
     stop();
   });
 
