@@ -41,6 +41,7 @@ const T0 = Date.UTC(2026, 11, 23, 12, 0, 0);
 beforeEach(async () => {
   jest.useFakeTimers();
   jest.setSystemTime(T0);
+  jest.clearAllMocks();
   await AsyncStorage.clear();
 });
 
