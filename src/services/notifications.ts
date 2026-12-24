@@ -197,7 +197,7 @@ export const showCheckInAlarmNotification = async (
     await notifee.createChannel({
       id: CHANNEL_CHECKIN_ALARM,
       name: t('checkin_notif_alarm_channel'),
-      importance: AndroidImportance.MAX,
+      importance: AndroidImportance.HIGH,
       vibration: true,
     });
     const settings = await notifee.requestPermission();
@@ -213,7 +213,6 @@ export const showCheckInAlarmNotification = async (
         channelId: CHANNEL_CHECKIN_ALARM,
         smallIcon: 'ic_launcher',
         sound: 'default',
-        autoDismiss: false,
         ongoing: true,
         pressAction: { id: 'checkin-alarm', launchActivity: 'default' },
       },
