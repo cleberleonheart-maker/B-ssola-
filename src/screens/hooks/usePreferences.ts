@@ -4,6 +4,8 @@ import {
   loadAppMode,
   loadBeaconEnabled,
   loadBeaconInterval,
+  loadCheckInEnabled,
+  loadCheckInInterval,
   loadDeclination,
   loadDisplayMode,
   loadEmergencyContact,
@@ -17,6 +19,8 @@ import {
   saveAppMode,
   saveBeaconEnabled,
   saveBeaconInterval,
+  saveCheckInEnabled,
+  saveCheckInInterval,
   saveDeclination,
   saveDisplayMode,
   saveEmergencyContact,
@@ -36,6 +40,9 @@ import {
   type MagCalibration,
 } from '../../services/calibrationService';
 import { clearBeaconLastSent } from '../../services/preferencesService';
+import { clearCheckInState, resetCheckIn } from '../../services/checkInService';
+import { cancelCheckInAlarm } from '../../services/notifications';
+import { DEFAULT_CHECK_IN_INTERVAL_MINUTES } from '../../utils/checkIn';
 import { setKeepScreenOn } from '../../services/keepAwake';
 import { logError } from '../../services/appError';
 import { setUnitSystem, type UnitSystem } from '../../utils/units';
@@ -58,6 +65,9 @@ export type PreferencesState = {
   emergencyContact: string;
   beaconEnabled: boolean;
   beaconIntervalMinutes: number;
+  /** Check-in de segurança (ideia #130): opt-in, desligado por default. */
+  checkInEnabled: boolean;
+  checkInIntervalMinutes: number;
   /** Depois de quantos minutos o fix GPS passa a "antigo" (ideia #129). */
   fixStaleMinutes: number;
   fallDetection: boolean;
@@ -73,6 +83,8 @@ export type PreferencesState = {
   toggleBeacon: (enabled: boolean) => void;
   changeEmergencyContact: (contact: string) => void;
   changeBeaconInterval: (minutes: number) => void;
+  toggleCheckIn: (enabled: boolean) => void;
+  changeCheckInInterval: (minutes: number) => void;
   changeFixStaleMinutes: (minutes: number) => void;
   toggleFallDetection: (enabled: boolean) => void;
   selectVirtualWp: (id: string | null) => void;
@@ -107,6 +119,10 @@ export const usePreferences = (): PreferencesState => {
   const [emergencyContact, setEmergencyContact] = useState('');
   const [beaconEnabled, setBeaconEnabled] = useState(false);
   const [beaconIntervalMinutes, setBeaconIntervalMinutes] = useState(30);
+  const [checkInEnabled, setCheckInEnabled] = useState(false);
+  const [checkInIntervalMinutes, setCheckInIntervalMinutes] = useState(
+    DEFAULT_CHECK_IN_INTERVAL_MINUTES,
+  );
   const [fixStaleMinutes, setFixStaleMinutes] = useState(FIX_STALE_DEFAULT_MIN);
   const [fallDetection, setFallDetection] = useState(false);
   const [virtualWpId, setVirtualWpId] = useState<string | null>(null);
@@ -188,6 +204,12 @@ export const usePreferences = (): PreferencesState => {
       .catch(error => logError('prefs.load', error));
     loadBeaconInterval()
       .then(setBeaconIntervalMinutes)
+      .catch(error => logError('prefs.load', error));
+    loadCheckInEnabled()
+      .then(setCheckInEnabled)
+      .catch(error => logError('prefs.load', error));
+    loadCheckInInterval()
+      .then(setCheckInIntervalMinutes)
       .catch(error => logError('prefs.load', error));
     loadFixStaleMinutes()
       .then(setFixStaleMinutes)
@@ -273,6 +295,30 @@ export const usePreferences = (): PreferencesState => {
     saveBeaconInterval(minutes).catch(error => logError('prefs.save', error));
   }, []);
 
+  const toggleCheckIn = useCallback(
+    (enabled: boolean) => {
+      setCheckInEnabled(enabled);
+      saveCheckInEnabled(enabled).catch(error => logError('prefs.save', error));
+      if (enabled) {
+        resetCheckIn(checkInIntervalMinutes).catch(error =>
+          logError('checkin.reset', error),
+        );
+      } else {
+        void cancelCheckInAlarm();
+        clearCheckInState().catch(error => logError('checkin.clear', error));
+      }
+    },
+    [checkInIntervalMinutes],
+  );
+
+  const changeCheckInInterval = useCallback((minutes: number) => {
+    setCheckInIntervalMinutes(minutes);
+    saveCheckInInterval(minutes).catch(error => logError('prefs.save', error));
+    // O próximo prazo passa a contar da mudança, para o ecrã não prometer um
+    // prazo antigo que já não corresponde ao intervalo escolhido.
+    resetCheckIn(minutes).catch(error => logError('checkin.reset', error));
+  }, []);
+
   const changeFixStaleMinutes = useCallback((minutes: number) => {
     setFixStaleMinutes(minutes);
     saveFixStaleMinutes(minutes).catch(error => logError('prefs.save', error));
@@ -309,6 +355,8 @@ export const usePreferences = (): PreferencesState => {
     emergencyContact,
     beaconEnabled,
     beaconIntervalMinutes,
+    checkInEnabled,
+    checkInIntervalMinutes,
     fixStaleMinutes,
     fallDetection,
     virtualWpId,
@@ -322,6 +370,8 @@ export const usePreferences = (): PreferencesState => {
     toggleBeacon,
     changeEmergencyContact,
     changeBeaconInterval,
+    toggleCheckIn,
+    changeCheckInInterval,
     changeFixStaleMinutes,
     toggleFallDetection,
     selectVirtualWp,

@@ -59,6 +59,11 @@ export type CompassModalsProps = {
   onChangeEmergencyContact: (contact: string) => void;
   beaconIntervalMinutes: number;
   onChangeBeaconInterval: (minutes: number) => void;
+  checkInEnabled: boolean;
+  onToggleCheckIn: (enabled: boolean) => void;
+  checkInIntervalMinutes: number;
+  onChangeCheckInInterval: (minutes: number) => void;
+  nextCheckInLabel: string | null;
   fixStaleMinutes: number;
   onChangeFixStale: (minutes: number) => void;
   fallDetection: boolean;
@@ -141,6 +146,11 @@ const CompassModals = (props: CompassModalsProps) => {
     onChangeEmergencyContact,
     beaconIntervalMinutes,
     onChangeBeaconInterval,
+    checkInEnabled,
+    onToggleCheckIn,
+    checkInIntervalMinutes,
+    onChangeCheckInInterval,
+    nextCheckInLabel,
     fixStaleMinutes,
     onChangeFixStale,
     fallDetection,
@@ -218,6 +228,11 @@ const CompassModals = (props: CompassModalsProps) => {
         onChangeEmergencyContact={onChangeEmergencyContact}
         beaconIntervalMinutes={beaconIntervalMinutes}
         onChangeBeaconInterval={onChangeBeaconInterval}
+        checkInEnabled={checkInEnabled}
+        onToggleCheckIn={onToggleCheckIn}
+        checkInIntervalMinutes={checkInIntervalMinutes}
+        onChangeCheckInInterval={onChangeCheckInInterval}
+        nextCheckInLabel={nextCheckInLabel}
         fixStaleMinutes={fixStaleMinutes}
         onChangeFixStale={onChangeFixStale}
         fallDetection={fallDetection}

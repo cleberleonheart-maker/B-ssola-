@@ -1519,6 +1519,36 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_privacy_title: 'Central de privacidade',
     wn_privacy_desc:
       'Veja em um só lugar o que a app guardou, o que usa em segundo plano e limpe os dados locais quando quiser.',
+    checkin_title: 'Check-in de segurança',
+    checkin_hint:
+      'Opt-in: lembra a cada X minutos que você confirme que está bem. Sem confirmação, toca alarme local e só depois oferece SMS ao contacto.',
+    checkin_interval: 'Intervalo do check-in',
+    checkin_interval_hint: 'De quantos em quantos minutos confirmar que está bem',
+    checkin_deadline: 'Próximo check-in: {in} ({at})',
+    checkin_due_now: 'agora',
+    checkin_in_min: 'em {n} min',
+    checkin_in_sec: 'em {n} s',
+    checkin_alarm_now: 'Check-in vencido — confirme que está bem',
+    checkin_confirm_title: 'Você está bem?',
+    checkin_confirm_body:
+      'Confirme o check-in para reiniciar o prazo. Se não confirmar, o alarme local vai tocar.',
+    checkin_confirm_yes: 'Estou bem',
+    checkin_confirm_later: 'Agora não',
+    checkin_alarm_title: 'Alarme de check-in',
+    checkin_alarm_body:
+      'Você não confirmou o check-in. Confirme que está bem ou, se quiser, abra o SOS para enviar um SMS ao contacto de emergência.',
+    checkin_alarm_dismiss: 'Dispensar',
+    checkin_send_sms: 'Oferecer SMS',
+    checkin_notif_reminder_channel: 'Lembrete de check-in',
+    checkin_notif_reminder_title: 'Hora do check-in de segurança',
+    checkin_notif_reminder_body: 'Abra a Bússola e confirme que está bem.',
+    checkin_notif_alarm_channel: 'Alarme de check-in',
+    checkin_notif_alarm_title: 'ALARME: check-in não confirmado',
+    checkin_notif_alarm_body:
+      'Toque para confirmar que está bem ou abrir o SOS. Nenhum SMS foi enviado.',
+    wn_checkin_title: 'Check-in de segurança',
+    wn_checkin_desc:
+      'Opcional: a cada intervalo a app pede confirmação; sem resposta, toca um alarme local forte e só depois oferece SMS ao contacto — nunca envia sozinha.',
   },
 
   en: {
@@ -3010,6 +3040,36 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_privacy_title: 'Privacy center',
     wn_privacy_desc:
       'See in one place what the app stored, what it may use in the background, and clear local data whenever you want.',
+    checkin_title: 'Safety check-in',
+    checkin_hint:
+      'Opt-in: reminds you every X minutes to confirm you are okay. If you do not confirm, a loud local alarm sounds and only then is an SMS to your contact offered.',
+    checkin_interval: 'Check-in interval',
+    checkin_interval_hint: 'How often to confirm you are okay',
+    checkin_deadline: 'Next check-in: {in} ({at})',
+    checkin_due_now: 'now',
+    checkin_in_min: 'in {n} min',
+    checkin_in_sec: 'in {n} s',
+    checkin_alarm_now: 'Check-in overdue — confirm you are okay',
+    checkin_confirm_title: 'Are you okay?',
+    checkin_confirm_body:
+      'Confirm the check-in to restart the timer. If you do not confirm, the local alarm will sound.',
+    checkin_confirm_yes: "I'm okay",
+    checkin_confirm_later: 'Not now',
+    checkin_alarm_title: 'Check-in alarm',
+    checkin_alarm_body:
+      'You did not confirm the check-in. Confirm you are okay or, if you want, open SOS to send an SMS to your emergency contact.',
+    checkin_alarm_dismiss: 'Dismiss',
+    checkin_send_sms: 'Offer SMS',
+    checkin_notif_reminder_channel: 'Check-in reminder',
+    checkin_notif_reminder_title: 'Safety check-in due',
+    checkin_notif_reminder_body: 'Open Bússola and confirm you are okay.',
+    checkin_notif_alarm_channel: 'Check-in alarm',
+    checkin_notif_alarm_title: 'ALARM: check-in unconfirmed',
+    checkin_notif_alarm_body:
+      'Tap to confirm you are okay or open SOS. No SMS has been sent.',
+    wn_checkin_title: 'Safety check-in',
+    wn_checkin_desc:
+      'Optional: the app asks for confirmation at each interval; if you do not answer, a loud local alarm sounds and only then is an SMS offered — never sent automatically.',
   },
 
   es: {
@@ -4500,5 +4560,35 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_privacy_title: 'Centro de privacidad',
     wn_privacy_desc:
       'Mira en un solo lugar qué guardó la app, qué puede usar en segundo plano y borra los datos locales cuando quieras.',
+    checkin_title: 'Check-in de seguridad',
+    checkin_hint:
+      'Opcional: recuerda cada X minutos que confirmes que estás bien. Si no confirmas, suena una alarma local fuerte y solo después se ofrece un SMS al contacto.',
+    checkin_interval: 'Intervalo del check-in',
+    checkin_interval_hint: 'Cada cuántos minutos confirmar que estás bien',
+    checkin_deadline: 'Próximo check-in: {in} ({at})',
+    checkin_due_now: 'ahora',
+    checkin_in_min: 'en {n} min',
+    checkin_in_sec: 'en {n} s',
+    checkin_alarm_now: 'Check-in vencido: confirma que estás bien',
+    checkin_confirm_title: '¿Estás bien?',
+    checkin_confirm_body:
+      'Confirma el check-in para reiniciar el plazo. Si no confirmas, sonará la alarma local.',
+    checkin_confirm_yes: 'Estoy bien',
+    checkin_confirm_later: 'Ahora no',
+    checkin_alarm_title: 'Alarma de check-in',
+    checkin_alarm_body:
+      'No confirmaste el check-in. Confirma que estás bien o, si quieres, abre SOS para enviar un SMS a tu contacto de emergencia.',
+    checkin_alarm_dismiss: 'Descartar',
+    checkin_send_sms: 'Ofrecer SMS',
+    checkin_notif_reminder_channel: 'Recordatorio de check-in',
+    checkin_notif_reminder_title: 'Hora del check-in de seguridad',
+    checkin_notif_reminder_body: 'Abre Bússola y confirma que estás bien.',
+    checkin_notif_alarm_channel: 'Alarma de check-in',
+    checkin_notif_alarm_title: 'ALARMA: check-in sin confirmar',
+    checkin_notif_alarm_body:
+      'Toca para confirmar que estás bien o abrir SOS. No se ha enviado ningún SMS.',
+    wn_checkin_title: 'Check-in de seguridad',
+    wn_checkin_desc:
+      'Opcional: la app pide confirmación en cada intervalo; si no respondes, suena una alarma local fuerte y solo después se ofrece un SMS al contacto, nunca se envía solo.',
   },
 };

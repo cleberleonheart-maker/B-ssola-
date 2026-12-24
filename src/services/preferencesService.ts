@@ -5,6 +5,10 @@ import {
   FIX_STALE_DEFAULT_MIN,
   clampFixStaleMinutes,
 } from '../utils/fixQuality';
+import {
+  DEFAULT_CHECK_IN_INTERVAL_MINUTES,
+  clampCheckInInterval,
+} from '../utils/checkIn';
 import type { UnitSystem } from '../utils/units';
 import type { AxisConfirmation } from '../utils/sensorDiagnostics';
 
@@ -362,6 +366,40 @@ export const loadBeaconInterval = async (): Promise<number> => {
 
 export const saveBeaconInterval = async (m: number) => {
   await AsyncStorage.setItem(EMERG_BEACON_INTERVAL_KEY, String(Math.max(5, Math.round(m))));
+};
+
+const CHECK_IN_ENABLED_KEY = '@bussola/checkInEnabled';
+const CHECK_IN_INTERVAL_KEY = '@bussola/checkInInterval';
+
+/** Check-in de segurança (ideia #130): desligado por default — é opt-in. */
+export const loadCheckInEnabled = async (): Promise<boolean> => {
+  try {
+    return (await AsyncStorage.getItem(CHECK_IN_ENABLED_KEY)) === '1';
+  } catch {
+    return false;
+  }
+};
+
+export const saveCheckInEnabled = async (enabled: boolean) => {
+  await AsyncStorage.setItem(CHECK_IN_ENABLED_KEY, enabled ? '1' : '0');
+};
+
+export const loadCheckInInterval = async (): Promise<number> => {
+  try {
+    const raw = Number(await AsyncStorage.getItem(CHECK_IN_INTERVAL_KEY));
+    return Number.isFinite(raw)
+      ? clampCheckInInterval(raw)
+      : DEFAULT_CHECK_IN_INTERVAL_MINUTES;
+  } catch {
+    return DEFAULT_CHECK_IN_INTERVAL_MINUTES;
+  }
+};
+
+export const saveCheckInInterval = async (minutes: number) => {
+  await AsyncStorage.setItem(
+    CHECK_IN_INTERVAL_KEY,
+    String(clampCheckInInterval(minutes)),
+  );
 };
 
 /**

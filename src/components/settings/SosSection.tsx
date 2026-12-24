@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { BEACON_INTERVAL_OPTIONS } from '../../utils/beacon';
+import { CHECK_IN_INTERVAL_OPTIONS } from '../../utils/checkIn';
 import {
   canSendSmsSilently,
   requestSmsPermission,
@@ -16,16 +17,22 @@ type Props = {
   onEditContact: () => void;
   intervalMinutes: number;
   onChangeInterval: (minutes: number) => void;
+  checkInEnabled: boolean;
+  onToggleCheckIn: (enabled: boolean) => void;
+  checkInIntervalMinutes: number;
+  onChangeCheckInInterval: (minutes: number) => void;
+  nextCheckInLabel: string | null;
   fallEnabled: boolean;
   onToggleFall: (enabled: boolean) => void;
 };
 
 /**
- * Secção de SOS: o beacon de emergência e a detecção de queda.
+ * Secção de SOS: beacon, check-in de segurança e detecção de queda.
  *
- * O beacon é o aviso periódico por SMS para um contacto guardado (ideia #6) e
+ * O beacon é o aviso periódico por SMS para um contacto guardado (ideia #6),
  * a detecção de queda é o acelerómetro a chamar o SOS quando o telemóvel
- * leva um embate e fica parado (ideia #7). As duas coisas são o mesmo
+ * leva um embate e fica parado (ideia #7), e o check-in (ideia #130) pede
+ * confirmação no caminho normal antes de qualquer alarme ou SMS. São o mesmo
  * assunto: o que a app faz quando o telemóvel não pode ser mexido.
  */
 const SosSection = ({
@@ -35,6 +42,11 @@ const SosSection = ({
   onEditContact,
   intervalMinutes,
   onChangeInterval,
+  checkInEnabled,
+  onToggleCheckIn,
+  checkInIntervalMinutes,
+  onChangeCheckInInterval,
+  nextCheckInLabel,
   fallEnabled,
   onToggleFall,
 }: Props) => {
@@ -81,6 +93,17 @@ const SosSection = ({
     );
   };
 
+  const pickCheckInInterval = () => {
+    Alert.alert(
+      t('checkin_interval'),
+      t('checkin_interval_hint'),
+      CHECK_IN_INTERVAL_OPTIONS.map(minutes => ({
+        text: `${minutes} min`,
+        onPress: () => onChangeCheckInInterval(minutes),
+      })),
+    );
+  };
+
   return (
     <GroupCard>
       <SwitchRow
@@ -104,6 +127,28 @@ const SosSection = ({
         sub={`${intervalMinutes} min`}
         onPress={pickInterval}
       />
+      <SwitchRow
+        divider
+        icon="✅"
+        label={t('checkin_title')}
+        sub={t('checkin_hint')}
+        on={checkInEnabled}
+        onPress={() => onToggleCheckIn(!checkInEnabled)}
+      />
+      {checkInEnabled && (
+        <ChevronRow
+          divider
+          icon="⏳"
+          label={t('checkin_interval')}
+          sub={
+            nextCheckInLabel
+              ? `${checkInIntervalMinutes} min · ${nextCheckInLabel}`
+              : `${checkInIntervalMinutes} min`
+          }
+          lines={2}
+          onPress={pickCheckInInterval}
+        />
+      )}
       {sosSenderSupported && (
         <ChevronRow
           divider

@@ -11,6 +11,13 @@ export type ChangelogBuild = { code: number; entries: ChangelogEntry[] };
  * histórico do git e na tabela `app_version` da nuvem.
  */
 const CHANGELOG: Record<number, (t: Translator) => ChangelogEntry[]> = {
+  222: t => [
+    {
+      icon: '✅',
+      title: t('wn_checkin_title'),
+      desc: t('wn_checkin_desc'),
+    },
+  ],
   221: t => [
     {
       icon: '🛡️',

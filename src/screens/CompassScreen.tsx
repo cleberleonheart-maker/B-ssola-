@@ -77,6 +77,7 @@ import { useLocation } from './hooks/useLocation';
 import { usePreferences } from './hooks/usePreferences';
 import { useWaypoints } from './hooks/useWaypoints';
 import { useSafety } from './hooks/useSafety';
+import { useCheckIn } from './hooks/useCheckIn';
 import { useAssistantBridge } from './hooks/useAssistantBridge';
 import { useBarometer } from './hooks/useBarometer';
 import { useWeatherAlerts } from './hooks/useWeatherAlerts';
@@ -148,6 +149,8 @@ const CompassScreen = () => {
     emergencyContact,
     beaconEnabled,
     beaconIntervalMinutes,
+    checkInEnabled,
+    checkInIntervalMinutes,
     fixStaleMinutes,
     fallDetection,
     virtualWpId,
@@ -161,6 +164,8 @@ const CompassScreen = () => {
     toggleBeacon,
     changeEmergencyContact,
     changeBeaconInterval,
+    toggleCheckIn,
+    changeCheckInInterval,
     changeFixStaleMinutes,
     toggleFallDetection,
     selectVirtualWp,
@@ -250,6 +255,15 @@ const CompassScreen = () => {
     beaconIntervalMinutes,
     onOpenSos: openSos,
     t,
+  });
+
+  const checkIn = useCheckIn({
+    enabled: checkInEnabled,
+    intervalMinutes: checkInIntervalMinutes,
+    contact: emergencyContact,
+    t,
+    lang,
+    onOpenSos: openSos,
   });
 
   const [odoHistory, setOdoHistory] = useState<{
@@ -787,6 +801,36 @@ const CompassScreen = () => {
         </View>
       )}
 
+      {checkInEnabled && checkIn.nextLabel != null && (
+        <View
+          style={[
+            styles.verifyBanner,
+            {
+              backgroundColor: colors.surfaceAlt,
+              borderColor:
+                checkIn.phase === 'alarm' ? colors.danger : colors.border,
+            },
+          ]}>
+          <Text style={[styles.verifyBannerText, { color: colors.text }]}>
+            {checkIn.nextLabel}
+          </Text>
+          <View style={styles.verifyBannerActions}>
+            <Pressable onPress={checkIn.confirm} hitSlop={8}>
+              <Text style={[styles.verifyBannerCta, { color: colors.primary }]}>
+                {t('checkin_confirm_yes')}
+              </Text>
+            </Pressable>
+            {checkIn.phase === 'alarm' && emergencyContact.trim() !== '' && (
+              <Pressable onPress={openSos} hitSlop={8}>
+                <Text style={[styles.verifyBannerCta, { color: colors.danger }]}>
+                  {t('checkin_send_sms')}
+                </Text>
+              </Pressable>
+            )}
+          </View>
+        </View>
+      )}
+
       {launcherVisible && (
         <CompassLauncher
           primary={colors.primary}
@@ -866,6 +910,11 @@ const CompassScreen = () => {
         onChangeEmergencyContact={changeEmergencyContact}
         beaconIntervalMinutes={beaconIntervalMinutes}
         onChangeBeaconInterval={changeBeaconInterval}
+        checkInEnabled={checkInEnabled}
+        onToggleCheckIn={toggleCheckIn}
+        checkInIntervalMinutes={checkInIntervalMinutes}
+        onChangeCheckInInterval={changeCheckInInterval}
+        nextCheckInLabel={checkIn.nextLabel}
         fixStaleMinutes={fixStaleMinutes}
         onChangeFixStale={changeFixStaleMinutes}
         fallDetection={fallDetection}

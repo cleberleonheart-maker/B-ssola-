@@ -1815,12 +1815,28 @@ API depreciada no Kotlin), a #114 (a reescrita integral do AsyncStorage) e a
       minutos é a de outro lugar. Sem carimbo, a resposta honesta é "antigo".
       Regra pura em `src/utils/fixQuality.ts`.
 
-- [ ] **130. 🛟 Check-in de segurança com contacto de emergência** — a app
+- [x] **130. 🛟 Check-in de segurança com contacto de emergência** — a app
       lembra a cada X minutos que a pessoa confirme que está bem. Se não
       confirmar, toca um alarme local forte e só depois oferece enviar SMS ao
       contacto guardado. Deve ser opt-in, mostrar sempre o próximo prazo e
       nunca enviar um SOS automático sem consentimento explícito. O modo de
       assalto e o beacon já tratam de eventos; este trata do caminho normal.
+
+      **Feito na v7.91 (code 222)**: nova opção "Check-in de segurança" na
+      secção de SOS (`SosSection.tsx`), desligada por default, com intervalo
+      de 15/30/60/120 min (`src/utils/checkIn.ts`) e o próximo prazo sempre
+      visível no ecrã principal e nas Configurações. O prazo vive em
+      `AsyncStorage` (`src/services/checkInService.ts`), para sobreviver a
+      fechar a app: `waiting` → `confirm` (lembrete no prazo, 2 min de
+      tolerância) → `alarm` (notificação de prioridade máxima com som,
+      vibração longa e persistente + diálogo), e o alarme só dispara uma vez
+      até confirmar ("Estou bem"). O SMS **nunca** sai automaticamente: só
+      depois do alarme, e só se houver contacto guardado, se oferece abrir o
+      ecrã de SOS, onde o envio continua a pedir consentimento explícito.
+      Preferências em `preferencesService.ts`/`usePreferences.ts`, notificações
+      em `notifications.ts`, orquestração em `useCheckIn.ts`, textos novos em
+      pt/en/es e entrada `222` no `changelog.ts`; `__tests__/checkIn.test.ts`
+      fixa as regras, a persistência e o contrato de consentimento.
 
 - [ ] **131. 🗂️ Grupos, busca e ações em massa para waypoints** — o limite de
       100 cercas torna a lista grande, mas hoje só existe “ativar”, “marcar” e

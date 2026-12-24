@@ -2,6 +2,7 @@ import notifee, {
   AndroidImportance,
   AuthorizationStatus,
 } from '@notifee/react-native';
+import { Vibration } from 'react-native';
 import type { WeatherAlert } from './alertsService';
 import type { Translator } from '../i18n/strings';
 
@@ -9,6 +10,9 @@ const CHANNEL_ALERTAS = 'alertas-civis';
 const CHANNEL_PRESSAO = 'aviso-pressao';
 const CHANNEL_RETORNO = 'aviso-retorno';
 const CHANNEL_BEACON = 'beacon-emergencia';
+const CHANNEL_CHECKIN_REMINDER = 'checkin-lembrete';
+const CHANNEL_CHECKIN_ALARM = 'checkin-alarme';
+export const CHECKIN_ALARM_NOTIFICATION_ID = 'checkin-alarme';
 
 /**
  * O nome do canal e o corpo de fallback sao textos de interface, entao seguem o
@@ -143,6 +147,95 @@ export const showBeaconNotification = async (
     return true;
   } catch {
     return false;
+  }
+};
+
+/**
+ * Lembrete do check-in de segurança (ideia #130): ainda há tempo para
+ * confirmar que está bem antes de tocar o alarme forte.
+ */
+export const showCheckInReminderNotification = async (
+  t: Translator,
+): Promise<boolean> => {
+  try {
+    await notifee.createChannel({
+      id: CHANNEL_CHECKIN_REMINDER,
+      name: t('checkin_notif_reminder_channel'),
+      importance: AndroidImportance.HIGH,
+      vibration: true,
+    });
+    const settings = await notifee.requestPermission();
+    if (settings.authorizationStatus === AuthorizationStatus.DENIED) {
+      return false;
+    }
+    await notifee.displayNotification({
+      id: 'checkin-lembrete',
+      title: t('checkin_notif_reminder_title'),
+      body: t('checkin_notif_reminder_body'),
+      data: { type: 'checkin-reminder' },
+      android: {
+        channelId: CHANNEL_CHECKIN_REMINDER,
+        smallIcon: 'ic_launcher',
+        pressAction: { id: 'default', launchActivity: 'default' },
+      },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Alarme local forte do check-in (ideia #130). Canal de prioridade máxima,
+ * som e vibração longa, notificação persistente até a pessoa confirmar — mas
+ * **nenhum SMS sai daqui**: o contacto só é oferecido depois, com consentimento.
+ */
+export const showCheckInAlarmNotification = async (
+  t: Translator,
+): Promise<boolean> => {
+  try {
+    await notifee.createChannel({
+      id: CHANNEL_CHECKIN_ALARM,
+      name: t('checkin_notif_alarm_channel'),
+      importance: AndroidImportance.MAX,
+      vibration: true,
+    });
+    const settings = await notifee.requestPermission();
+    if (settings.authorizationStatus === AuthorizationStatus.DENIED) {
+      return false;
+    }
+    await notifee.displayNotification({
+      id: CHECKIN_ALARM_NOTIFICATION_ID,
+      title: t('checkin_notif_alarm_title'),
+      body: t('checkin_notif_alarm_body'),
+      data: { type: 'checkin-alarm' },
+      android: {
+        channelId: CHANNEL_CHECKIN_ALARM,
+        smallIcon: 'ic_launcher',
+        sound: 'default',
+        autoDismiss: false,
+        ongoing: true,
+        pressAction: { id: 'checkin-alarm', launchActivity: 'default' },
+      },
+    });
+    try {
+      Vibration.vibrate([600, 250, 600, 250, 600, 250, 1200]);
+    } catch {
+      // vibração é reforço, não condição do alarme
+    }
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** Cala a notificação e a vibração quando a pessoa confirma ou desliga. */
+export const cancelCheckInAlarm = async (): Promise<void> => {
+  try {
+    await notifee.cancelNotification(CHECKIN_ALARM_NOTIFICATION_ID);
+    Vibration.cancel();
+  } catch {
+    // cancelar é melhor esforço
   }
 };
 

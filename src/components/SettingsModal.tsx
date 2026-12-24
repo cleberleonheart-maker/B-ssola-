@@ -80,6 +80,11 @@ type Props = {
   onChangeEmergencyContact: (contact: string) => void;
   beaconIntervalMinutes: number;
   onChangeBeaconInterval: (minutes: number) => void;
+  checkInEnabled: boolean;
+  onToggleCheckIn: (enabled: boolean) => void;
+  checkInIntervalMinutes: number;
+  onChangeCheckInInterval: (minutes: number) => void;
+  nextCheckInLabel: string | null;
   fixStaleMinutes: number;
   onChangeFixStale: (minutes: number) => void;
   fallDetection: boolean;
@@ -125,6 +130,11 @@ const SettingsModal = ({
   onChangeEmergencyContact,
   beaconIntervalMinutes,
   onChangeBeaconInterval,
+  checkInEnabled,
+  onToggleCheckIn,
+  checkInIntervalMinutes,
+  onChangeCheckInInterval,
+  nextCheckInLabel,
   fixStaleMinutes,
   onChangeFixStale,
   fallDetection,
@@ -535,6 +545,11 @@ const SettingsModal = ({
                 onEditContact={() => setContactVisible(true)}
                 intervalMinutes={beaconIntervalMinutes}
                 onChangeInterval={onChangeBeaconInterval}
+                checkInEnabled={checkInEnabled}
+                onToggleCheckIn={onToggleCheckIn}
+                checkInIntervalMinutes={checkInIntervalMinutes}
+                onChangeCheckInInterval={onChangeCheckInInterval}
+                nextCheckInLabel={nextCheckInLabel}
                 fallEnabled={fallDetection}
                 onToggleFall={onToggleFallDetection}
               />
