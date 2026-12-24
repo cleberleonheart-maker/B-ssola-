@@ -76,6 +76,8 @@ const render = (props: Partial<React.ComponentProps<typeof WaypointModal>> = {})
         onAdd={jest.fn()}
         onDelete={jest.fn()}
         onUpdateFence={jest.fn()}
+        onSetGroups={jest.fn(async () => undefined)}
+        onRemoveMany={jest.fn(async () => undefined)}
         onImportPoints={jest.fn(async () => undefined)}
         {...props}
       />,
@@ -482,5 +484,134 @@ describe('WaypointModal — o histórico de chegadas (#138)', () => {
     });
 
     expect(texts(renderer)).toContain('gf_history_empty');
+  });
+});
+
+describe('WaypointModal — grupos, busca e ações em massa (#131)', () => {
+  const ponto = (id: string, name: string, group?: string) => ({
+    id,
+    name,
+    latitude: -23.5,
+    longitude: -46.6,
+    altitude: null,
+    createdAt: 1,
+    ...(group !== undefined ? { group } : {}),
+  });
+
+  const byLabel = (renderer: ReactTestRenderer, label: string) =>
+    pressables(renderer).find(node => node.props.accessibilityLabel === label);
+
+  const press = (renderer: ReactTestRenderer, label: string) => {
+    const node = byLabel(renderer, label);
+    if (!node) throw new Error(`Não encontrado: ${label}`);
+    act(() => {
+      node.props.onPress();
+    });
+  };
+
+  const typeSearch = (renderer: ReactTestRenderer, text: string) => {
+    const input = renderer.root
+      .findAllByType(TextInput)
+      .find(node => node.props.accessibilityLabel === 'wp_search_placeholder');
+    if (!input) throw new Error('Campo de busca não encontrado');
+    act(() => {
+      input.props.onChangeText(text);
+    });
+  };
+
+  it('a busca ignora caixa e acentos', () => {
+    const renderer = render({
+      waypoints: [ponto('w1', 'Café'), ponto('w2', 'Casa')],
+    });
+
+    typeSearch(renderer, 'cafe');
+
+    const texto = texts(renderer);
+    expect(texto).toContain('Café');
+    expect(texto).not.toContain('Casa');
+  });
+
+  it('busca sem resultado diz que não há nada', () => {
+    const renderer = render({ waypoints: [ponto('w1', 'Casa')] });
+
+    typeSearch(renderer, 'zzz');
+
+    expect(texts(renderer)).toContain('wp_no_results');
+  });
+
+  it('o chip "Sem grupo" deixa só os pontos sem grupo', () => {
+    const renderer = render({
+      waypoints: [ponto('w1', 'Escritório', 'Trabalho'), ponto('w2', 'Praça')],
+    });
+
+    press(renderer, 'wp_filter_none');
+
+    const texto = texts(renderer);
+    expect(texto).toContain('Praça');
+    expect(texto).not.toContain('Escritório');
+  });
+
+  it('a tag do grupo aparece na linha', () => {
+    const renderer = render({
+      waypoints: [ponto('w1', 'Escritório', 'Trabalho')],
+    });
+
+    expect(texts(renderer)).toContain('📁 Trabalho');
+  });
+
+  it('modo Selecionar mostra a contagem e o apagamento exige dois toques', () => {
+    const onRemoveMany = jest.fn(async () => undefined);
+    const renderer = render({
+      waypoints: [ponto('w1', 'Casa'), ponto('w2', 'Praça')],
+      onRemoveMany,
+    });
+
+    press(renderer, 'wp_select');
+    expect(texts(renderer)).toContain('wp_selected');
+
+    press(renderer, 'wp_toggle_select: Casa');
+    press(renderer, 'wp_toggle_select: Praça');
+
+    press(renderer, 'wp_bulk_delete');
+    expect(onRemoveMany).not.toHaveBeenCalled();
+    expect(texts(renderer)).toContain('wp_bulk_delete_confirm');
+
+    press(renderer, 'wp_bulk_delete_confirm');
+    expect(onRemoveMany).toHaveBeenCalledWith(['w1', 'w2']);
+  });
+
+  it('mover para um grupo existente aplica na hora', () => {
+    const onSetGroups = jest.fn(async () => undefined);
+    const renderer = render({
+      waypoints: [ponto('w1', 'Casa'), ponto('w2', 'Praça', 'Trabalho')],
+      onSetGroups,
+    });
+
+    press(renderer, 'wp_select');
+    press(renderer, 'wp_toggle_select: Casa');
+    press(renderer, 'wp_move_group');
+    press(renderer, 'wp_move_confirm: Trabalho');
+
+    expect(onSetGroups).toHaveBeenCalledWith(['w1'], 'Trabalho');
+  });
+
+  it('o nome novo de grupo aplica o que foi digitado', () => {
+    const onSetGroups = jest.fn(async () => undefined);
+    const renderer = render({ waypoints: [ponto('w1', 'Casa')], onSetGroups });
+
+    press(renderer, 'wp_select');
+    press(renderer, 'wp_toggle_select: Casa');
+    press(renderer, 'wp_move_group');
+
+    const input = renderer.root
+      .findAllByType(TextInput)
+      .find(node => node.props.accessibilityLabel === 'wp_new_group');
+    if (!input) throw new Error('Campo de novo grupo não encontrado');
+    act(() => {
+      input.props.onChangeText('Trilhas 2027');
+    });
+    press(renderer, 'wp_move_confirm');
+
+    expect(onSetGroups).toHaveBeenCalledWith(['w1'], 'Trilhas 2027');
   });
 });

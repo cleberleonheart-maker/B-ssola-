@@ -6,8 +6,10 @@ import {
   createWaypointId,
   loadWaypoints,
   removeWaypoint,
+  removeWaypoints,
   replaceWaypoints,
   saveWaypoint,
+  setWaypointGroups,
   updateWaypointFence as guardarFence,
   type Waypoint,
 } from '../../services/waypointsService';
@@ -94,6 +96,13 @@ export type WaypointsState = {
    * cercas — o efeito de sincronização reage à mudança na lista.
    */
   updateFence: (id: string, fence: WaypointFence | null) => Promise<void>;
+  /**
+   * Move vários pontos para um grupo de uma vez (ideia #131); `null` tira
+   * do grupo. Sobe a mudança no sync depois.
+   */
+  setGroups: (ids: string[], group: string | null) => Promise<void>;
+  /** Apaga vários pontos de uma vez (ideia #131), com lápides e sync. */
+  removeMany: (ids: string[]) => Promise<void>;
   /**
    * Guarda um lote de pontos vindos de fora (ideia #140): um id por ponto,
    * o nome de o ponto não trazer, e o sync a subir tudo no fim.
@@ -253,6 +262,50 @@ export const useWaypoints = ({
         .catch(error => logError('sync.waypoints', error));
     },
     [t],
+  );
+
+  const setGroups = useCallback(
+    async (ids: string[], group: string | null) => {
+      if (ids.length === 0) return;
+      let next: Waypoint[];
+      try {
+        next = await setWaypointGroups(ids, group);
+      } catch (error) {
+        reportActionError(t, 'waypoint.group', error, 'err_save_point');
+        return;
+      }
+      setWaypoints(next);
+      // O payload do ponto na nuvem inclui o grupo: subir é o mesmo
+      // syncWaypoints de sempre, que só empurra o que mudou.
+      syncWaypoints()
+        .then(setWaypoints)
+        .catch(error => logError('sync.waypoints', error));
+    },
+    [t],
+  );
+
+  const removeMany = useCallback(
+    async (ids: string[]) => {
+      if (ids.length === 0) return;
+      let next: Waypoint[];
+      try {
+        next = await removeWaypoints(ids);
+      } catch (error) {
+        reportActionError(t, 'waypoint.delete', error, 'err_delete_point');
+        return;
+      }
+      setWaypoints(next);
+      // `removeWaypoints` deixou as lápides; o sync apaga as linhas (ideia #18).
+      syncWaypoints()
+        .then(setWaypoints)
+        .catch(error => logError('sync.waypoints', error));
+      const alvos = new Set(ids);
+      setActiveWpId(current => (current && alvos.has(current) ? null : current));
+      // O mesmo contrato do deleteWaypoint de um só: quem guarda o marco
+      // virtual decide se ele era um dos apagados.
+      ids.forEach(id => clearVirtualWp?.(id));
+    },
+    [clearVirtualWp, t],
   );
 
   const importPoints = useCallback(
@@ -506,6 +559,8 @@ export const useWaypoints = ({
     addRemoteWaypoint,
     deleteWaypoint,
     updateFence,
+    setGroups,
+    removeMany,
     importPoints,
     reload,
   };

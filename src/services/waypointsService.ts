@@ -15,6 +15,12 @@ export type Waypoint = {
    * Viaja na nuvem junto com o ponto (o `data` jsonb leva o objeto inteiro).
    */
   fence?: WaypointFence | null;
+  /**
+   * Grupo do ponto à escolha da pessoa (ideia #131): "Casa", "Trabalho",
+   * "Trilhas"… Ausente ou `null` é o padrão: sem grupo. Viaja na nuvem junto
+   * com o ponto, igual ao `fence`.
+   */
+  group?: string | null;
 };
 
 const STORAGE_KEY = '@bussola/waypoints';
@@ -36,6 +42,15 @@ const validateWaypoint = (value: unknown): Waypoint | null => {
   }
   if (typeof value.longitude !== 'number' || !Number.isFinite(value.longitude)) {
     return null;
+  }
+  // Grupo lixo (um número, um objeto) não pode derrubar o ponto: vira
+  // "sem grupo". O ponto em si é válido — o descarte é só do campo.
+  if (
+    value.group !== undefined &&
+    value.group !== null &&
+    typeof value.group !== 'string'
+  ) {
+    return { ...(value as Waypoint), group: null };
   }
   return value as Waypoint;
 };
@@ -98,6 +113,42 @@ export const updateWaypointFence = async (
     [],
     list => list.map(wp => (wp.id === id ? { ...wp, fence } : wp)),
   );
+  return next;
+};
+
+/**
+ * Move vários pontos para um grupo de uma vez (ideia #131). `null` tira do
+ * grupo. Uma única escrita na lista: ação em massa não reescreve ponto
+ * por ponto — o teto de 100 cercas continua sendo sobre a lista final.
+ */
+export const setWaypointGroups = async (
+  ids: string[],
+  group: string | null,
+) => {
+  const alvos = new Set(ids);
+  if (alvos.size === 0) return loadWaypoints();
+  return updateJson(
+    STORAGE_KEY,
+    validateWaypointList,
+    [],
+    list => list.map(wp => (alvos.has(wp.id) ? { ...wp, group } : wp)),
+  );
+};
+
+/**
+ * Apaga vários pontos de uma vez, deixando uma lápide por id para o sync
+ * apagar a linha na nuvem (mesma regra do `removeWaypoint` de um só).
+ */
+export const removeWaypoints = async (ids: string[]) => {
+  const alvos = new Set(ids);
+  if (alvos.size === 0) return loadWaypoints();
+  const next = await updateJson(
+    STORAGE_KEY,
+    validateWaypointList,
+    [],
+    list => list.filter(wp => !alvos.has(wp.id)),
+  );
+  await Promise.all(ids.map(id => noteDeleted('waypoints', id)));
   return next;
 };
 

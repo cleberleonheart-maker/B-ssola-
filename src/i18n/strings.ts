@@ -549,6 +549,19 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     cal_verify_cta: 'Conferir agora',
     cal_verify_later: 'Agora não',
     wp_none_saved: 'Nenhum waypoint ainda.',
+    wp_search_placeholder: 'Buscar por nome...',
+    wp_filter_all: 'Todos',
+    wp_filter_none: 'Sem grupo',
+    wp_select: 'Selecionar',
+    wp_select_done: 'Concluir',
+    wp_selected: '{n} selecionado(s)',
+    wp_toggle_select: 'Selecionar ponto',
+    wp_move_group: 'Mover',
+    wp_move_confirm: 'Aplicar grupo',
+    wp_new_group: 'Novo grupo...',
+    wp_bulk_delete: 'Apagar',
+    wp_bulk_delete_confirm: 'Confirmar apagar',
+    wp_no_results: 'Nenhum ponto encontrado com esse filtro.',
     wp_distance_label: '{distance} · rumo {deg}°',
     wp_active_tag: 'Destino ativo',
     wp_pin_virtual: 'Fixar como marco virtual',
@@ -1552,6 +1565,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_privclear_title: 'Limpeza de privacidade honesta',
     wn_privclear_desc:
       'Se as fotos não puderem ser apagadas, a central de privacidade avisa que a limpeza foi incompleta, em vez de dizer que está tudo limpo.',
+    wn_group_title: 'Grupos e busca de pontos',
+    wn_group_desc:
+      'Organize seus pontos em grupos (casa, trabalho, trilhas), busque por nome e mova ou apague vários de uma vez.',
   },
 
   en: {
@@ -2074,6 +2090,19 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     cal_verify_cta: 'Check now',
     cal_verify_later: 'Not now',
     wp_none_saved: 'No waypoints yet.',
+    wp_search_placeholder: 'Search by name...',
+    wp_filter_all: 'All',
+    wp_filter_none: 'No group',
+    wp_select: 'Select',
+    wp_select_done: 'Done',
+    wp_selected: '{n} selected',
+    wp_toggle_select: 'Select point',
+    wp_move_group: 'Move',
+    wp_move_confirm: 'Apply group',
+    wp_new_group: 'New group...',
+    wp_bulk_delete: 'Delete',
+    wp_bulk_delete_confirm: 'Confirm delete',
+    wp_no_results: 'No points match this filter.',
     wp_distance_label: '{distance} · bearing {deg}°',
     wp_active_tag: 'Active target',
     wp_pin_virtual: 'Pin as virtual marker',
@@ -3076,6 +3105,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_privclear_title: 'Honest privacy cleanup',
     wn_privclear_desc:
       'If photos cannot be deleted, the privacy center warns that the cleanup was incomplete, instead of saying everything is clean.',
+    wn_group_title: 'Waypoint groups and search',
+    wn_group_desc:
+      'Organize your points into groups (home, work, hikes), search by name, and move or delete several at once.',
   },
 
   es: {
@@ -3598,6 +3630,19 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     cal_verify_cta: 'Comprobar ahora',
     cal_verify_later: 'Ahora no',
     wp_none_saved: 'Aún no hay waypoints.',
+    wp_search_placeholder: 'Buscar por nombre...',
+    wp_filter_all: 'Todos',
+    wp_filter_none: 'Sin grupo',
+    wp_select: 'Seleccionar',
+    wp_select_done: 'Listo',
+    wp_selected: '{n} seleccionado(s)',
+    wp_toggle_select: 'Seleccionar punto',
+    wp_move_group: 'Mover',
+    wp_move_confirm: 'Aplicar grupo',
+    wp_new_group: 'Nuevo grupo...',
+    wp_bulk_delete: 'Borrar',
+    wp_bulk_delete_confirm: 'Confirmar borrado',
+    wp_no_results: 'Ningún punto coincide con este filtro.',
     wp_distance_label: '{distance} · rumbo {deg}°',
     wp_active_tag: 'Destino activo',
     wp_pin_virtual: 'Fijar como marca virtual',
@@ -4599,5 +4644,8 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_privclear_title: 'Limpieza de privacidad honesta',
     wn_privclear_desc:
       'Si las fotos no se pueden borrar, el centro de privacidad avisa que la limpieza fue incompleta, en vez de decir que todo está limpio.',
+    wn_group_title: 'Grupos y búsqueda de puntos',
+    wn_group_desc:
+      'Organiza tus puntos en grupos (casa, trabajo, rutas), busca por nombre y mueve o borra varios a la vez.',
   },
 };

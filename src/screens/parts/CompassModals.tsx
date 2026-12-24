@@ -98,6 +98,10 @@ export type CompassModalsProps = {
   onAddWaypoint: (name: string) => Promise<void>;
   onDeleteWaypoint: (id: string) => Promise<void>;
   onUpdateFence: (id: string, fence: WaypointFence | null) => Promise<void>;
+  /** Move vários pontos para um grupo de uma vez (ideia #131). */
+  onSetWaypointGroups: (ids: string[], group: string | null) => Promise<void>;
+  /** Apaga vários pontos de uma vez (ideia #131). */
+  onRemoveWaypoints: (ids: string[]) => Promise<void>;
   onImportPoints: (points: WaypointPoint[]) => Promise<void>;
 
   alertsVisible: boolean;
@@ -182,6 +186,8 @@ const CompassModals = (props: CompassModalsProps) => {
     onAddWaypoint,
     onDeleteWaypoint,
     onUpdateFence,
+    onSetWaypointGroups,
+    onRemoveWaypoints,
     onImportPoints,
     alertsVisible,
     onCloseAlerts,
@@ -282,6 +288,8 @@ const CompassModals = (props: CompassModalsProps) => {
         onAdd={onAddWaypoint}
         onDelete={onDeleteWaypoint}
         onUpdateFence={onUpdateFence}
+        onSetGroups={onSetWaypointGroups}
+        onRemoveMany={onRemoveWaypoints}
         onImportPoints={onImportPoints}
       />
 

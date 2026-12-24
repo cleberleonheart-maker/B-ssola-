@@ -235,6 +235,8 @@ const CompassScreen = () => {
     addRemoteWaypoint,
     deleteWaypoint,
     updateFence,
+    setGroups: setWaypointGroups,
+    removeMany: removeWaypoints,
     importPoints,
     reload: reloadWaypoints,
   } = useWaypoints({
@@ -950,6 +952,8 @@ const CompassScreen = () => {
         onAddWaypoint={addWaypoint}
         onDeleteWaypoint={deleteWaypoint}
         onUpdateFence={updateFence}
+        onSetWaypointGroups={setWaypointGroups}
+        onRemoveWaypoints={removeWaypoints}
         onImportPoints={importPoints}
         alertsVisible={alertsVisible}
         onCloseAlerts={() => setAlertsVisible(false)}

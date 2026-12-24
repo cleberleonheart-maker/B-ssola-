@@ -1838,11 +1838,24 @@ API depreciada no Kotlin), a #114 (a reescrita integral do AsyncStorage) e a
       pt/en/es e entrada `222` no `changelog.ts`; `__tests__/checkIn.test.ts`
       fixa as regras, a persistência e o contrato de consentimento.
 
-- [ ] **131. 🗂️ Grupos, busca e ações em massa para waypoints** — o limite de
-      100 cercas torna a lista grande, mas hoje só existe “ativar”, “marcar” e
-      “apagar” um ponto de cada vez. Permitir grupos (casa, trabalho, hikes),
-      busca por nome e ações em massa. As cercas do sistema continuam a
-      respeitar o limite e a escolher os pontos mais próximos.
+- [x] **131. 🗂️ Grupos, busca e ações em massa para waypoints** — ✅ feito na
+      v7.93 (code 224). O limite de 100 cercas torna a lista grande, mas hoje
+      só existe “ativar”, “marcar” e “apagar” um ponto de cada vez. Agora há
+      grupos à escolha da pessoa (casa, trabalho, hikes), busca por nome e
+      ações em massa. As cercas do sistema continuam a respeitar o limite e a
+      escolher os pontos mais próximos.
+
+      **Como ficou**: grupo é um campo opcional do ponto
+      (`Waypoint.group`, `waypointsService.ts`) — não há tabela de grupos:
+      eles existem enquanto algum ponto os usa, renomear é mover e o último
+      ponto que sai apaga o grupo. Regras puras em `utils/waypointGroups.ts`
+      (normalização, busca sem acento/caixa, filtros). Ações em massa no
+      `WaypointModal` (modo “Selecionar”: mover para grupo existente/novo ou
+      sem grupo, apagar com confirmação de dois toques), com escrita única na
+      lista (`setWaypointGroups`, `removeWaypoints` — uma lápide por id, como
+      no apagador de um só). O grupo viaja na nuvem (`cloudSync.ts`: entra no
+      payload só quando tem valor, igual ao `fence`, para não marcar ponto
+      antigo como modificado) e a busca ignora acentos e caixa.
 
 - [ ] **132. 🔋 Modo exterior de bateria fraca** — abaixo de um limite
       configurável, oferecer um modo que reduz a frequência do GPS, desliga

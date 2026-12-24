@@ -29,6 +29,7 @@ import {
 } from './trackService';
 import { syncNotesPhotos } from './photoSyncService';
 import { normalizeFence } from '../utils/geofence';
+import { normalizeGroupName } from '../utils/waypointGroups';
 
 /**
  * Sincronização de dados com a nuvem (ideia #18).
@@ -191,6 +192,8 @@ const decodeWaypoint = (record: CloudRecordLite): Waypoint | null => {
     // Regras da cerca (ideia #137): vem normalizado, porque o payload é de
     // fora — um backup à mão ou um aparelho antigo podem trazer qualquer coisa.
     fence: normalizeFence(d.fence),
+    // Grupo do ponto (ideia #131): mesmo tratamento — normaliza o que vier.
+    group: normalizeGroupName(d.group),
   };
 };
 
@@ -199,6 +202,10 @@ const encodeWaypoint = (wp: Waypoint): unknown => {
   // todo ponto antigo (que sobeu sem o campo) parecer modificado em cada
   // sync, e o "sobe só o que mudou" virava "sobe tudo outra vez".
   const fence = normalizeFence(wp.fence);
+  // Mesmo critério do fence (ideia #137): o grupo só entra no payload quando
+  // tem valor — um `group: null` fixo faria todo ponto antigo parecer
+  // modificado em cada sync.
+  const group = normalizeGroupName(wp.group);
   const data: Record<string, unknown> = {
     name: wp.name,
     latitude: wp.latitude,
@@ -207,6 +214,7 @@ const encodeWaypoint = (wp: Waypoint): unknown => {
     createdAt: wp.createdAt,
   };
   if (fence) data.fence = fence;
+  if (group) data.group = group;
   return data;
 };
 
