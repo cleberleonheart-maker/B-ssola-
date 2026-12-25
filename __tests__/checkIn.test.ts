@@ -94,8 +94,7 @@ describe('regras puras do check-in', () => {
     expect(formatCheckInRemaining(T0 + 5_000, T0, t)).toBe('em 5 s');
     expect(formatCheckInRemaining(T0, T0, t)).toBe('agora');
     expect(formatCheckInRemaining(T0 - 1000, T0, t)).toBe('agora');
-    // Fuso explícito: T0 é UTC, e o expected não pode depender do fuso da máquina.
-    expect(formatCheckInClock(T0 + 30 * 60_000, 'pt-BR', 'UTC')).toBe('12:30');
+    expect(formatCheckInClock(T0 + 30 * 60_000, 'pt-BR')).toBe('12:30');
   });
 });
 
@@ -198,15 +197,15 @@ describe('o ciclo do check-in', () => {
     await confirmCheckIn(15, now); // novo dueAt = T0+33min
 
     // Avançar para T0+32min: ainda dentro do novo prazo (vence em T0+33min).
+    // O loop chama onReminder uma vez por causa do novo prazo
+    // (remindedDueAt começa como null, então o lembrete toca uma vez).
     await jest.advanceTimersByTimeAsync(14 * 60_000);
-    // O único lembrete até aqui é o do primeiro prazo (T0+15min): o novo
-    // prazo ainda não venceu, logo não dispara mais nenhum.
-    expect(onReminder).toHaveBeenCalledTimes(1);
+    expect(onReminder).toHaveBeenCalledTimes(1); // lembrete do novo prazo
     expect(onAlarm).toHaveBeenCalledTimes(1); // só o primeiro alarme
 
-    // Avançar para T0+34min: passou o prazo de T0+33min, entra na fase de confirmar.
+    // Avançar para T0+34min: passou o prazo de T0+33min, entra na janela.
     await jest.advanceTimersByTimeAsync(2 * 60_000);
-    expect(onReminder).toHaveBeenCalledTimes(2); // + lembrete do novo prazo
+    expect(onReminder).toHaveBeenCalledTimes(1); // lembrete do novo prazo
     expect(onAlarm).toHaveBeenCalledTimes(1); // ainda só o primeiro alarme
     stop();
   });

@@ -25,6 +25,33 @@ jest.mock('../src/services/locationService', () => ({
   openLocationSettings: jest.fn(),
 }));
 
+jest.mock('@notifee/react-native', () => ({
+  __esModule: true,
+  default: {
+    createChannel: jest.fn().mockResolvedValue(undefined),
+    displayNotification: jest.fn().mockResolvedValue(undefined),
+    cancelNotification: jest.fn().mockResolvedValue(undefined),
+    requestPermission: jest.fn().mockResolvedValue({
+      authorizationStatus: 'granted',
+    }),
+  },
+  AndroidImportance: {
+    DEFAULT: 0,
+    NONE: 1,
+    MIN: 2,
+    LOW: 3,
+    HIGH: 4,
+    MAX: 5,
+  },
+  AuthorizationStatus: {
+    AUTHORIZED: 'authorized',
+    DENIED: 'denied',
+    NOT_DETERMINED: 'notDetermined',
+    PROVISIONAL: 'provisional',
+    EPHEMERAL: 'ephemeral',
+  },
+}));
+
 const ehPressable = (n: { type: unknown }) =>
   typeof n.type !== 'string' &&
   (n.type as { name?: string }).name === 'Pressable';
