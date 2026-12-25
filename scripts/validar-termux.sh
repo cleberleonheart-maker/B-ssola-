@@ -8,7 +8,7 @@
 # Uso (no Termux do telemóvel):
 #   bash validar-termux.sh                 # descarrega o APK do release e instala
 #   bash validar-termux.sh caminho.apk     # instala um APK já descarregado
-#   ASSET=bussola-v223.apk bash validar-termux.sh
+#   ASSET=bussola-v224.apk bash validar-termux.sh
 #
 # A instalação é por cima ("-r") e o APK é do mesmo key de produção: os pontos,
 # as notas, o PIN e o levantamento de EMF ficam como estavam.
@@ -17,8 +17,8 @@ set -euo pipefail
 PKG="com.bussola.app"
 ACT="$PKG/.MainActivity"
 REPO="cleberleonheart-maker/B-ssola-"
-ASSET="${ASSET:-bussola-v223.apk}"
-SHA="${SHA:-7121bd9a2c8a7f7c152b9d2c430de0ca8e2c0428d2878e212b2b142a81a97fab}"
+ASSET="${ASSET:-bussola-v224.apk}"
+SHA="${SHA:-be9d0054f1eb3986fd3de039d8fbca3adcce7b51b050c42c30b23cd2a329d283}"
 DIR="${DIR:-$HOME/bussola}"
 
 APK="${1:-$DIR/$ASSET}"
@@ -74,10 +74,11 @@ echo "   logcat -s ReactNativeJS:V AndroidRuntime:E | tail -100"
 echo
 echo "== o guião (à mão, no aparelho) =="
 cat <<'GUIA'
- 1. "O que foi feito": na build 223 a central de privacidade passou a reportar
-    limpeza incompleta — se as fotos não puderem ser apagadas, o ecrã já não
-    diz "tudo limpo". Verificação: Definições > Privacidade, apaga os dados
-    locais e confirma que o estado final corresponde ao resultado real.
+ 1. "O que foi feito": na build 224 os pontos de referência ganham grupos,
+    busca e ações em massa. Verificação: abra a lista de pontos e busque por
+    nome (buscar sem acento também acha); toque em "Selecionar", marque dois
+    pontos e use "Mover" para um grupo novo — a tag 📁 aparece na linha e os
+    chips do topo filtram a lista. "Apagar" exige dois toques.
 2. Attack mode: in Settings > SOS, tap "📨 Quiet SMS sending" and allow the
    permission. Put the "🚨 SOS" tile in the Quick Settings panel and lock the
    phone. Tap the tile: the app must NOT open, the screen must not light up,

@@ -7,7 +7,7 @@
 # escrito, porque nenhuma máquina sabe se a impressão digital destravou.
 #
 # Uso:
-#   bash scripts/validar-apk.sh                    # usa o APK do release 223
+#   bash scripts/validar-apk.sh                    # usa o APK do release 224
 #   bash scripts/validar-apk.sh /caminho/app.apk   # usa um APK local
 #   SKIP_INSTALL=1 bash scripts/validar-apk.sh     # não instala, só vigia
 #
@@ -22,8 +22,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PKG="com.bussola.app"
 ACT="$PKG/.MainActivity"
 REPO="cleberleonheart-maker/B-ssola-"
-ASSET="bussola-v223.apk"
-SHA="7121bd9a2c8a7f7c152b9d2c430de0ca8e2c0428d2878e212b2b142a81a97fab"
+ASSET="bussola-v224.apk"
+SHA="be9d0054f1eb3986fd3de039d8fbca3adcce7b51b050c42c30b23cd2a329d283"
 VIGIA_S=45
 
 APK="${1:-}"
@@ -101,11 +101,12 @@ fi
 echo
 echo "== o guião que falta (à mão, no aparelho) =="
 cat <<'GUIA'
- 1. "O que foi feito": na build 223 a central de privacidade passou a reportar
-    limpeza incompleta — se as fotos não puderem ser apagadas, o ecrã já não
-    diz "tudo limpo". Verificação: Definições > Privacidade, apaga os dados
-    locais e confirma que o estado final corresponde ao resultado real
-    (concluída ou incompleta).
+ 1. "O que foi feito": na build 224 os pontos de referência ganham grupos,
+    busca e ações em massa. Verificação: abra a lista de pontos e busque por
+    nome (buscar sem acento também acha); toque em "Selecionar", marque dois
+    pontos e use "Mover" para um grupo novo (ex.: "Trilhas") — a tag 📁
+    aparece na linha e os chips do topo filtram a lista. No mesmo modo,
+    "Apagar" exige dois toques antes de remover os selecionados.
 2. Modo de assalto: em Definições > SOS, toca em "📨 Envio de SMS em silêncio" e
    permite a permissão. Põe a tile "🚨 Assalto" no painel de Definições
    Rápidas e bloqueia o telemóvel. Toca na tile: a app NÃO pode abrir, o ecrã
