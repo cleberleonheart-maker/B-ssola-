@@ -62,6 +62,7 @@ export const useLocation = ({
   setMoving,
   t,
   lang,
+  lowPowerEnabled,
 }: UseLocationOptions): LocationState => {
   const [location, setLocation] = useState<LocationFix>({
     latitude: 0,
