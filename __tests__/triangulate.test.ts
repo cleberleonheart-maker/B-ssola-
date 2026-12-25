@@ -80,4 +80,9 @@ describe('angleDiff — o desvio entre dois rumos', () => {
     expect(angleDiff(0, 180)).toBe(180);
     expect(angleDiff(0, 181)).toBe(179);
   });
+
+  it('cruza os 360° a 1°: 359 e 1 distam 2 (caso das marcas do teodolito)', () => {
+    expect(angleDiff(359, 1)).toBe(2);
+    expect(angleDiff(1, 359)).toBe(2);
+  });
 });

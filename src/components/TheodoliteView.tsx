@@ -1,16 +1,33 @@
-import React, { useMemo, useState, useCallback } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   View,
   Text,
   Pressable,
   StyleSheet,
-  Dimensions,
+  useWindowDimensions,
 } from 'react-native';
 import { useThemeColors } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { spacing, radius } from '../theme/colors';
 import { normalizeHeading, cardinalOf } from '../utils/compass';
-import { verticalAngle } from './HeightView';
+import {
+  applyConvention,
+  meanAngle,
+  pushAngleSample,
+  verticalAngle,
+} from '../utils/height';
+import { angleDiff } from '../utils/triangulate';
+import {
+  loadTheodoliteMarks,
+  loadTiltInverted,
+  saveTheodoliteMarks,
+} from '../services/preferencesService';
 
 type Props = {
   heading: number;
@@ -19,67 +36,121 @@ type Props = {
 };
 
 const RETICLE_R = 110;
+// janela de média das capturas de VR: ~1 s à taxa de 5 Hz do acelerómetro
+const CAPTURE_N = 5;
 
 const TheodoliteView = ({ heading, declination, accel }: Props) => {
   const colors = useThemeColors();
   const { t } = useLanguage();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
-  const landscape = useMemo(() => {
-    const { width, height } = Dimensions.get('window');
-    return width > height;
+  // o eixo do ângulo vertical depende da orientação do ecrã: congelado no
+  // arranque (o useMemo com [] de antes), rodar o telemóvel a meio da
+  // medição lia o VR do eixo errado
+  const { width, height } = useWindowDimensions();
+  const landscape = width > height;
+
+  // convenção de inclinação (#65): algum hardware devolve o sinal trocado ao
+  // subir. O HeightView é onde o usuário a descobre e corrige; o teodolito
+  // aplica o que está guardado — sem isto era o único modo a ignorá-la, e o
+  // ▲/▼ invertia-se com a Altura correta ao lado.
+  const [inverted, setInverted] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void loadTiltInverted().then(v => {
+      if (alive) setInverted(v);
+    });
+    return () => {
+      alive = false;
+    };
   }, []);
-  const vrRaw = verticalAngle(accel, landscape);
+
+  const vrLive = applyConvention(verticalAngle(accel, landscape), inverted);
+  const vr = Math.round(vrLive * 10) / 10;
+
+  // as capturas (HOLD e marcas) gravam a média das últimas leituras, não o
+  // instantâneo: à taxa de 5 Hz do acelerómetro, o tremor da mão entrava
+  // todo no ΔVR. O ecrã continua a mostrar o valor vivo — só o que se
+  // grava é médio.
+  const vrSamplesRef = useRef<number[]>([]);
+  useEffect(() => {
+    vrSamplesRef.current = pushAngleSample(
+      vrSamplesRef.current,
+      vrLive,
+      CAPTURE_N,
+    );
+  }, [vrLive]);
+  const captureVr = useCallback(
+    () => Math.round(meanAngle(vrSamplesRef.current) * 10) / 10,
+    [],
+  );
 
   const [mode, setMode] = useState<'simple' | 'advanced'>('simple');
   const [held, setHeld] = useState<{ hr: number; vr: number } | null>(null);
   const [markA, setMarkA] = useState<{ hr: number; vr: number } | null>(null);
   const [markB, setMarkB] = useState<{ hr: number; vr: number } | null>(null);
 
-  const useTrue = declination.enabled;
-  const magHeading = declination.enabled
-    ? normalizeHeading(heading - declination.degrees)
-    : normalizeHeading(heading);
-  const trueHeading = declination.enabled
-    ? normalizeHeading(heading)
-    : normalizeHeading(heading + declination.degrees);
-  const hr = useTrue ? trueHeading : magHeading;
+  // as marcas A/B sobrevivem à troca de modo: em campo, ir espreitar a
+  // bússola com uma medição feita não pode custar a medição
+  useEffect(() => {
+    let alive = true;
+    void loadTheodoliteMarks().then(({ a, b }) => {
+      if (!alive) return;
+      setMarkA(a);
+      setMarkB(b);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
-  const vr = Math.round(vrRaw * 10) / 10;
+  // o rumo chega do useSensors já com a declinação aplicada: ligado =
+  // geográfico, desligado = magnético. O código antigo calculava as duas
+  // referências e usava uma — a outra era sempre código morto.
+  const useTrue = declination.enabled;
+  const hr = normalizeHeading(heading);
 
   const displayHr = held ? held.hr : hr;
   const displayVr = held ? held.vr : vr;
 
+  // ΔHR pelo angleDiff já testado (arco mínimo 0–180, trata 359↔1): o
+  // min(|normalize|, 360−|normalize|) inline era uma reimplementação à mão
   const deltaHr =
     markA && markB
-      ? Math.round(
-          Math.min(
-            Math.abs(normalizeHeading(markB.hr - markA.hr)),
-            360 - Math.abs(normalizeHeading(markB.hr - markA.hr)),
-          ) * 10,
-        ) / 10
+      ? Math.round(angleDiff(markA.hr, markB.hr) * 10) / 10
       : null;
   const deltaVr =
     markA && markB ? Math.round(Math.abs(markB.vr - markA.vr) * 10) / 10 : null;
 
   const toggleHold = useCallback(() => {
-    setHeld(prev => (prev ? null : { hr, vr }));
-  }, [hr, vr]);
+    const frozen = { hr, vr: captureVr() };
+    setHeld(prev => (prev ? null : frozen));
+  }, [hr, captureVr]);
 
   const mark = useCallback(() => {
     // grava o valor exibido: com HOLD ativo as marcas devem refletir o que o
     // usuário está vendo na tela, não o ângulo vivo
+    const nextHr = displayHr;
+    const nextVr = held ? displayVr : captureVr();
+    let nextA = markA;
+    let nextB = markB;
     if (markA && !markB) {
-      setMarkB({ hr: displayHr, vr: displayVr });
+      nextB = { hr: nextHr, vr: nextVr };
     } else {
-      setMarkA({ hr: displayHr, vr: displayVr });
-      setMarkB(null);
+      nextA = { hr: nextHr, vr: nextVr };
+      nextB = null;
     }
-  }, [displayHr, displayVr, markA, markB]);
+    setMarkA(nextA);
+    setMarkB(nextB);
+    void saveTheodoliteMarks({ a: nextA, b: nextB });
+    // limpa a janela para a marca seguinte não misturar amostras desta
+    vrSamplesRef.current = [];
+  }, [displayHr, displayVr, held, markA, markB, captureVr]);
 
   const clearMarks = useCallback(() => {
     setMarkA(null);
     setMarkB(null);
+    void saveTheodoliteMarks({ a: null, b: null });
   }, []);
 
   const ticks = useMemo(() => {
@@ -89,6 +160,12 @@ const TheodoliteView = ({ heading, declination, accel }: Props) => {
   }, []);
 
   const cardinal = cardinalOf(displayHr);
+
+  const markLabel = markA
+    ? markB
+      ? t('th_add_mark')
+      : t('th_second_mark')
+    : t('th_first_mark');
 
   return (
     <View style={styles.container}>
@@ -197,10 +274,14 @@ const TheodoliteView = ({ heading, declination, accel }: Props) => {
           </Text>
         </Pressable>
 
-        <Pressable onPress={mark} style={[styles.ctlButton, { backgroundColor: colors.primary + '22' }]}>
+        <Pressable
+          onPress={mark}
+          accessibilityRole="button"
+          accessibilityLabel={markLabel}
+          style={[styles.ctlButton, { backgroundColor: colors.primary + '22' }]}>
           <Text style={styles.ctlEmoji}>📌</Text>
           <Text style={[styles.ctlLabel, { color: colors.text }]}>
-            {markA ? (markB ? t('th_add_mark') : t('th_second_mark')) : t('th_first_mark')}
+            {markLabel}
           </Text>
         </Pressable>
       </View>
@@ -224,7 +305,11 @@ const TheodoliteView = ({ heading, declination, accel }: Props) => {
             ΔVR {deltaVr != null ? `${deltaVr}°` : '—'}
           </Text>
           {(markA || markB) && (
-            <Pressable onPress={clearMarks} style={styles.clearButton}>
+            <Pressable
+              onPress={clearMarks}
+              accessibilityRole="button"
+              accessibilityLabel={t('th_clear')}
+              style={styles.clearButton}>
               <Text style={[styles.clearText, { color: colors.textMuted }]}>
                 {t('th_clear')}
               </Text>
@@ -245,7 +330,6 @@ const createStyles = (colors: {
   primary: string;
   warning: string;
   surfaceAlt: string;
-  success: string;
 }) =>
   StyleSheet.create({
     container: {

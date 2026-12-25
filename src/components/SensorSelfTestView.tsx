@@ -16,7 +16,7 @@ import {
 import { useLanguage } from '../i18n/LanguageContext';
 import { useThemeColors } from '../theme/ThemeContext';
 import { spacing, radius } from '../theme/colors';
-import { verticalAngle } from './HeightView';
+import { verticalAngle } from '../utils/height';
 import {
   analyzeRest,
   dropWarmup,

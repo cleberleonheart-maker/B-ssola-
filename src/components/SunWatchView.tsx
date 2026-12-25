@@ -3,8 +3,15 @@ import { View, Text, StyleSheet } from 'react-native';
 import { useThemeColors } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { spacing, radius } from '../theme/colors';
-import { solarPosition, sunEvents } from '../utils/astro';
+import {
+  solarPosition,
+  sunEvents,
+  sunStatus,
+  type SunEvents,
+  type SunStatusKey,
+} from '../utils/astro';
 import { formatTime } from '../utils/compass';
+import { hasLocationFix } from '../utils/geo';
 import type { ColorScheme } from '../theme/themes';
 
 type Props = {
@@ -28,59 +35,65 @@ const SunWatchView = ({ lat, lon }: Props) => {
     return () => clearInterval(id);
   }, []);
 
-  const noFix = lat === 0 && lon === 0;
+  const noFix =
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lon) ||
+    !hasLocationFix({ latitude: lat, longitude: lon });
 
-  const data = useMemo(() => {
-    if (noFix) {
-      return null;
-    }
-    const position = solarPosition(now, lat, lon);
-    const events = sunEvents(now, lat, lon);
-    return { position, events };
-  }, [now, lat, lon, noFix]);
+  // Os eventos do dia só mudam com o dia local e a posição: recalculá-los a
+  // cada fix do GPS (145 solarPosition) era CPU/bateria de mais — mesmo
+  // princípio dos 60 s do céu em useLocation. A posição é que corre por tick.
+  const dayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+  const dayStart = useMemo(() => {
+    const [y, m, d] = dayKey.split('-').map(Number);
+    return new Date(y, m, d);
+  }, [dayKey]);
+
+  const events = useMemo<SunEvents | null>(
+    () => (noFix ? null : sunEvents(dayStart, lat, lon)),
+    [dayStart, noFix, lat, lon],
+  );
+
+  const position = useMemo(
+    () => (noFix ? null : solarPosition(now, lat, lon)),
+    [now, lat, lon, noFix],
+  );
 
   const status = useMemo(() => {
-    if (!data) {
+    if (!position || !events) {
       return { label: '', color: colors.primary, icon: '' };
     }
-    const { position, events } = data;
-    if (events.polarDay) {
-      return {
-        label: t('sun_polar_day'),
-        color: colors.primary,
-        icon: '☀️',
-      };
-    }
-    if (events.polarNight) {
-      return {
-        label: t('sun_polar_night'),
-        color: colors.textMuted,
-        icon: '🌑',
-      };
-    }
-    if (position.elevation >= 0) {
-      const rising = events.sunrise && now.getTime() < events.sunrise.getTime() + 45 * 60000;
-      const setting =
-        events.sunset && now.getTime() > events.sunset.getTime() - 45 * 60000;
-      return {
-        label: rising ? t('sun_status_rising') : setting ? t('sun_status_setting') : t('sun_status_up'),
-        color: colors.primary,
-        icon: '☀️',
-      };
-    }
-    return {
-      label: t('sun_status_down'),
-      color: colors.textMuted,
-      icon: '🌙',
+    const states: Record<
+      SunStatusKey,
+      { label: string; icon: string; up: boolean }
+    > = {
+      polar_day: { label: t('sun_polar_day'), icon: '☀️', up: true },
+      polar_night: { label: t('sun_polar_night'), icon: '🌑', up: false },
+      rising: { label: t('sun_status_rising'), icon: '☀️', up: true },
+      setting: { label: t('sun_status_setting'), icon: '☀️', up: true },
+      up: { label: t('sun_status_up'), icon: '☀️', up: true },
+      down: { label: t('sun_status_down'), icon: '🌙', up: false },
     };
-  }, [data, now, t, colors]);
+    const state = states[sunStatus(position.elevation, events, now.getTime())];
+    return {
+      label: state.label,
+      color: state.up ? colors.primary : colors.textMuted,
+      icon: state.icon,
+    };
+  }, [position, events, now, t, colors]);
 
   const progress = useMemo(() => {
-    if (!data || data.events.polarNight || !data.events.sunrise || !data.events.sunset) {
+    if (!events || events.polarNight) {
       return 0;
     }
-    const t0 = data.events.sunrise.getTime();
-    const t1 = data.events.sunset.getTime();
+    // dia polar: sol 24h — o ponto fica no topo do arco em vez de colado à
+    // borda; e o dia de transição crepuscular (sem nascer OU sem pôr dentro
+    // do dia local) fica no meio, que é o neutro honesto
+    if (events.polarDay || !events.sunrise || !events.sunset) {
+      return 0.5;
+    }
+    const t0 = events.sunrise.getTime();
+    const t1 = events.sunset.getTime();
     if (t1 <= t0) {
       return 0.5;
     }
@@ -88,21 +101,21 @@ const SunWatchView = ({ lat, lon }: Props) => {
     if (p < 0) return 0;
     if (p > 1) return 1;
     return p;
-  }, [data, now]);
+  }, [events, now]);
 
-  const daylightHours = data
-    ? `${Math.floor(data.events.daylightMinutes / 60)}h${data.events.daylightMinutes % 60 ? ` ${data.events.daylightMinutes % 60}m` : ''}`
+  const daylightHours = events
+    ? `${Math.floor(events.daylightMinutes / 60)}h${events.daylightMinutes % 60 ? ` ${events.daylightMinutes % 60}m` : ''}`
     : '--';
 
-  const elevation = data ? Math.round(data.position.elevation * 10) / 10 : null;
-  const azimuth = data ? Math.round(data.position.azimuth * 10) / 10 : null;
+  const elevation = position ? Math.round(position.elevation * 10) / 10 : null;
+  const azimuth = position ? Math.round(position.azimuth * 10) / 10 : null;
 
   const sunDotLeft = GAUGE_SIZE / 2 - 10 + (progress - 0.5) * (GAUGE_SIZE - 40);
   const sunDotBottom = Math.sin(progress * Math.PI) * (ARC_H - ARC_BORDER - 8);
 
   return (
     <View style={styles.container}>
-      {noFix || !data ? (
+      {noFix || !events || !position ? (
         <View style={styles.waiting}>
           <Text style={styles.waitingEmoji}>☀️</Text>
           <Text style={[styles.waitingText, { color: colors.textMuted }]}>
@@ -167,7 +180,7 @@ const SunWatchView = ({ lat, lon }: Props) => {
                 {t('sun_rise')}
               </Text>
               <Text style={[styles.timeValue, { color: colors.text }]}>
-                {data.events.sunrise ? formatTime(data.events.sunrise.getTime()) : '—'}
+                {events.sunrise ? formatTime(events.sunrise.getTime()) : '—'}
               </Text>
             </View>
             <View style={styles.timeCell}>
@@ -175,7 +188,7 @@ const SunWatchView = ({ lat, lon }: Props) => {
                 {t('sun_noon')}
               </Text>
               <Text style={[styles.timeValue, { color: colors.accent }]}>
-                {data.events.solarNoon ? formatTime(data.events.solarNoon.getTime()) : '—'}
+                {events.solarNoon ? formatTime(events.solarNoon.getTime()) : '—'}
               </Text>
             </View>
             <View style={styles.timeCell}>
@@ -183,7 +196,7 @@ const SunWatchView = ({ lat, lon }: Props) => {
                 {t('sun_set')}
               </Text>
               <Text style={[styles.timeValue, { color: colors.text }]}>
-                {data.events.sunset ? formatTime(data.events.sunset.getTime()) : '—'}
+                {events.sunset ? formatTime(events.sunset.getTime()) : '—'}
               </Text>
             </View>
           </View>
@@ -193,8 +206,8 @@ const SunWatchView = ({ lat, lon }: Props) => {
               {t('sun_best_light')}
             </Text>
             <Text style={[styles.lightValue, { color: colors.text }]}>
-              {data.events.bestLightStart && data.events.bestLightEnd
-                ? `${formatTime(data.events.bestLightStart.getTime())} – ${formatTime(data.events.bestLightEnd.getTime())}`
+              {events.bestLightStart && events.bestLightEnd
+                ? `${formatTime(events.bestLightStart.getTime())} – ${formatTime(events.bestLightEnd.getTime())}`
                 : '—'}
             </Text>
             <Text style={[styles.lightHint, { color: colors.textMuted }]}>

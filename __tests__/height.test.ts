@@ -1,6 +1,7 @@
 import {
   heightFromAngles,
   meanAngle,
+  pushAngleSample,
   isInvertedConvention,
   applyConvention,
   CONVENTION_THRESHOLD,
@@ -22,6 +23,25 @@ describe('meanAngle', () => {
 
   it('uma só leitura é ela mesma', () => {
     expect(meanAngle([-7.5])).toBeCloseTo(-7.5, 6);
+  });
+});
+
+describe('pushAngleSample — a janela deslizante das capturas', () => {
+  it('acrescenta ao fim e mantém a ordem', () => {
+    expect(pushAngleSample([1, 2], 3, 10)).toEqual([1, 2, 3]);
+  });
+
+  it('não passa de N amostras: a mais antiga sai', () => {
+    expect(pushAngleSample([1, 2, 3], 4, 3)).toEqual([2, 3, 4]);
+  });
+
+  it('n=1 fica só com a última (slice(-0) não devolve o array todo)', () => {
+    expect(pushAngleSample([9], 8, 1)).toEqual([8]);
+    expect(pushAngleSample([9, 7], 8, 1)).toEqual([8]);
+  });
+
+  it('n<=0 esvazia', () => {
+    expect(pushAngleSample([9], 8, 0)).toEqual([]);
   });
 });
 

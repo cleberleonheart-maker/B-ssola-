@@ -183,6 +183,47 @@ export const saveTiltInverted = async (inverted: boolean) => {
   await AsyncStorage.setItem(TILT_INVERTED_KEY, inverted ? '1' : '0');
 };
 
+export type TheodoliteMark = { hr: number; vr: number } | null;
+export type TheodoliteMarks = { a: TheodoliteMark; b: TheodoliteMark };
+
+const THEODOLITE_MARKS_KEY = '@bussola/theodoliteMarks';
+
+const parseMark = (raw: unknown): TheodoliteMark => {
+  if (raw === null || typeof raw !== 'object') return null;
+  const m = raw as { hr?: unknown; vr?: unknown };
+  return typeof m.hr === 'number' &&
+    typeof m.vr === 'number' &&
+    Number.isFinite(m.hr) &&
+    Number.isFinite(m.vr)
+    ? { hr: m.hr, vr: m.vr }
+    : null;
+};
+
+/**
+ * As marcas A/B do teodolito sobrevivem à troca de modo: em campo, ir
+ * espreitar a bússola com uma medição feita não pode custar a medição.
+ */
+export const loadTheodoliteMarks = async (): Promise<TheodoliteMarks> => {
+  try {
+    const raw = await AsyncStorage.getItem(THEODOLITE_MARKS_KEY);
+    if (!raw) return { a: null, b: null };
+    const parsed = JSON.parse(raw) as { a?: unknown; b?: unknown };
+    return { a: parseMark(parsed.a), b: parseMark(parsed.b) };
+  } catch {
+    return { a: null, b: null };
+  }
+};
+
+export const saveTheodoliteMarks = async (
+  marks: TheodoliteMarks,
+): Promise<void> => {
+  try {
+    await AsyncStorage.setItem(THEODOLITE_MARKS_KEY, JSON.stringify(marks));
+  } catch {
+    // persistência é best-effort
+  }
+};
+
 export const loadWindCal = async (): Promise<WindCal> => {
   try {
     const raw = await AsyncStorage.getItem(WIND_CAL_KEY);

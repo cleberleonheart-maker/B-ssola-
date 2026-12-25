@@ -37,6 +37,7 @@ import {
   rememberUpdateOffer,
   type AvailableUpdate,
 } from './src/services/versionService';
+import { loadSoundPref } from './src/services/sound';
 
 function Root() {
   const colors = useThemeColors();
@@ -62,6 +63,13 @@ function Root() {
     const unsubscribe = subscribePinAttempts(setAttempts);
     void loadPinAttempts();
     return unsubscribe;
+  }, []);
+
+  // A preferência "sons dos sensores" tem de ser carregada no arranque: sem
+  // isto, desligar o som e reiniciar a app fazia os bipes voltarem mesmo
+  // com a preferência em "off" (só era lida ao abrir as Configurações).
+  useEffect(() => {
+    void loadSoundPref();
   }, []);
 
   useEffect(() => {

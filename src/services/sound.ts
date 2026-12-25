@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NativeModules } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -15,11 +15,39 @@ export const soundAvailable = !!Beep;
 
 let muted = false;
 
+// O mute é estado de módulo lido por todos os beeps; sem subscritores, um
+// `useRepetitiveBeep` em curso só reparava na mudança quando o próximo
+// re-render do componente acontecesse por outro motivo — ou nunca.
+type MuteListener = () => void;
+const muteListeners = new Set<MuteListener>();
+
+const notifyMute = () => {
+  muteListeners.forEach(listener => {
+    try {
+      listener();
+    } catch {
+      // um ouvente avariado não pode calar os restantes
+    }
+  });
+};
+
+/** Subscreve mudanças do mute; devolve o unsubscribe. */
+export const subscribeSoundMuted = (listener: MuteListener) => {
+  muteListeners.add(listener);
+  return () => {
+    muteListeners.delete(listener);
+  };
+};
+
 export const setSoundMuted = (next: boolean) => {
+  if (muted === next) {
+    return;
+  }
   muted = next;
   if (next) {
     stopBeep();
   }
+  notifyMute();
 };
 
 export const getSoundMuted = () => muted;
@@ -28,7 +56,7 @@ export const loadSoundPref = async (): Promise<boolean> => {
   try {
     const raw = await AsyncStorage.getItem(SOUND_KEY);
     const next = raw !== 'off';
-    muted = !next;
+    setSoundMuted(!next);
     return next;
   } catch {
     return true;
@@ -36,14 +64,11 @@ export const loadSoundPref = async (): Promise<boolean> => {
 };
 
 export const saveSoundPref = async (enabled: boolean) => {
-  muted = !enabled;
+  setSoundMuted(!enabled);
   try {
     await AsyncStorage.setItem(SOUND_KEY, enabled ? 'on' : 'off');
   } catch {
     // ignore storage errors
-  }
-  if (!enabled) {
-    stopBeep();
   }
 };
 
@@ -88,8 +113,20 @@ export const useRepetitiveBeep = ({
   const paramsRef = useRef({ intervalMs, frequency });
   paramsRef.current = { intervalMs, frequency };
 
+  // O mute é estado de módulo: sem subscrição, o hook só oia a mudança num
+  // re-render que corresse por outro motivo — ou nunca. Com estado local,
+  // calar soa a mudança e o loop do efeito abaixo morre na hora.
+  const [mutedNow, setMutedNow] = useState(() => getSoundMuted());
   useEffect(() => {
-    if (!enabled || muted) {
+    const unsubscribe = subscribeSoundMuted(() => {
+      setMutedNow(getSoundMuted());
+    });
+    setMutedNow(getSoundMuted());
+    return unsubscribe;
+  }, []);
+
+  useEffect(() => {
+    if (!enabled || mutedNow) {
       return;
     }
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -107,5 +144,5 @@ export const useRepetitiveBeep = ({
       }
       stopBeep();
     };
-  }, [enabled, durationMs]);
+  }, [enabled, durationMs, mutedNow]);
 };

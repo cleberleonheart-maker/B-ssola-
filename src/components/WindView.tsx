@@ -18,6 +18,15 @@ import {
   saveWindCal,
 } from '../services/preferencesService';
 import type { WindCal } from '../services/preferencesService';
+import {
+  beepParams,
+  isCalValid,
+  pushHistory,
+  shouldMarkStale,
+  smooth,
+  windIndex,
+  windRatio,
+} from '../utils/wind';
 
 const SAMPLE_INTERVAL = 180;
 const FILTER_ALPHA = 0.72;
@@ -51,9 +60,20 @@ const WindView = ({ active }: Props) => {
   const historyRef = useRef<number[]>([]);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const noSignalCountRef = useRef(0);
+  // silêncio curto depois de gravar um ponto da calibração: a app não pode
+  // bispar durante o próprio registo de "ar calmo" que o usuário está a fazer
+  const calmUntilRef = useRef(0);
 
   useEffect(() => {
-    loadWindCal().then(setCal).catch(() => {});
+    let alive = true;
+    loadWindCal()
+      .then(next => {
+        if (alive) setCal(next);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const clearCapture = useCallback(() => {
@@ -100,16 +120,28 @@ const WindView = ({ active }: Props) => {
       startMicLevel();
       intervalRef.current = setInterval(async () => {
         const raw = await getMicLevel();
+        if (cancelled) return;
         if (raw < 0) {
           noSignalCountRef.current += 1;
-          setNoSignal(noSignalCountRef.current > 8);
+          if (shouldMarkStale(noSignalCountRef.current)) {
+            // o microfone morreu: continuar a mostrar o último índice como
+            // se fosse ao vivo era mentira (e bisjava para sempre). O filtro
+            // reinicia limpo para a recuperação começar do zero.
+            hasReadingRef.current = false;
+            filteredRef.current = 0;
+            setValue(null);
+            setNoSignal(true);
+          }
           return;
         }
         noSignalCountRef.current = 0;
         setNoSignal(false);
-        const ema = hasReadingRef.current
-          ? filteredRef.current * FILTER_ALPHA + raw * (1 - FILTER_ALPHA)
-          : raw;
+        const ema = smooth(
+          filteredRef.current,
+          hasReadingRef.current,
+          raw,
+          FILTER_ALPHA,
+        );
         hasReadingRef.current = true;
         filteredRef.current = ema;
         handleReading(ema);
@@ -125,7 +157,7 @@ const WindView = ({ active }: Props) => {
 
   const handleReading = (ema: number) => {
     setValue(ema);
-    historyRef.current = [...historyRef.current.slice(-(HISTORY_MAX - 1)), ema];
+    historyRef.current = pushHistory(historyRef.current, ema, HISTORY_MAX);
     setHistory(historyRef.current);
     minRef.current =
       minRef.current === null ? ema : Math.min(minRef.current, ema);
@@ -151,11 +183,13 @@ const WindView = ({ active }: Props) => {
 
   const captureZero = useCallback(() => {
     if (!hasReadingRef.current) return;
+    calmUntilRef.current = Date.now() + 2500;
     persistWindCal({ ...cal, zero: filteredRef.current });
   }, [cal, persistWindCal]);
 
   const captureStrong = useCallback(() => {
     if (!hasReadingRef.current) return;
+    calmUntilRef.current = Date.now() + 2500;
     persistWindCal({ ...cal, strong: filteredRef.current });
   }, [cal, persistWindCal]);
 
@@ -165,12 +199,9 @@ const WindView = ({ active }: Props) => {
 
   // sem faixa válida entre zero e forte (calibração invertida ou ausente) não
   // há escala significantiva: reportar nulo em vez de saturar em 100%
-  const calValid = cal.strong - cal.zero >= 0.02;
-  const ratio =
-    value === null || !calValid
-      ? 0
-      : Math.max(0, Math.min(1, (value - cal.zero) / (cal.strong - cal.zero)));
-  const index = value === null ? null : calValid ? Math.round(ratio * 100) : null;
+  const calValid = isCalValid(cal);
+  const ratio = windRatio(value, cal);
+  const index = windIndex(value, cal);
 
   const levelColor =
     index === null
@@ -191,16 +222,23 @@ const WindView = ({ active }: Props) => {
           ? t('wind_medium')
           : t('wind_low');
 
-  const beepActive = active && value !== null && ratio > 0.06;
-  const beepFreq = 200 + Math.pow(ratio, 1.4) * 720;
-  const beepInterval = 760 - Math.pow(ratio, 1.4) * 660;
+  const beepActive =
+    active &&
+    value !== null &&
+    ratio > 0.06 &&
+    Date.now() > calmUntilRef.current;
+  const beep = beepParams(ratio);
   useRepetitiveBeep({
-    intervalMs: beepInterval,
-    frequency: beepFreq,
+    intervalMs: beep.intervalMs,
+    frequency: beep.frequency,
     enabled: beepActive && soundAvailable,
   });
 
   const calRounded = (n: number) => Math.round(n * 100);
+  // mín/máx da sessão na MESMA escala calibrada do índice principal: o valor
+  // cru ×100 ao lado do índice calibrado punha duas escalas no mesmo ecrã
+  const minIndex = windIndex(min, cal);
+  const maxIndex = windIndex(max, cal);
 
   return (
     <View style={styles.container}>
@@ -262,7 +300,7 @@ const WindView = ({ active }: Props) => {
                 {t('wind_min')}
               </Text>
               <Text style={[styles.statValue, { color: colors.text }]}>
-                {min === null ? '--' : calRounded(min)}
+                {minIndex === null ? '--' : minIndex}
               </Text>
             </View>
             <View style={[styles.statBox, { backgroundColor: colors.surfaceAlt }]}>
@@ -270,7 +308,7 @@ const WindView = ({ active }: Props) => {
                 {t('wind_max')}
               </Text>
               <Text style={[styles.statValue, { color: colors.text }]}>
-                {max === null ? '--' : calRounded(max)}
+                {maxIndex === null ? '--' : maxIndex}
               </Text>
             </View>
           </View>

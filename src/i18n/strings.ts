@@ -233,7 +233,7 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     sun_elevation: 'Elevação',
     sun_azimuth: 'Azimute',
     sun_rise: 'Nascer',
-    sun_noon: 'Zênite solar',
+    sun_noon: 'Meio-dia solar',
     sun_set: 'Pôr',
     sun_best_light: 'Melhor hora de luz',
     sun_daylight: '{hours} de luz',
@@ -1578,6 +1578,12 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_metal_title: 'Detector de metais mais ajustável',
     wn_metal_desc:
       'Sensibilidade em 5 níveis, pico da sessão, contador de deteções e histórico do desvio. A deteção também deixou de arrancar lenta quando a calibração já estava guardada.',
+    wn_sunext_title: 'Sol certo nos extremos',
+    wn_sunext_desc:
+      'Dia e noite polares já não mostram horas fabricadas, o meio-dia solar ganhou precisão de minuto e o estado do sol concorda com as horas de nascer e pôr.',
+    wn_modes_title: 'Vento, teodolito e Visão AR mais honestos',
+    wn_modes_desc:
+      'O vento deixa de mostrar o último índice quando o microfone morre; o teodolito aplica a convenção de inclinação, estabiliza HOLD e marcas e guarda as marcas A/B; a Visão AR não rebaixa o modo ao voltar do segundo plano e esmaece Sol e Lua abaixo do horizonte.',
   },
 
   en: {
@@ -3128,6 +3134,12 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_metal_title: 'More tunable metal detector',
     wn_metal_desc:
       'Sensitivity in 5 levels, session peak, detection counter and deviation history. Detection also no longer starts slow when a calibration was already saved.',
+    wn_sunext_title: 'Sun accurate at the extremes',
+    wn_sunext_desc:
+      'Polar day and night no longer show fabricated times, solar noon gained minute-level precision, and the sun state agrees with the sunrise and sunset times.',
+    wn_modes_title: 'More honest wind, theodolite and AR view',
+    wn_modes_desc:
+      'Wind stops showing the stale index when the microphone dies; the theodolite applies the tilt convention, stabilizes HOLD and marks and keeps A/B marks; AR view no longer downgrades when returning from background and dims Sun and Moon below the horizon.',
   },
 
   es: {
@@ -3334,7 +3346,7 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     sun_elevation: 'Elevación',
     sun_azimuth: 'Azimut',
     sun_rise: 'Amanecer',
-    sun_noon: 'Cenit solar',
+    sun_noon: 'Mediodía solar',
     sun_set: 'Puesta de sol',
     sun_best_light: 'Mejor hora de luz',
     sun_daylight: '{hours} de luz',
@@ -4677,5 +4689,11 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_metal_title: 'Detector de metales más ajustable',
     wn_metal_desc:
       'Sensibilidad en 5 niveles, pico de la sesión, contador de detecciones e historial de la desviación. La detección también dejó de arrancar lenta cuando la calibración ya estaba guardada.',
+    wn_sunext_title: 'Sol exacto en los extremos',
+    wn_sunext_desc:
+      'El día y la noche polares ya no muestran horas fabricadas, el mediodía solar ganó precisión de minuto y el estado del sol concuerda con las horas de amanecer y atardecer.',
+    wn_modes_title: 'Viento, teodolito y Visión AR más honestos',
+    wn_modes_desc:
+      'El viento deja de mostrar el último índice cuando el micrófono muere; el teodolito aplica la convención de inclinación, estabiliza HOLD y marcas y guarda las marcas A/B; la Visión AR ya no baja de modo al volver en segundo plano y atenúa Sol y Lua bajo el horizonte.',
   },
 };

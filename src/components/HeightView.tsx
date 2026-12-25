@@ -9,6 +9,8 @@ import {
   meanAngle,
   isInvertedConvention,
   applyConvention,
+  pushAngleSample,
+  verticalAngle,
 } from '../utils/height';
 import { loadTiltInverted, saveTiltInverted } from '../services/preferencesService';
 
@@ -23,40 +25,6 @@ const DIST_STEPS = [5, 1, 0.1];
 // bastante para acompanhar o gesto de apontar, longo o bastante para comer o
 // tremor da mão.
 const CAPTURE_N = 15;
-
-// Elevação do aparelho em relação ao horizonte, em graus. Positivo = apontando
-// para cima, negativo = apontando para baixo.
-//
-// Deliberadamente NÃO divide por G: com atan2(lateral, normal) a norma se
-// cancela, então o resultado é idêntico se o sensor entregar m/s² (Android) ou
-// g (iOS, CMAccelerometerData.acceleration). Também fica correto com o
-// aparelho em movimento, não só em repouso.
-//
-// O eixo depende da orientação: em retrato, elevar o topo gira em torno de X
-// (usa Y); deitado, elevar gira em torno de Y (usa X). Ler um eixo fixo — o
-// bug original — devolvia sempre 0 em retrato, porque accel.x não varia quando
-// o aparelho é inclinado para cima nessa orientação.
-export const verticalAngle = (
-  accel: { x: number; y: number; z: number },
-  landscape: boolean,
-): number => {
-  const { x, y, z } = accel;
-  if (![x, y, z].every(Number.isFinite)) {
-    return 0;
-  }
-  const lateral = landscape ? x : y;
-  const mag = Math.sqrt(x * x + y * y + z * z);
-  if (!(mag > 0)) {
-    // vetor nulo (sensor ainda não calibrado): reporta 0 em vez de NaN
-    return 0;
-  }
-  // componente perpendicular ao eixo de elevação: resto da norma. O sinal é
-  // negativo em ambas as orientações: com o aparelho retido (z > 0), elevar o
-  // topo joga a componente lateral para valor negativo.
-  const rest = Math.sqrt(Math.max(0, mag * mag - lateral * lateral));
-  const raw = (Math.atan2(-lateral, rest) * 180) / Math.PI;
-  return Number.isFinite(raw) ? raw : 0;
-};
 
 const HeightView = ({ accel, targetDistance }: Props) => {
   const colors = useThemeColors();
@@ -137,7 +105,7 @@ const HeightView = ({ accel, targetDistance }: Props) => {
    */
   const samplesRef = useRef<number[]>([]);
   useEffect(() => {
-    samplesRef.current = [...samplesRef.current.slice(-(CAPTURE_N - 1)), live];
+    samplesRef.current = pushAngleSample(samplesRef.current, live, CAPTURE_N);
   }, [live]);
 
   const capture = (which: 'top' | 'base') => {

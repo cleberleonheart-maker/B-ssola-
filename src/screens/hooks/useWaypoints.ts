@@ -29,7 +29,7 @@ import {
   resolveFenceRadius,
   type WaypointFence,
 } from '../../utils/geofence';
-import { normalizeHeading } from '../../utils/compass';
+import { toHeadingFrame } from '../../utils/declination';
 import type { Declination } from '../../utils/declination';
 import type { LocationFix } from '../../services/locationService';
 import type { KnownWaypoint } from '../../assistant/types';
@@ -356,11 +356,9 @@ export const useWaypoints = ({
     if (!activeTarget) return null;
     return {
       ...activeTarget,
-      bearing: normalizeHeading(
-        activeTarget.bearing - (declination.enabled ? 0 : declination.degrees),
-      ),
+      bearing: toHeadingFrame(activeTarget.bearing, declination),
     };
-  }, [activeTarget, declination.enabled, declination.degrees]);
+  }, [activeTarget, declination]);
 
   const virtualMarker = useMemo(() => {
     if (!virtualWpId) return null;
@@ -383,9 +381,7 @@ export const useWaypoints = ({
     );
     return {
       name: wp.name,
-      bearing: normalizeHeading(
-        bearing - (declination.enabled ? 0 : declination.degrees),
-      ),
+      bearing: toHeadingFrame(bearing, declination),
       distance,
       elevation:
         wp.altitude !== null && location.altitude !== null
@@ -397,8 +393,7 @@ export const useWaypoints = ({
     waypoints,
     location,
     hasFix,
-    declination.enabled,
-    declination.degrees,
+    declination,
   ]);
 
   const assistantWaypoints = useMemo<KnownWaypoint[]>(() => {

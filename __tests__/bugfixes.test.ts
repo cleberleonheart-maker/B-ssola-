@@ -8,7 +8,7 @@ import { KeferaEngine } from '../src/assistant/engine';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { moonPhase } from '../src/utils/astro';
 import { normalizeHeading } from '../src/utils/compass';
-import { verticalAngle } from '../src/components/HeightView';
+import { verticalAngle } from '../src/utils/height';
 import { simplifyPath } from '../src/services/trackService';
 import { resolveLiveHeading } from '../src/services/liveShareService';
 

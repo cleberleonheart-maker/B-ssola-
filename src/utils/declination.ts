@@ -16,6 +16,17 @@ export const applyDeclination = (heading: number, decl: Declination) => {
   return normalizeHeading(heading + decl.degrees);
 };
 
+/**
+ * Põe um azimute verdadeiro (Sol, Lua, bearing de GPS) no MESMO referencial
+ * do rumo que a app mostra: com a correção ligada o rumo já é geográfico e o
+ * azimute passa como está; desligada, o rumo é magnético e o azimute perde a
+ * declinação. A regra estava escrita à mão em quatro sítios (CompassScreen e
+ * useWaypoints) — um erro de sinal desalinhava todos os marcadores da Visão
+ * AR de uma vez.
+ */
+export const toHeadingFrame = (azimuth: number, decl: Declination): number =>
+  normalizeHeading(azimuth - (decl.enabled ? 0 : decl.degrees));
+
 type ReferencePoint = {
   city: string;
   uf: string;

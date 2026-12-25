@@ -252,11 +252,51 @@ export type SunEvents = {
   polarNight: boolean;
 };
 
-const fromDayTime = (dayStart: Date, minutesIntoDay: number) => {
-  const date = new Date(dayStart);
-  date.setMinutes(date.getMinutes() + minutesIntoDay);
-  return date;
+export type SunStatusKey =
+  | 'polar_day'
+  | 'polar_night'
+  | 'rising'
+  | 'setting'
+  | 'up'
+  | 'down';
+
+/** Janela em torno do nascer/pôr para os estados "a nascer"/"a pôr" (minutos). */
+export const TWILIGHT_WINDOW_MIN = 45;
+
+/**
+ * Estado do sol para o emblema, com o MESMO limiar dos eventos
+ * (HORIZON_ALT = −0.833°, refração + semidiâmetro standard). Com 0° o ecrã
+ * contradizia-se: "Abaixo do horizonte" cerca de 6 minutos depois da hora de
+ * nascer que o próprio ecrã mostrava.
+ */
+export const sunStatus = (
+  elevation: number,
+  events: SunEvents,
+  nowMs: number,
+): SunStatusKey => {
+  if (events.polarDay) {
+    return 'polar_day';
+  }
+  if (events.polarNight) {
+    return 'polar_night';
+  }
+  if (elevation >= HORIZON_ALT) {
+    const windowMs = TWILIGHT_WINDOW_MIN * 60000;
+    if (events.sunrise && nowMs < events.sunrise.getTime() + windowMs) {
+      return 'rising';
+    }
+    if (events.sunset && nowMs > events.sunset.getTime() - windowMs) {
+      return 'setting';
+    }
+    return 'up';
+  }
+  return 'down';
 };
+
+// Tempo absoluto a partir do início do dia: somar ms é o instante exacto sem
+// mutação nem surpresas de `setMinutes` a transpor o dia.
+const fromDayTime = (dayStart: Date, minutesIntoDay: number) =>
+  new Date(dayStart.getTime() + minutesIntoDay * 60000);
 
 const crossingTime = (
   dayStart: Date,
@@ -274,21 +314,38 @@ const crossingTime = (
 
 const STEP_MINUTES = 10;
 
+/**
+ * Nascer, meio-dia solar, pôr e janelas de luz de um dia local.
+ *
+ * `sunrise`/`sunset` são null quando o evento NÃO acontece dentro do dia
+ * local: dia/noite polar, ou sol já acima do horizonte às 00:00 (nasceu no
+ * dia anterior) / ainda acima às 24:00 (põe no dia seguinte). Fabricar
+ * 00:00 fazia o ecrã mentir: em Tromsø a 15 de julho marcava "Nascer
+ * 00:00" e "Pôr 02:24" ao mesmo tempo que "Dia polar — sol 24h", porque o
+ * código passava o número de amostras (144) onde se esperavam minutos
+ * (1440). A detecção polar olha para os extremos do dia inteiro, não só
+ * para as pontas: entre duas pontas acima do horizonte o sol pode mergulhar.
+ */
 export const sunEvents = (date: Date, lat: number, lon: number): SunEvents => {
   const dayStart = new Date(date);
   dayStart.setHours(0, 0, 0, 0);
   const samples = 24 * (60 / STEP_MINUTES);
   const elevations: number[] = [];
-  let maxEl = -90;
+  let minEl = Infinity;
+  let maxEl = -Infinity;
   let maxIdx = 0;
   for (let i = 0; i <= samples; i += 1) {
     const el = solarPosition(fromDayTime(dayStart, i * STEP_MINUTES), lat, lon).elevation;
     elevations.push(el);
+    if (el < minEl) minEl = el;
     if (el > maxEl) {
       maxEl = el;
       maxIdx = i;
     }
   }
+
+  const polarDay = minEl >= HORIZON_ALT;
+  const polarNight = maxEl < HORIZON_ALT;
 
   let firstAbove = -1;
   let lastAbove = -1;
@@ -299,24 +356,18 @@ export const sunEvents = (date: Date, lat: number, lon: number): SunEvents => {
     }
   }
 
-  const polarDay = firstAbove === 0 && lastAbove === samples;
-  const polarNight = firstAbove < 0 && lastAbove < 0;
-
   let sunrise: Date | null = null;
   let sunset: Date | null = null;
-  if (!polarNight && firstAbove >= 0) {
-    const s = firstAbove > 0 ? firstAbove - 1 : 0;
-    sunrise = firstAbove > 0
-      ? crossingTime(dayStart, s, elevations[s], firstAbove, elevations[firstAbove], HORIZON_ALT)
-      : fromDayTime(dayStart, 0);
-    const eIdx = lastAbove < samples ? lastAbove + 1 : samples;
-    sunset = lastAbove < samples
-      ? crossingTime(dayStart, lastAbove, elevations[lastAbove], eIdx, elevations[eIdx], HORIZON_ALT)
-      : fromDayTime(dayStart, samples);
-  }
-  if (polarDay) {
-    sunrise = fromDayTime(dayStart, 0);
-    sunset = fromDayTime(dayStart, samples);
+  if (!polarDay && !polarNight && firstAbove >= 0) {
+    // primeira subida e última descida DENTRO do dia; nas pontas o sol já
+    // estava acima (o evento pertence ao dia vizinho) e fica null
+    if (firstAbove > 0) {
+      const s = firstAbove - 1;
+      sunrise = crossingTime(dayStart, s, elevations[s], firstAbove, elevations[firstAbove], HORIZON_ALT);
+    }
+    if (lastAbove < samples) {
+      sunset = crossingTime(dayStart, lastAbove, elevations[lastAbove], lastAbove + 1, elevations[lastAbove + 1], HORIZON_ALT);
+    }
   }
 
   let bestLightStart: Date | null = null;
@@ -338,18 +389,46 @@ export const sunEvents = (date: Date, lat: number, lon: number): SunEvents => {
       const eIdx = b1 < samples ? b1 + 1 : samples;
       bestLightEnd = b1 < samples
         ? crossingTime(dayStart, b1, elevations[b1], eIdx, elevations[eIdx], BEST_LIGHT_ALT)
-        : fromDayTime(dayStart, samples);
+        : fromDayTime(dayStart, samples * STEP_MINUTES);
     }
   }
 
-  const daylightMinutes = sunrise && sunset
-    ? Math.round((sunset.getTime() - sunrise.getTime()) / 60000)
-    : 0;
+  // Meio-dia solar com interpolação parabólica pelo vértice das amostras
+  // (max−1, max, max+1): a grelha de 10 min sozinha quantizava o pico em
+  // até ±5 min; o vértice baja o erro para ~±1 min de graça.
+  let noonOffset = 0;
+  if (maxIdx > 0 && maxIdx < samples) {
+    const y0 = elevations[maxIdx - 1];
+    const y1 = elevations[maxIdx];
+    const y2 = elevations[maxIdx + 1];
+    const denom = y0 - 2 * y1 + y2;
+    if (Number.isFinite(denom) && Math.abs(denom) > 1e-9) {
+      const v = (0.5 * (y0 - y2)) / denom;
+      if (Number.isFinite(v)) {
+        noonOffset = Math.max(-1, Math.min(1, v));
+      }
+    }
+  }
+
+  let daylightMinutes: number;
+  if (polarDay) {
+    daylightMinutes = 24 * 60;
+  } else if (polarNight) {
+    daylightMinutes = 0;
+  } else if (sunrise && sunset) {
+    daylightMinutes = Math.round((sunset.getTime() - sunrise.getTime()) / 60000);
+  } else {
+    // dia de transição: sol acima nas duas pontas do dia local mas a
+    // mergulhar no meio — contar as amostras acima do horizonte dá uma
+    // aproximação honesta (±10 min) em vez de um 0 que seria mentira
+    daylightMinutes =
+      elevations.filter(el => el >= HORIZON_ALT).length * STEP_MINUTES;
+  }
 
   return {
     sunrise,
     sunset,
-    solarNoon: fromDayTime(dayStart, maxIdx * STEP_MINUTES),
+    solarNoon: fromDayTime(dayStart, (maxIdx + noonOffset) * STEP_MINUTES),
     daylightMinutes,
     noonElevation: Math.round(maxEl * 10) / 10,
     bestLightStart,

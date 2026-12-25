@@ -5,6 +5,7 @@ import {
   Pressable,
   StyleSheet,
   Linking,
+  AppState,
 } from 'react-native';
 import {
   Camera,
@@ -18,9 +19,15 @@ import {
 import { useThemeColors } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { spacing, radius } from '../theme/colors';
-import { cardinalOf, normalizeHeading, formatAzimuth, viewElevationDeg, verticalFovDeg, markerTopPct } from '../utils/compass';
+import { cardinalOf, formatAzimuth, viewElevationDeg, verticalFovDeg, markerTopPct } from '../utils/compass';
 import { formatDistance } from '../utils/geo';
 import type { CelestialPoint } from '../utils/astro';
+import {
+  angularDiff,
+  elevationText,
+  formatZoomLabel,
+  markerLeftPct,
+} from '../utils/arMarkers';
 import {
   adjustFov,
   DEFAULT_FOV,
@@ -68,31 +75,11 @@ type Marker = {
   label: string;
   sub: string;
   elevation: number | null;
-};
-
-/**
- * Elevação acima/baixo do horizonte, com a seta a carregar o sinal (assim
- * `▼12°` em vez de `▼-12°`). Perto do zero degrau nenhum: fica `0°`.
- */
-const elevationText = (elevation: number) => {
-  const rounded = Math.round(elevation);
-  if (Math.abs(elevation) < 0.5) {
-    return `${rounded}°`;
-  }
-  return `${rounded > 0 ? '▲' : '▼'}${Math.abs(rounded)}°`;
-};
-
-const angularDiff = (from: number, to: number): number => {
-  return (normalizeHeading(to - from) + 180) % 360 - 180;
+  /** Celeste abaixo do horizonte: esmaecido, como no anel do modo gráfico. */
+  dim?: boolean;
 };
 
 const CAMERA_ZOOM_STEPS = [1, 1.5, 2, 3, 4, 6] as const;
-
-// rótulo do zoom: ×2 quando inteiro, ×1.5 com uma casa decimal
-const formatZoomLabel = (zoom: number) => {
-  const z = Math.round(zoom * 10) / 10;
-  return z % 1 === 0 ? `×${z}` : `×${z.toFixed(1)}`;
-};
 
 const CameraARView = ({
   heading,
@@ -170,9 +157,11 @@ const CameraARView = ({
     cameraRef.current?.controller?.setZoom(clamped).catch(() => {});
   }, [zoomIdx, showCamera, graphical, minZoom, maxZoom, retryKey]);
 
-  // Espelha o zoom real (inclusive o do pinch) no rótulo do botão.
+  // Espelha o zoom real (inclusive o do pinch) no rótulo do botão. Só com o
+  // preview vivo: a cada 300 ms para sempre, mesmo com a câmara parada, era
+  // bateria de mais num modo que pode correr o dia inteiro na trilha.
   useEffect(() => {
-    if (!showCamera || graphical) {
+    if (!showCamera || graphical || !previewLive) {
       return;
     }
     const id = setInterval(() => {
@@ -182,7 +171,7 @@ const CameraARView = ({
       }
     }, 300);
     return () => clearInterval(id);
-  }, [showCamera, graphical, retryKey]);
+  }, [showCamera, graphical, retryKey, previewLive]);
 
   useEffect(() => {
     if (active && showCamera) {
@@ -197,6 +186,9 @@ const CameraARView = ({
 
   const autoFallback = useCallback(() => {
     setGraphical(true);
+    // sem câmara não há tocha: o estado ficava obsoleto e, ao voltar ao
+    // modo câmara, a lanterna acendia sozinha sem botão para a desligar
+    setTorchOn(false);
   }, []);
 
   const cycleMode = useCallback(() => {
@@ -206,23 +198,36 @@ const CameraARView = ({
   }, []);
 
   useEffect(() => {
-    if (!active || !showCamera) {
+    // Preview vivo não precisa de vigilância: o watchdog pára (bateria) e,
+    // se a preview parar, o efeito corre de novo (previewLive nas deps) e a
+    // contagem recomeça do zero.
+    if (!active || !showCamera || previewLive) {
       return;
     }
     let alive = true;
-    const startedAt = Date.now();
-    let everLive = false;
+    let startedAt = Date.now();
     let pulsed = false;
     let pulseTimer: ReturnType<typeof setTimeout> | null = null;
+    // O Android liberta a câmara quando a app vai para background. Contar
+    // esse tempo como "câmara avariada" rebaixava um modo são sozinho à
+    // volta do usuário: a contagem só corre em primeiro plano e recomeça
+    // na entrada.
+    const appSub = AppState.addEventListener('change', state => {
+      if (!alive || state !== 'active') {
+        return;
+      }
+      startedAt = Date.now();
+      pulsed = false;
+    });
     const id = setInterval(() => {
       if (!alive) {
         return;
       }
-      const elapsed = Date.now() - startedAt;
-      if (previewLiveRef.current) {
-        everLive = true;
+      if (AppState.currentState !== 'active') {
+        return;
       }
-      if (!pulsed && !everLive && elapsed >= PREVIEW_PULSE_MS) {
+      const elapsed = Date.now() - startedAt;
+      if (!pulsed && elapsed >= PREVIEW_PULSE_MS) {
         pulsed = true;
         setArmed(false);
         pulseTimer = setTimeout(() => {
@@ -236,10 +241,10 @@ const CameraARView = ({
       if (elapsed < PREVIEW_SETTLE_MS) {
         return;
       }
-      if (everLive && previewLiveRef.current) {
+      clearInterval(id);
+      if (previewLiveRef.current) {
         return;
       }
-      clearInterval(id);
       triedModesRef.current[previewMode] = true;
       const triedAll = PREVIEW_MODES.every(mode => triedModesRef.current[mode]);
       if (triedAll) {
@@ -253,13 +258,14 @@ const CameraARView = ({
     }, 500);
     return () => {
       alive = false;
+      appSub.remove();
       clearInterval(id);
       if (pulseTimer) {
         clearTimeout(pulseTimer);
         pulseTimer = null;
       }
     };
-  }, [active, showCamera, retryKey, previewMode, autoFallback]);
+  }, [active, showCamera, retryKey, previewMode, autoFallback, previewLive]);
 
   useEffect(() => {
     if (!hasPermission && canRequestPermission) {
@@ -305,6 +311,7 @@ const CameraARView = ({
 
   const tryCameraAgain = useCallback(() => {
     setGraphical(false);
+    setTorchOn(false);
     triedModesRef.current = { compatible: false, performance: false };
     setPreviewMode(PREVIEW_MODES[0]);
     setStatus(null);
@@ -316,6 +323,7 @@ const CameraARView = ({
   const toggleGraphical = useCallback(() => {
     if (showCamera && !graphical) {
       setGraphical(true);
+      setTorchOn(false);
       return;
     }
     tryCameraAgain();
@@ -330,6 +338,9 @@ const CameraARView = ({
       label: t('ui_sun_short'),
       sub: elevationText(sun.elevation),
       elevation: sun.elevation,
+      // abaixo do horizonte o marcador esmaece em vez de ficar aparado à
+      // base do ecrã como se estivesse ali (o anel do modo gráfico já fazia)
+      dim: !sun.visible,
     });
   }
   if (moon) {
@@ -340,6 +351,7 @@ const CameraARView = ({
       label: t('ui_moon_short'),
       sub: elevationText(moon.elevation),
       elevation: moon.elevation,
+      dim: !moon.visible,
     });
   }
   if (target) {
@@ -452,8 +464,7 @@ const CameraARView = ({
         <View pointerEvents="none" style={styles.markersLayer}>
           {cardinals.map(card => {
             const diff = angularDiff(heading, card.angle);
-            const clamped = Math.max(-1, Math.min(1, diff / fov));
-            const leftPct = 50 + clamped * 50;
+            const leftPct = markerLeftPct(diff, fov);
             // cardeais ficam no horizonte (elevação 0), como no resto do céu
             const topPct = placeVertically
               ? markerTopPct(0, viewElevation, vFov, FALLBACK_CARDINAL_TOP)
@@ -474,8 +485,7 @@ const CameraARView = ({
           })}
           {markers.map(marker => {
             const diff = angularDiff(heading, marker.angle);
-            const clamped = Math.max(-1, Math.min(1, diff / fov));
-            const leftPct = 50 + clamped * 50;
+            const leftPct = markerLeftPct(diff, fov);
             const topPct = placeVertically
               ? markerTopPct(marker.elevation, viewElevation, vFov, FALLBACK_MARKER_TOP)
               : FALLBACK_MARKER_TOP;
@@ -486,7 +496,7 @@ const CameraARView = ({
                   styles.marker,
                   { top: `${topPct}%` },
                   { left: `${leftPct}%` },
-                  Math.abs(diff) > fov && styles.markerDim,
+                  (Math.abs(diff) > fov || marker.dim) && styles.markerDim,
                   !graphical && styles.markerCamera,
                 ]}>
                 <View style={styles.markerChip}>

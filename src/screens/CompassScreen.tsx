@@ -44,7 +44,7 @@ import {
   type DayTotal,
 } from '../services/odometerService';
 import { loadTracks } from '../services/trackService';
-import { suggestDeclination } from '../utils/declination';
+import { suggestDeclination, toHeadingFrame } from '../utils/declination';
 import { solarPosition } from '../utils/astro';
 import {
   cardinalOf,
@@ -671,17 +671,13 @@ const CompassScreen = () => {
   const sunMarker = celestial
     ? {
         ...celestial.sun,
-        azimuth: normalizeHeading(
-          celestial.sun.azimuth - (declination.enabled ? 0 : declination.degrees),
-        ),
+        azimuth: toHeadingFrame(celestial.sun.azimuth, declination),
       }
     : null;
   const moonMarker = celestial
     ? {
         ...celestial.moon,
-        azimuth: normalizeHeading(
-          celestial.moon.azimuth - (declination.enabled ? 0 : declination.degrees),
-        ),
+        azimuth: toHeadingFrame(celestial.moon.azimuth, declination),
       }
     : null;
 
