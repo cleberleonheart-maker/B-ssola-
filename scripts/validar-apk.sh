@@ -22,8 +22,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PKG="com.bussola.app"
 ACT="$PKG/.MainActivity"
 REPO="cleberleonheart-maker/B-ssola-"
-ASSET="bussola-v226.apk"
-SHA="24d183f465ea6a3e42ac259eebea6f42f58148e7f66d326792d47eb043ba9afd"
+ASSET="bussola-v227.apk"
+SHA="88236435884b5e293434640b77e168f1a58bb87b43a454f9d136f352102c0004"
 VIGIA_S=45
 
 APK="${1:-}"
