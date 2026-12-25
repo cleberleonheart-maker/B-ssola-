@@ -1568,6 +1568,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_group_title: 'Grupos e busca de pontos',
     wn_group_desc:
       'Organize seus pontos em grupos (casa, trabalho, trilhas), busque por nome e mova ou apague vários de uma vez.',
+    wn_kefera_title: 'Kefera só na primeira vez',
+    wn_kefera_desc:
+      'A assistente dá as boas-vindas apenas no primeiro uso; depois fica quieta e só abre quando você a chama.',
   },
 
   en: {
@@ -3108,6 +3111,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_group_title: 'Waypoint groups and search',
     wn_group_desc:
       'Organize your points into groups (home, work, hikes), search by name, and move or delete several at once.',
+    wn_kefera_title: 'Kefera greets you once',
+    wn_kefera_desc:
+      'The assistant welcomes you only on first use; after that it stays quiet and opens only when you call it.',
   },
 
   es: {
@@ -4647,5 +4653,8 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_group_title: 'Grupos y búsqueda de puntos',
     wn_group_desc:
       'Organiza tus puntos en grupos (casa, trabajo, rutas), busca por nombre y mueve o borra varios a la vez.',
+    wn_kefera_title: 'Kefera solo la primera vez',
+    wn_kefera_desc:
+      'La asistente da la bienvenida solo al primer uso; después se mantiene callada y se abre solo cuando la llamas.',
   },
 };

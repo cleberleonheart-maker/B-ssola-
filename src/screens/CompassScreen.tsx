@@ -102,7 +102,7 @@ const CompassScreen = () => {
       return;
     }
     welcomedRef.current = true;
-    void assistant.welcome();
+    void assistant.welcomeOnLaunch();
   }, [assistant]);
 
   const { width, height } = useWindowDimensions();

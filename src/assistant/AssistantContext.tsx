@@ -43,6 +43,9 @@ import { migrateKey } from '../utils/storage';
 
 const WAKE_PREF_KEY = '@bussola/kefera/wake';
 const LEGACY_WAKE_PREF_KEY = '@bussola/virgin/wake';
+// Marca de "já deu as boas-vindas": a saudação (modal + voz) só na primeira
+// vez; nos arranques seguintes a assistente inicializa calada, sem abrir.
+const WELCOMED_KEY = '@bussola/kefera/welcomed';
 
 // O nativo envia o erro como "%d/%s" (ex.: "11/Didn't understand..."). Extrai o
 // número para decidir se vale trocar de motor.
@@ -75,6 +78,8 @@ export type AssistantApi = {
   messages: ChatMessage[];
   send: (text: string) => Promise<void>;
   welcome: () => Promise<void>;
+  /** Boas-vindas de arranque: só na primeira vez; depois inicializa em silêncio. */
+  welcomeOnLaunch: () => Promise<void>;
   clear: () => void;
   setContextData: (partial: Partial<AssistantContextData>) => void;
   setActionHandler: (fn: (action: AssistantAction) => void) => void;
@@ -251,7 +256,10 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
 
   sendRef.current = send;
 
-  const welcome = useCallback(async () => {
+  // Inicializa o motor (memória + pronto) sem abrir o modal nem falar. É o que
+  // mantém a Kefera funcional quando o utilizador a abre à mão nos arranques
+  // seguintes ao primeiro.
+  const initAssistant = useCallback(async () => {
     const engine = engineRef.current;
     if (!engine) {
       return;
@@ -267,6 +275,14 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
       // segue mesmo se a memória falhar
     }
     setReady(true);
+  }, []);
+
+  const welcome = useCallback(async () => {
+    const engine = engineRef.current;
+    if (!engine) {
+      return;
+    }
+    await initAssistant();
     const name = engine.getMemory().facts.nome;
     const base = name
       ? t('ui_welcome_name', { name })
@@ -275,7 +291,30 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
     setOpen(true);
     setMessages(prev => [...prev, createMessage('assistant', base, true)]);
     void speak(base);
-  }, [t]);
+  }, [t, initAssistant]);
+
+  // Arranque da app: as boas-vindas (modal + voz) só na primeira vez. Depois a
+  // marca fica gravada e os arranques seguintes limitam-se a inicializar em
+  // silêncio — era isto que fazia a Kefera saltar à frente em cada abertura.
+  const welcomeOnLaunch = useCallback(async () => {
+    let seen = false;
+    try {
+      seen = (await AsyncStorage.getItem(WELCOMED_KEY)) === '1';
+    } catch {
+      seen = false;
+    }
+    if (seen) {
+      await initAssistant();
+      return;
+    }
+    await welcome();
+    try {
+      await AsyncStorage.setItem(WELCOMED_KEY, '1');
+    } catch {
+      // sem marca, o próximo arranque dá de novo as boas-vindas; melhor do que
+      // deixar a assistente sem saudação alguma
+    }
+  }, [initAssistant, welcome]);
 
   const clearWakeTimer = useCallback(() => {
     if (wakeTimerRef.current) {
@@ -904,6 +943,7 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
       messages,
       send,
       welcome,
+      welcomeOnLaunch,
       clear,
       setContextData,
       setActionHandler,
@@ -926,6 +966,7 @@ export const AssistantProvider = ({ children }: { children: ReactNode }) => {
       messages,
       send,
       welcome,
+      welcomeOnLaunch,
       clear,
       setContextData,
       setActionHandler,
