@@ -94,7 +94,9 @@ describe('regras puras do check-in', () => {
     expect(formatCheckInRemaining(T0 + 5_000, T0, t)).toBe('em 5 s');
     expect(formatCheckInRemaining(T0, T0, t)).toBe('agora');
     expect(formatCheckInRemaining(T0 - 1000, T0, t)).toBe('agora');
-    expect(formatCheckInClock(T0 + 30 * 60_000, 'pt-BR')).toBe('12:30');
+    // fuso explícito: sem ele o formato sai no fuso de quem corre e T0 é
+    // UTC — a asserção só passava em runner UTC
+    expect(formatCheckInClock(T0 + 30 * 60_000, 'pt-BR', 'UTC')).toBe('12:30');
   });
 });
 
