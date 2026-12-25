@@ -178,13 +178,10 @@ export const useLocation = ({
   const applyWatchingRef = useRef(applyWatching);
   applyWatchingRef.current = applyWatching;
 
-  const lowPowerRef = useRef(lowPowerEnabled);
-  lowPowerRef.current = lowPowerEnabled;
-
   useEffect(() => {
-    applyWatching(locationMode, lowPowerRef.current);
+    applyWatching(locationMode, lowPowerEnabled);
     return () => stopWatchRef.current?.();
-  }, [locationMode, applyWatching]);
+  }, [locationMode, applyWatching, lowPowerEnabled]);
 
   const refreshLocation = useCallback(() => {
     if (locLoading) return;
