@@ -197,15 +197,15 @@ describe('o ciclo do check-in', () => {
     await confirmCheckIn(15, now); // novo dueAt = T0+33min
 
     // Avançar para T0+32min: ainda dentro do novo prazo (vence em T0+33min).
-    // O loop chama onReminder uma vez por causa do novo prazo
-    // (remindedDueAt começa como null, então o lembrete toca uma vez).
+    // O loop chama onReminder uma vez por causa do primeiro prazo
+    // (T0+15min). O novo prazo (T0+33min) ainda não venceu.
     await jest.advanceTimersByTimeAsync(14 * 60_000);
-    expect(onReminder).toHaveBeenCalledTimes(1); // lembrete do novo prazo
+    expect(onReminder).toHaveBeenCalledTimes(1); // só o do primeiro prazo
     expect(onAlarm).toHaveBeenCalledTimes(1); // só o primeiro alarme
 
     // Avançar para T0+34min: passou o prazo de T0+33min, entra na janela.
     await jest.advanceTimersByTimeAsync(2 * 60_000);
-    expect(onReminder).toHaveBeenCalledTimes(1); // lembrete do novo prazo
+    expect(onReminder).toHaveBeenCalledTimes(2); // + lembrete do novo prazo
     expect(onAlarm).toHaveBeenCalledTimes(1); // ainda só o primeiro alarme
     stop();
   });
