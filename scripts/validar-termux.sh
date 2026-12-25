@@ -8,7 +8,7 @@
 # Uso (no Termux do telemóvel):
 #   bash validar-termux.sh                 # descarrega o APK do release e instala
 #   bash validar-termux.sh caminho.apk     # instala um APK já descarregado
-#   ASSET=bussola-v224.apk bash validar-termux.sh
+#   ASSET=bussola-v225.apk bash validar-termux.sh
 #
 # A instalação é por cima ("-r") e o APK é do mesmo key de produção: os pontos,
 # as notas, o PIN e o levantamento de EMF ficam como estavam.
@@ -17,8 +17,8 @@ set -euo pipefail
 PKG="com.bussola.app"
 ACT="$PKG/.MainActivity"
 REPO="cleberleonheart-maker/B-ssola-"
-ASSET="${ASSET:-bussola-v224.apk}"
-SHA="${SHA:-be9d0054f1eb3986fd3de039d8fbca3adcce7b51b050c42c30b23cd2a329d283}"
+ASSET="${ASSET:-bussola-v225.apk}"
+SHA="${SHA:-ae535449ba9b1914eb31292a3be9defe7c7ad3fdbc9037e92615419c91511fd1}"
 DIR="${DIR:-$HOME/bussola}"
 
 APK="${1:-$DIR/$ASSET}"
@@ -74,11 +74,12 @@ echo "   logcat -s ReactNativeJS:V AndroidRuntime:E | tail -100"
 echo
 echo "== o guião (à mão, no aparelho) =="
 cat <<'GUIA'
- 1. "O que foi feito": na build 224 os pontos de referência ganham grupos,
-    busca e ações em massa. Verificação: abra a lista de pontos e busque por
-    nome (buscar sem acento também acha); toque em "Selecionar", marque dois
-    pontos e use "Mover" para um grupo novo — a tag 📁 aparece na linha e os
-    chips do topo filtram a lista. "Apagar" exige dois toques.
+ 1. "O que foi feito": na build 225 a Kefera deixou de saltar à frente em cada
+     arranque — as boas-vindas (modal + voz) só saem na primeira vez.
+     Verificação: mate o processo e abra a app de novo — a Kefera NÃO pode
+     abrir nem falar; o botão da assistente tem de a abrir já pronta (sem
+     "a carregar" eterno). Nesta primeira instalação da 225 a saudação pode
+     sair uma última vez (a marca é nova); depois não volta.
 2. Attack mode: in Settings > SOS, tap "📨 Quiet SMS sending" and allow the
    permission. Put the "🚨 SOS" tile in the Quick Settings panel and lock the
    phone. Tap the tile: the app must NOT open, the screen must not light up,

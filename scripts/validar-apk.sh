@@ -7,7 +7,7 @@
 # escrito, porque nenhuma máquina sabe se a impressão digital destravou.
 #
 # Uso:
-#   bash scripts/validar-apk.sh                    # usa o APK do release 224
+#   bash scripts/validar-apk.sh                    # usa o APK do release 225
 #   bash scripts/validar-apk.sh /caminho/app.apk   # usa um APK local
 #   SKIP_INSTALL=1 bash scripts/validar-apk.sh     # não instala, só vigia
 #
@@ -22,8 +22,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PKG="com.bussola.app"
 ACT="$PKG/.MainActivity"
 REPO="cleberleonheart-maker/B-ssola-"
-ASSET="bussola-v224.apk"
-SHA="be9d0054f1eb3986fd3de039d8fbca3adcce7b51b050c42c30b23cd2a329d283"
+ASSET="bussola-v225.apk"
+SHA="ae535449ba9b1914eb31292a3be9defe7c7ad3fdbc9037e92615419c91511fd1"
 VIGIA_S=45
 
 APK="${1:-}"
@@ -101,12 +101,12 @@ fi
 echo
 echo "== o guião que falta (à mão, no aparelho) =="
 cat <<'GUIA'
- 1. "O que foi feito": na build 224 os pontos de referência ganham grupos,
-    busca e ações em massa. Verificação: abra a lista de pontos e busque por
-    nome (buscar sem acento também acha); toque em "Selecionar", marque dois
-    pontos e use "Mover" para um grupo novo (ex.: "Trilhas") — a tag 📁
-    aparece na linha e os chips do topo filtram a lista. No mesmo modo,
-    "Apagar" exige dois toques antes de remover os selecionados.
+ 1. "O que foi feito": na build 225 a Kefera deixou de saltar à frente em cada
+     arranque — as boas-vindas (modal + voz) só saem na primeira vez.
+     Verificação: mate o processo e abra a app de novo — a Kefera NÃO pode
+     abrir nem falar; o botão da assistente tem de a abrir já pronta (sem
+     "a carregar" eterno). Nesta primeira instalação da 225 a saudação pode
+     sair uma última vez (a marca é nova); depois não volta.
 2. Modo de assalto: em Definições > SOS, toca em "📨 Envio de SMS em silêncio" e
    permite a permissão. Põe a tile "🚨 Assalto" no painel de Definições
    Rápidas e bloqueia o telemóvel. Toca na tile: a app NÃO pode abrir, o ecrã
