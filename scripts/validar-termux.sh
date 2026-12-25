@@ -8,7 +8,7 @@
 # Uso (no Termux do telemóvel):
 #   bash validar-termux.sh                 # descarrega o APK do release e instala
 #   bash validar-termux.sh caminho.apk     # instala um APK já descarregado
-#   ASSET=bussola-v225.apk bash validar-termux.sh
+#   ASSET=bussola-v226.apk bash validar-termux.sh
 #
 # A instalação é por cima ("-r") e o APK é do mesmo key de produção: os pontos,
 # as notas, o PIN e o levantamento de EMF ficam como estavam.
@@ -17,8 +17,8 @@ set -euo pipefail
 PKG="com.bussola.app"
 ACT="$PKG/.MainActivity"
 REPO="cleberleonheart-maker/B-ssola-"
-ASSET="${ASSET:-bussola-v225.apk}"
-SHA="${SHA:-ae535449ba9b1914eb31292a3be9defe7c7ad3fdbc9037e92615419c91511fd1}"
+ASSET="${ASSET:-bussola-v226.apk}"
+SHA="${SHA:-24d183f465ea6a3e42ac259eebea6f42f58148e7f66d326792d47eb043ba9afd}"
 DIR="${DIR:-$HOME/bussola}"
 
 APK="${1:-$DIR/$ASSET}"
@@ -74,12 +74,11 @@ echo "   logcat -s ReactNativeJS:V AndroidRuntime:E | tail -100"
 echo
 echo "== o guião (à mão, no aparelho) =="
 cat <<'GUIA'
- 1. "O que foi feito": na build 225 a Kefera deixou de saltar à frente em cada
-     arranque — as boas-vindas (modal + voz) só saem na primeira vez.
-     Verificação: mate o processo e abra a app de novo — a Kefera NÃO pode
-     abrir nem falar; o botão da assistente tem de a abrir já pronta (sem
-     "a carregar" eterno). Nesta primeira instalação da 225 a saudação pode
-     sair uma última vez (a marca é nova); depois não volta.
+ 1. "O que foi feito": na build 226 o detector de metais ganha sensibilidade
+     em 5 níveis, pico da sessão, contador de deteções e histórico de 6 s; a
+     deteção também deixou de arrancar lenta com calibração guardada.
+     Verificação: inicie a deteção, mude a sensibilidade e passe o aparelho
+     sobre metal — confira o "Pico", o contador e o gráfico.
 2. Attack mode: in Settings > SOS, tap "📨 Quiet SMS sending" and allow the
    permission. Put the "🚨 SOS" tile in the Quick Settings panel and lock the
    phone. Tap the tile: the app must NOT open, the screen must not light up,

@@ -7,7 +7,7 @@
 # escrito, porque nenhuma máquina sabe se a impressão digital destravou.
 #
 # Uso:
-#   bash scripts/validar-apk.sh                    # usa o APK do release 225
+#   bash scripts/validar-apk.sh                    # usa o APK do release 226
 #   bash scripts/validar-apk.sh /caminho/app.apk   # usa um APK local
 #   SKIP_INSTALL=1 bash scripts/validar-apk.sh     # não instala, só vigia
 #
@@ -22,8 +22,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PKG="com.bussola.app"
 ACT="$PKG/.MainActivity"
 REPO="cleberleonheart-maker/B-ssola-"
-ASSET="bussola-v225.apk"
-SHA="ae535449ba9b1914eb31292a3be9defe7c7ad3fdbc9037e92615419c91511fd1"
+ASSET="bussola-v226.apk"
+SHA="24d183f465ea6a3e42ac259eebea6f42f58148e7f66d326792d47eb043ba9afd"
 VIGIA_S=45
 
 APK="${1:-}"
@@ -101,12 +101,13 @@ fi
 echo
 echo "== o guião que falta (à mão, no aparelho) =="
 cat <<'GUIA'
- 1. "O que foi feito": na build 225 a Kefera deixou de saltar à frente em cada
-     arranque — as boas-vindas (modal + voz) só saem na primeira vez.
-     Verificação: mate o processo e abra a app de novo — a Kefera NÃO pode
-     abrir nem falar; o botão da assistente tem de a abrir já pronta (sem
-     "a carregar" eterno). Nesta primeira instalação da 225 a saudação pode
-     sair uma última vez (a marca é nova); depois não volta.
+ 1. "O que foi feito": na build 226 o detector de metais ganha sensibilidade
+     em 5 níveis, pico da sessão, contador de deteções e histórico de 6 s — e
+     a deteção deixou de arrancar lenta quando a calibração já estava guardada.
+     Verificação: inicie a deteção e toque na barra de sensibilidade (mais
+     cheia = mais sensível); passe o aparelho sobre metal e confira o "Pico",
+     o contador e o gráfico. Reabra a app sem recalibrar: a deteção tem de
+     responder igual (não pode arrancar mais lenta).
 2. Modo de assalto: em Definições > SOS, toca em "📨 Envio de SMS em silêncio" e
    permite a permissão. Põe a tile "🚨 Assalto" no painel de Definições
    Rápidas e bloqueia o telemóvel. Toca na tile: a app NÃO pode abrir, o ecrã
