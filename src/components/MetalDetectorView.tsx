@@ -20,8 +20,16 @@ import { useRepetitiveBeep, soundAvailable } from '../services/sound';
 import {
   clearMetalCalibration,
   loadMetalCalibration,
+  loadMetalSensitivity,
   saveMetalCalibration,
+  saveMetalSensitivity,
 } from '../services/metalCalibrationService';
+import {
+  METAL_SENS_MAX,
+  METAL_SENS_DEFAULT,
+  metalSensitivity,
+} from '../utils/metalDetector';
+import TrendChart from './TrendChart';
 
 const CAL_SAMPLES = 32;
 const CAL_INTERVAL = 160;
@@ -30,9 +38,9 @@ const DETECT_INTERVAL = 100;
 const DEFAULT_SENSOR_INTERVAL = 200;
 const FILTER_ALPHA = 0.85;
 const NEEDLE_ALPHA = 0.92;
-const DETECT_THRESHOLD = 50;
-const SENSITIVITY = 300;
 const BASELINE_ADAPT = 0.025;
+// histórico do desvio na taxa da deteção (100 ms): 6 s de varrimento
+const HISTORY_MAX = 60;
 
 type GuideState = 'guide' | 'calibrating' | 'ready' | 'running';
 
@@ -51,9 +59,16 @@ const MetalDetectorView = ({ active }: Props) => {
   const [deviation, setDeviation] = useState(0);
   const [µT, setµT] = useState(0);
   const [detected, setDetected] = useState(false);
+  const [sensLevel, setSensLevel] = useState(METAL_SENS_DEFAULT);
+  const [peak, setPeak] = useState(0);
+  const [detections, setDetections] = useState(0);
+  const [history, setHistory] = useState<number[]>([]);
 
+  const sens = metalSensitivity(sensLevel);
   const beepEnabled = active && guideState === 'running' && soundAvailable;
-  const beepStrength = detected ? 1 : Math.max(0, (deviation - DETECT_THRESHOLD * 0.3) / 100);
+  const beepStrength = detected
+    ? 1
+    : Math.max(0, (deviation - sens.threshold * 0.3) / 100);
   const beepFreq = 280 + Math.pow(Math.min(1, beepStrength), 1.5) * 680;
   const beepInterval = Math.max(30, 900 - Math.pow(Math.min(1, beepStrength), 1.5) * 850);
   useRepetitiveBeep({
@@ -72,6 +87,10 @@ const MetalDetectorView = ({ active }: Props) => {
   const calCountRef = useRef(0);
   const calSumRef = useRef(0);
   const prevDetectedRef = useRef(false);
+  const sensRef = useRef(metalSensitivity(METAL_SENS_DEFAULT));
+  const peakRef = useRef(0);
+  const detectionsRef = useRef(0);
+  const historyRef = useRef<number[]>([]);
 
   useEffect(() => {
     return () => {
@@ -86,12 +105,20 @@ const MetalDetectorView = ({ active }: Props) => {
 
   useEffect(() => {
     let cancelled = false;
-    void loadMetalCalibration().then(cal => {
-      if (cancelled || !cal) return;
-      baselineRef.current = cal.baseline;
-      setBaseline(cal.baseline);
-      setGuideState('ready');
-    });
+    void Promise.all([loadMetalCalibration(), loadMetalSensitivity()]).then(
+      ([cal, savedSens]) => {
+        if (cancelled) {
+          return;
+        }
+        setSensLevel(savedSens);
+        sensRef.current = metalSensitivity(savedSens);
+        if (cal) {
+          baselineRef.current = cal.baseline;
+          setBaseline(cal.baseline);
+          setGuideState('ready');
+        }
+      },
+    );
     return () => {
       cancelled = true;
     };
@@ -144,10 +171,28 @@ const MetalDetectorView = ({ active }: Props) => {
   }, []);
 
   const beginDetection = useCallback(() => {
+    // a taxa é global por tipo de sensor: sem a definir aqui, com baseline
+    // guardada a deteção arrancava com a taxa que o modo anterior deixou
+    // (a bússola usa 200 ms) — resposta a metade da velocidade
+    setUpdateIntervalForType(SensorTypes.magnetometer, DETECT_INTERVAL);
     filteredRef.current = baselineRef.current;
     needleSmoothedRef.current = 0;
     prevDetectedRef.current = false;
+    peakRef.current = 0;
+    setPeak(0);
+    detectionsRef.current = 0;
+    setDetections(0);
+    historyRef.current = [];
+    setHistory([]);
     setGuideState('running');
+  }, []);
+
+  const changeSensitivity = useCallback((level: number) => {
+    // a ref é atualizada na hora: o callback do sensor lê dela e esperar
+    // pelo re-render deixava o nível velho ativo por mais algumas amostras
+    sensRef.current = metalSensitivity(level);
+    setSensLevel(level);
+    void saveMetalSensitivity(level);
   }, []);
 
   /**
@@ -182,25 +227,42 @@ const MetalDetectorView = ({ active }: Props) => {
         const ema = filteredRef.current * FILTER_ALPHA + raw * (1 - FILTER_ALPHA);
         filteredRef.current = ema;
 
+        const cfg = sensRef.current;
         const devRaw = Math.max(
           0,
-          ((ema - baselineRef.current) / Math.max(baselineRef.current, 1)) * SENSITIVITY,
+          ((ema - baselineRef.current) / Math.max(baselineRef.current, 1)) *
+            cfg.gain,
         );
         const devClamped = Math.min(100, devRaw);
         needleSmoothedRef.current =
           needleSmoothedRef.current * NEEDLE_ALPHA +
           devClamped * (1 - NEEDLE_ALPHA);
 
-        const isDetected = devClamped >= DETECT_THRESHOLD;
+        const isDetected = devClamped >= cfg.threshold;
         if (isDetected && !prevDetectedRef.current) {
           Vibration.vibrate(120);
+          detectionsRef.current += 1;
+          setDetections(detectionsRef.current);
         }
         prevDetectedRef.current = isDetected;
         setDetected(isDetected);
 
-        if (!isDetected && devClamped < DETECT_THRESHOLD * 0.6) {
+        // pico da sessão: a agulha suavizada pode não chegar ao limiar num
+        // spike rápido ao passar sobre o alvo; o pico guarda o máximo atingido
+        if (devClamped > peakRef.current) {
+          peakRef.current = devClamped;
+          setPeak(Math.round(devClamped));
+        }
+
+        if (!isDetected && devClamped < cfg.threshold * 0.6) {
           baselineRef.current += (ema - baselineRef.current) * BASELINE_ADAPT;
         }
+
+        historyRef.current = [
+          ...historyRef.current.slice(-(HISTORY_MAX - 1)),
+          Math.round(devClamped),
+        ];
+        setHistory(historyRef.current);
 
         setµT(Math.round(ema * 10) / 10);
         setDeviation(Math.round(needleSmoothedRef.current * 10) / 10);
@@ -225,6 +287,12 @@ const MetalDetectorView = ({ active }: Props) => {
       needleAnim.setValue(0);
       setDeviation(0);
       setDetected(false);
+      peakRef.current = 0;
+      setPeak(0);
+      detectionsRef.current = 0;
+      setDetections(0);
+      historyRef.current = [];
+      setHistory([]);
     }
   }, [active, guideState, needleAnim]);
 
@@ -354,6 +422,78 @@ const MetalDetectorView = ({ active }: Props) => {
                 },
               ]}
             />
+            {peak > 0 && (
+              <View
+                style={[
+                  styles.peakMark,
+                  {
+                    left: `${Math.min(100, peak)}%`,
+                    backgroundColor: colors.text,
+                  },
+                ]}
+              />
+            )}
+          </View>
+
+          <View style={styles.statsRow}>
+            <Text style={[styles.statsText, { color: colors.textMuted }]}>
+              {t('md_peak')}: {peak}
+            </Text>
+            <Text style={[styles.statsText, { color: colors.textMuted }]}>
+              {t('md_detections', { n: detections })}
+            </Text>
+          </View>
+
+          {history.length >= 2 && (
+            <View
+              style={[styles.historyBox, { backgroundColor: colors.surfaceAlt }]}
+            >
+              <Text style={[styles.historyLabel, { color: colors.textMuted }]}>
+                {t('md_history')}
+              </Text>
+              <TrendChart
+                data={history}
+                color={statusColor}
+                height={34}
+                min={0}
+                max={100}
+              />
+            </View>
+          )}
+
+          <View style={styles.sensWrap}>
+            <Text style={[styles.sensLabel, { color: colors.textMuted }]}>
+              {t('md_sensitivity')}
+            </Text>
+            <View style={styles.sensRow}>
+              {Array.from({ length: METAL_SENS_MAX }, (_, i) => i + 1).map(
+                pos => {
+                  // a barra enche da esquerda para a direita: mais cheia =
+                  // mais sensível; o nível é o inverso da posição
+                  const level = METAL_SENS_MAX + 1 - pos;
+                  const on = pos <= METAL_SENS_MAX + 1 - sensLevel;
+                  return (
+                    <Pressable
+                      key={pos}
+                      onPress={() => changeSensitivity(level)}
+                      hitSlop={6}
+                      style={[
+                        styles.sensSeg,
+                        {
+                          backgroundColor: on
+                            ? colors.primary
+                            : colors.surfaceAlt,
+                          borderColor: on ? colors.primary : colors.border,
+                        },
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${t('md_sensitivity')}: ${level}`}
+                      accessibilityState={{ selected: level === sensLevel }}
+                    />
+                  );
+                },
+              )}
+            </View>
           </View>
 
           <Text style={[styles.autoText, { color: colors.textMuted }]}>
@@ -541,6 +681,61 @@ const createStyles = (_colors: {
     devFill: {
       height: '100%',
       borderRadius: 3,
+    },
+    peakMark: {
+      position: 'absolute',
+      top: 0,
+      bottom: 0,
+      width: 2,
+      borderRadius: 1,
+      marginLeft: -1,
+      opacity: 0.9,
+    },
+    statsRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      width: GAUGE_SIZE,
+      marginTop: spacing.sm,
+    },
+    statsText: {
+      fontSize: 11,
+      fontWeight: '700',
+    },
+    historyBox: {
+      width: GAUGE_SIZE,
+      paddingHorizontal: spacing.sm,
+      paddingTop: spacing.xs,
+      paddingBottom: spacing.sm,
+      borderRadius: radius.md,
+      marginTop: spacing.sm,
+    },
+    historyLabel: {
+      fontSize: 10,
+      fontWeight: '700',
+      textTransform: 'uppercase',
+      letterSpacing: 1,
+      marginBottom: spacing.xs,
+    },
+    sensWrap: {
+      width: GAUGE_SIZE,
+      marginTop: spacing.sm,
+    },
+    sensLabel: {
+      fontSize: 10,
+      fontWeight: '700',
+      textTransform: 'uppercase',
+      letterSpacing: 1,
+      marginBottom: spacing.xs,
+    },
+    sensRow: {
+      flexDirection: 'row',
+      gap: 4,
+    },
+    sensSeg: {
+      flex: 1,
+      height: 10,
+      borderRadius: 5,
+      borderWidth: 1,
     },
     autoText: {
       fontSize: 11,

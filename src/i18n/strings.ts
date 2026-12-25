@@ -848,6 +848,10 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     md_auto: 'Auto-ajuste',
     md_recal: 'Re-calibrar',
     md_reset_baseline: 'Esquecer esta linha de base',
+    md_sensitivity: 'Sensibilidade',
+    md_peak: 'Pico',
+    md_detections: '{n} deteções',
+    md_history: 'Histórico',
 
     emf_title: 'Leitor de campo eletromagnético',
     emf_hint: 'Aponte o aparelho para medir o campo magnético ao redor. Valores em µT.',
@@ -1571,6 +1575,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_kefera_title: 'Kefera só na primeira vez',
     wn_kefera_desc:
       'A assistente dá as boas-vindas apenas no primeiro uso; depois fica quieta e só abre quando você a chama.',
+    wn_metal_title: 'Detector de metais mais ajustável',
+    wn_metal_desc:
+      'Sensibilidade em 5 níveis, pico da sessão, contador de deteções e histórico do desvio. A deteção também deixou de arrancar lenta quando a calibração já estava guardada.',
   },
 
   en: {
@@ -2391,6 +2398,10 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     md_auto: 'Auto-tune',
     md_recal: 'Recalibrate',
     md_reset_baseline: 'Forget this baseline',
+    md_sensitivity: 'Sensitivity',
+    md_peak: 'Peak',
+    md_detections: '{n} detections',
+    md_history: 'History',
 
     emf_title: 'Electromagnetic field reader',
     emf_hint: 'Point the device to measure the magnetic field around it. Values in µT.',
@@ -3114,6 +3125,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_kefera_title: 'Kefera greets you once',
     wn_kefera_desc:
       'The assistant welcomes you only on first use; after that it stays quiet and opens only when you call it.',
+    wn_metal_title: 'More tunable metal detector',
+    wn_metal_desc:
+      'Sensitivity in 5 levels, session peak, detection counter and deviation history. Detection also no longer starts slow when a calibration was already saved.',
   },
 
   es: {
@@ -3934,6 +3948,10 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     md_auto: 'Auto-ajuste',
     md_recal: 'Recalibrar',
     md_reset_baseline: 'Olvidar esta línea base',
+    md_sensitivity: 'Sensibilidad',
+    md_peak: 'Pico',
+    md_detections: '{n} detecciones',
+    md_history: 'Historial',
 
     emf_title: 'Lector de campo electromagnético',
     emf_hint: 'Apunta el dispositivo para medir el campo magnético a su alrededor. Valores en µT.',
@@ -4656,5 +4674,8 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_kefera_title: 'Kefera solo la primera vez',
     wn_kefera_desc:
       'La asistente da la bienvenida solo al primer uso; después se mantiene callada y se abre solo cuando la llamas.',
+    wn_metal_title: 'Detector de metales más ajustable',
+    wn_metal_desc:
+      'Sensibilidad en 5 niveles, pico de la sesión, contador de detecciones e historial de la desviación. La detección también dejó de arrancar lenta cuando la calibración ya estaba guardada.',
   },
 };
