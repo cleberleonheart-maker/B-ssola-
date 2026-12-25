@@ -55,7 +55,7 @@ import { hasLocationFix } from '../utils/geo';
 import { formatAccuracy } from '../utils/units';
 import { parseModeUrl } from '../utils/deepLinks';
 import { parseWaypointUrl } from '../utils/waypointImport';
-import { useRepetitiveBeep, soundAvailable } from '../services/sound';
+import { useRepetitiveBeep, soundAvailable, setSoundMuted } from '../services/sound';
 import {
   updateWidget,
   widgetSupported,
@@ -168,6 +168,8 @@ const CompassScreen = () => {
     changeCheckInInterval,
     changeFixStaleMinutes,
     toggleFallDetection,
+    lowPowerEnabled,
+    toggleLowPower,
     selectVirtualWp,
     saveCalibration,
     reload: reloadPreferences,
@@ -197,7 +199,7 @@ const CompassScreen = () => {
     selectMode,
     refreshLocation,
     resetOdometer: resetLiveOdometer,
-  } = useLocation({ setMoving, t, lang });
+  } = useLocation({ setMoving, t, lang, lowPowerEnabled });
 
   const {
     baroPressure,
@@ -426,10 +428,13 @@ const CompassScreen = () => {
 
   const openMode = useCallback(
     (mode: DisplayMode) => {
+      if (lowPowerEnabled && (mode === 'emf' || mode === 'ar')) {
+        return;
+      }
       selectDisplayMode(mode);
       setLauncherVisible(false);
     },
-    [selectDisplayMode],
+    [selectDisplayMode, lowPowerEnabled],
   );
 
   const goHome = useCallback(() => {
@@ -588,6 +593,18 @@ const CompassScreen = () => {
       temp: widgetTemp,
     });
   }, [heading, cardinalFull, baroPressure, baroAlt, location.altitude, widgetTemp]);
+
+  // Modo bateria fraca: silencia som (ideia #132)
+  useEffect(() => {
+    setSoundMuted(lowPowerEnabled);
+  }, [lowPowerEnabled]);
+
+  // Se estiver em EMF ou AR ao ativar modo bateria fraca, volta à bússola
+  useEffect(() => {
+    if (lowPowerEnabled && (displayMode === 'emf' || displayMode === 'ar')) {
+      selectDisplayMode('compass');
+    }
+  }, [lowPowerEnabled, displayMode, selectDisplayMode]);
 
   const handleVerifyPin = useCallback(async (pin: string): Promise<boolean> => {
     let stored: string | null;
@@ -921,6 +938,8 @@ const CompassScreen = () => {
         onChangeFixStale={changeFixStaleMinutes}
         fallDetection={fallDetection}
         onToggleFallDetection={toggleFallDetection}
+        lowPowerEnabled={lowPowerEnabled}
+        onToggleLowPower={toggleLowPower}
         onExportBackup={handleExportBackup}
         onApplyBackup={handleApplyBackup}
         calibrationVisible={calibrationVisible}

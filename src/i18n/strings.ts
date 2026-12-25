@@ -1352,6 +1352,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     fall_detect: 'Detecção de queda',
     fall_detect_enable: 'Ativar detecção de queda',
     fall_detect_hint: 'Ao detectar queda forte + imobilidade, sugere SOS.',
+    low_power_title: 'Modo bateria fraca',
+    low_power_hint:
+      'Reduz frequência do GPS, desliga sons, EMF e AR para poupar bateria.',
     fall_detect_alert_title: 'Foi uma queda?',
     fall_detect_alert_body: 'O aparelho levou um embate e ficou parado. Queres enviar o SOS?',
     fall_detect_later: 'Agora não',
@@ -1566,6 +1569,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_checkin_title: 'Check-in de segurança',
     wn_checkin_desc:
       'Opcional: a cada intervalo a app pede confirmação; sem resposta, toca um alarme local forte e só depois oferece SMS ao contacto — nunca envia sozinha.',
+    wn_lowpower_title: 'Modo bateria fraca',
+    wn_lowpower_desc:
+      'Reduz frequência do GPS, desliga sons, EMF e AR para poupar bateria. Ative quando precisar de fazer a carga durar mais.',
     wn_privclear_title: 'Limpeza de privacidade honesta',
     wn_privclear_desc:
       'Se as fotos não puderem ser apagadas, a central de privacidade avisa que a limpeza foi incompleta, em vez de dizer que está tudo limpo.',
@@ -2902,6 +2908,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     fall_detect: 'Fall detection',
     fall_detect_enable: 'Enable fall detection',
     fall_detect_hint: 'On a hard fall plus stillness, it offers the SOS.',
+    low_power_title: 'Low power mode',
+    low_power_hint:
+      'Reduces GPS frequency, turns off sound, EMF and AR to save battery.',
     fall_detect_alert_title: 'Did you fall?',
     fall_detect_alert_body: 'The device took a hard hit and stayed still. Do you want to send the SOS?',
     fall_detect_later: 'Not now',
@@ -3116,6 +3125,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_checkin_title: 'Safety check-in',
     wn_checkin_desc:
       'Optional: the app asks for confirmation at each interval; if you do not answer, a loud local alarm sounds and only then is an SMS offered — never sent automatically.',
+    wn_lowpower_title: 'Low power mode',
+    wn_lowpower_desc:
+      'Reduces GPS frequency, turns off sound, EMF and AR to save battery. Turn on when you need the charge to last longer.',
     wn_privclear_title: 'Honest privacy cleanup',
     wn_privclear_desc:
       'If photos cannot be deleted, the privacy center warns that the cleanup was incomplete, instead of saying everything is clean.',
@@ -4451,6 +4463,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     fall_detect: 'Detección de caídas',
     fall_detect_enable: 'Activar detección de caídas',
     fall_detect_hint: 'Al detectar una caída fuerte + inmovilidad, ofrece el SOS.',
+    low_power_title: 'Modo ahorro de batería',
+    low_power_hint:
+      'Reduce la frecuencia del GPS, desactiva sonidos, EMF y AR para ahorrar batería.',
     fall_detect_alert_title: '¿Has caído?',
     fall_detect_alert_body: 'El aparato lleva un golpe fuerte y se quedó quieto. ¿Quieres enviar el SOS?',
     fall_detect_later: 'Ahora no',
@@ -4665,6 +4680,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_checkin_title: 'Check-in de seguridad',
     wn_checkin_desc:
       'Opcional: la app pide confirmación en cada intervalo; si no respondes, suena una alarma local fuerte y solo después se ofrece un SMS al contacto, nunca se envía solo.',
+    wn_lowpower_title: 'Modo ahorro de batería',
+    wn_lowpower_desc:
+      'Reduce la frecuencia del GPS, desactiva sonidos, EMF y AR para ahorrar batería. Actívalo cuando necesites que la carga dure más.',
     wn_privclear_title: 'Limpieza de privacidad honesta',
     wn_privclear_desc:
       'Si las fotos no se pueden borrar, el centro de privacidad avisa que la limpieza fue incompleta, en vez de decir que todo está limpio.',

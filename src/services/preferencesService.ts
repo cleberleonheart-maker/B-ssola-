@@ -445,6 +445,21 @@ export const saveFallDetectionEnabled = async (enabled: boolean) => {
   await AsyncStorage.setItem(FALL_DETECT_KEY, enabled ? '1' : '0');
 };
 
+const LOW_POWER_KEY = '@bussola/lowPower';
+
+/** Modo bateria fraca (ideia #132): opt-in, desligado por default. */
+export const loadLowPowerEnabled = async (): Promise<boolean> => {
+  try {
+    return (await AsyncStorage.getItem(LOW_POWER_KEY)) === '1';
+  } catch {
+    return false;
+  }
+};
+
+export const saveLowPowerEnabled = async (enabled: boolean) => {
+  await AsyncStorage.setItem(LOW_POWER_KEY, enabled ? '1' : '0');
+};
+
 /**
  * Instante do último beacon enviado.
  *

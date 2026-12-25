@@ -89,6 +89,8 @@ type Props = {
   onChangeFixStale: (minutes: number) => void;
   fallDetection: boolean;
   onToggleFallDetection: (enabled: boolean) => void;
+  lowPowerEnabled: boolean;
+  onToggleLowPower: (enabled: boolean) => void;
   onExportBackup: () => Promise<void>;
   onApplyBackup: (json: string, mode: BackupMode) => Promise<string | null>;
 };
@@ -139,6 +141,8 @@ const SettingsModal = ({
   onChangeFixStale,
   fallDetection,
   onToggleFallDetection,
+  lowPowerEnabled,
+  onToggleLowPower,
   onExportBackup,
   onApplyBackup,
 }: Props) => {
@@ -552,6 +556,8 @@ const SettingsModal = ({
                 nextCheckInLabel={nextCheckInLabel}
                 fallEnabled={fallDetection}
                 onToggleFall={onToggleFallDetection}
+                lowPowerEnabled={lowPowerEnabled}
+                onToggleLowPower={onToggleLowPower}
               />
             </View>
 

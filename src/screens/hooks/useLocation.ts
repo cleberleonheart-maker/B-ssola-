@@ -20,6 +20,8 @@ export type UseLocationOptions = {
   t: Translator;
   /** O idioma, para o endereço vir na língua de quem lê. */
   lang: string;
+  /** Modo bateria fraca (ideia #132): reduz frequência do GPS quando ligado. */
+  lowPowerEnabled: boolean;
 };
 
 export type LocationState = {
@@ -176,9 +178,9 @@ export const useLocation = ({
   applyWatchingRef.current = applyWatching;
 
   useEffect(() => {
-    applyWatching(locationMode);
+    applyWatching(locationMode, lowPowerEnabled);
     return () => stopWatchRef.current?.();
-  }, [locationMode, applyWatching]);
+  }, [locationMode, lowPowerEnabled, applyWatching]);
 
   const refreshLocation = useCallback(() => {
     if (locLoading) return;

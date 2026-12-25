@@ -68,6 +68,8 @@ export type CompassModalsProps = {
   onChangeFixStale: (minutes: number) => void;
   fallDetection: boolean;
   onToggleFallDetection: (enabled: boolean) => void;
+  lowPowerEnabled: boolean;
+  onToggleLowPower: (enabled: boolean) => void;
   onExportBackup: () => Promise<void>;
   onApplyBackup: (json: string, mode: BackupMode) => Promise<string | null>;
 
@@ -159,6 +161,8 @@ const CompassModals = (props: CompassModalsProps) => {
     onChangeFixStale,
     fallDetection,
     onToggleFallDetection,
+    lowPowerEnabled,
+    onToggleLowPower,
     onExportBackup,
     onApplyBackup,
     calibrationVisible,
@@ -243,6 +247,8 @@ const CompassModals = (props: CompassModalsProps) => {
         onChangeFixStale={onChangeFixStale}
         fallDetection={fallDetection}
         onToggleFallDetection={onToggleFallDetection}
+        lowPowerEnabled={lowPowerEnabled}
+        onToggleLowPower={onToggleLowPower}
         onExportBackup={onExportBackup}
         onApplyBackup={onApplyBackup}
       />
