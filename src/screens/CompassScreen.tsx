@@ -52,6 +52,8 @@ import {
   normalizeHeading,
 } from '../utils/compass';
 import { hasLocationFix } from '../utils/geo';
+import { formatDistance } from '../utils/geo';
+import { formatEstimatedArrival } from '../utils/route';
 import { formatAccuracy } from '../utils/units';
 import { parseModeUrl } from '../utils/deepLinks';
 import { parseWaypointUrl } from '../utils/waypointImport';
@@ -241,6 +243,11 @@ const CompassScreen = () => {
     removeMany: removeWaypoints,
     importPoints,
     reload: reloadWaypoints,
+    routes,
+    activeRouteId,
+    createRoute,
+    deleteRoute,
+    activateRoute,
   } = useWaypoints({
     location,
     hasFix,
@@ -850,6 +857,48 @@ const CompassScreen = () => {
         </View>
       )}
 
+      {activeRoute && activeRouteProgress && (
+        <View
+          style={[
+            styles.routeBanner,
+            { backgroundColor: colors.surfaceAlt, borderColor: colors.primary },
+          ]}>
+          <Text style={[styles.routeBannerText, { color: colors.text }]}>
+            {t('route_active')}: {activeRoute.name}
+          </Text>
+          <View style={styles.routeBannerActions}>
+            <Text style={[styles.routeBannerMeta, { color: colors.textMuted }]}>
+              {t('route_total_distance', {
+                distance: formatDistance(activeRouteProgress.totalDistance),
+              })}
+            </Text>
+            {activeRouteProgress.nextWaypoint && (
+              <Text style={[styles.routeBannerMeta, { color: colors.textMuted }]}>
+                {t('route_next_segment', {
+                  name: activeRouteProgress.nextWaypoint.name,
+                  distance: formatDistance(activeRouteProgress.currentLeg?.distance ?? 0),
+                  bearing: Math.round(activeRouteProgress.currentLeg?.bearing ?? 0),
+                })}
+              </Text>
+            )}
+            <Text style={[styles.routeBannerMeta, { color: colors.textMuted }]}>
+              {t('route_estimated_arrival', {
+                time: formatEstimatedArrival(activeRouteProgress.estimatedArrivalMinutes),
+              })}
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => void activateRoute(null)}
+            style={styles.routeBannerDismiss}
+            accessibilityRole="button"
+            accessibilityLabel={t('route_remove')}>
+            <Text style={[styles.routeBannerDismissText, { color: colors.danger }]}>
+              ✕
+            </Text>
+          </Pressable>
+        </View>
+      )}
+
       {launcherVisible && (
         <CompassLauncher
           primary={colors.primary}
@@ -974,6 +1023,11 @@ const CompassScreen = () => {
         onSetWaypointGroups={setWaypointGroups}
         onRemoveWaypoints={removeWaypoints}
         onImportPoints={importPoints}
+        routes={routes}
+        activeRouteId={activeRouteId}
+        onCreateRoute={createRoute}
+        onActivateRoute={activateRoute}
+        onDeleteRoute={deleteRoute}
         alertsVisible={alertsVisible}
         onCloseAlerts={() => setAlertsVisible(false)}
         coordVisible={coordVisible}

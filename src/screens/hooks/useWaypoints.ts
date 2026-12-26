@@ -13,7 +13,20 @@ import {
   updateWaypointFence as guardarFence,
   type Waypoint,
 } from '../../services/waypointsService';
+import {
+  loadRoutes,
+  removeRoute,
+  saveRoute,
+  saveActiveRouteId,
+  loadActiveRouteId,
+} from '../../services/routeService';
 import type { WaypointPoint } from '../../utils/waypointImport';
+import {
+  buildRoute,
+  type Route,
+  type RouteProgress,
+  routeProgress,
+} from '../../utils/route';
 import {
   getGeofenceReadiness,
   MAX_GEOFENCES,
@@ -110,6 +123,20 @@ export type WaypointsState = {
   importPoints: (points: WaypointPoint[]) => Promise<void>;
   /** Relê do armazenamento — usado depois de restaurar um backup. */
   reload: () => Promise<void>;
+  /** Rotas salvas. */
+  routes: Route[];
+  /** ID da rota ativa, se houver. */
+  activeRouteId: string | null;
+  /** A rota ativa (mesmo objeto que `routes.find(r => r.id === activeRouteId)`). */
+  activeRoute: Route | null;
+  /** Progresso da rota ativa dado a posição atual. */
+  activeRouteProgress: RouteProgress | null;
+  /** Cria e salva uma nova rota a partir de IDs ordenados de waypoints. */
+  createRoute: (name: string | null, waypointIds: string[]) => Promise<Route | null>;
+  /** Remove uma rota (e desativa se era a ativa). */
+  deleteRoute: (id: string) => Promise<void>;
+  /** Define (ou limpa, com `null`) a rota ativa. */
+  activateRoute: (id: string | null) => Promise<void>;
 };
 
 /**
@@ -145,6 +172,27 @@ export const useWaypoints = ({
   useEffect(() => {
     locationRef.current = location;
   }, [location]);
+
+  // Rota ativa (ideia #133): carrega a rota ativa salva no armazenamento.
+  const [activeRouteId, setActiveRouteIdState] = useState<string | null>(null);
+  const [activeRoute, setActiveRoute] = useState<Route | null>(null);
+  const [routes, setRoutes] = useState<Route[]>([]);
+  const [routesLoaded, setRoutesLoaded] = useState(false);
+
+  useEffect(() => {
+    const carregar = async () => {
+      const id = await loadActiveRouteId();
+      setActiveRouteIdState(id);
+      const rotas = await loadRoutes();
+      setRoutes(rotas);
+      if (id) {
+        const route = rotas.find(r => r.id === id);
+        setActiveRoute(route ?? null);
+      }
+      setRoutesLoaded(true);
+    };
+    void carregar();
+  }, []);
 
   useEffect(() => {
     loadWaypoints()
@@ -336,6 +384,69 @@ export const useWaypoints = ({
     },
     [t],
   );
+
+  // --- Rotas (ideia #133) ---
+
+  const createRoute = useCallback(
+    async (name: string | null, waypointIds: string[]) => {
+      const route = buildRoute(name, waypointIds);
+      if (!route) return null;
+      try {
+        await saveRoute(route);
+      } catch (error) {
+        reportActionError(t, 'route.save', error, 'err_save_route');
+        return null;
+      }
+      return route;
+    },
+    [t],
+  );
+
+  const deleteRoute = useCallback(
+    async (id: string) => {
+      try {
+        await removeRoute(id);
+      } catch (error) {
+        reportActionError(t, 'route.delete', error, 'err_delete_route');
+        return;
+      }
+      // Se a rota removida era a ativa, limpa a ativa.
+      if (activeRouteId === id) {
+        await saveActiveRouteId(null);
+        setActiveRouteIdState(null);
+        setActiveRoute(null);
+      }
+    },
+    [activeRouteId, t],
+  );
+
+  const activateRoute = useCallback(
+    async (id: string | null) => {
+      try {
+        await saveActiveRouteId(id);
+      } catch (error) {
+        reportActionError(t, 'route.activate', error, 'err_activate_route');
+        return;
+      }
+      setActiveRouteIdState(id);
+      if (id) {
+        const routes = await loadRoutes();
+        const route = routes.find(r => r.id === id);
+        setActiveRoute(route ?? null);
+      } else {
+        setActiveRoute(null);
+      }
+    },
+    [t],
+  );
+
+  const activeRouteProgress = useMemo<RouteProgress | null>(() => {
+    if (!activeRoute) return null;
+    return routeProgress(waypoints, activeRoute.waypointIds, {
+      latitude: location.latitude,
+      longitude: location.longitude,
+    });
+  }, [activeRoute, waypoints, location.latitude, location.longitude]);
 
   const activeTarget = useMemo(() => {
     if (!activeWpId) return null;
@@ -563,5 +674,12 @@ export const useWaypoints = ({
     removeMany,
     importPoints,
     reload,
+    routes,
+    activeRouteId,
+    activeRoute,
+    activeRouteProgress,
+    createRoute,
+    deleteRoute,
+    activateRoute,
   };
 };

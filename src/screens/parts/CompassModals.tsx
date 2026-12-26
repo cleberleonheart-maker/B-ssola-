@@ -12,6 +12,7 @@ import type { Waypoint } from '../../services/waypointsService';
 import type { GeofenceFailure } from '../../services/geofenceService';
 import type { WaypointFence } from '../../utils/geofence';
 import type { WaypointPoint } from '../../utils/waypointImport';
+import type { Route } from '../../utils/route';
 import type { GeofenceStatus } from '../hooks/useWaypoints';
 import type { LocationFix, LocationMode } from '../../services/locationService';
 import type { AppMode } from '../../services/preferencesService';
@@ -105,6 +106,16 @@ export type CompassModalsProps = {
   /** Apaga vários pontos de uma vez (ideia #131). */
   onRemoveWaypoints: (ids: string[]) => Promise<void>;
   onImportPoints: (points: WaypointPoint[]) => Promise<void>;
+  /** Rotas salvas (ideia #133). */
+  routes: Route[];
+  /** ID da rota ativa. */
+  activeRouteId: string | null;
+  /** Cria uma rota a partir de waypoints selecionados. */
+  onCreateRoute: (name: string | null, waypointIds: string[]) => Promise<void>;
+  /** Define (ou limpa) a rota ativa. */
+  onActivateRoute: (id: string | null) => Promise<void>;
+  /** Remove uma rota. */
+  onDeleteRoute: (id: string) => Promise<void>;
 
   alertsVisible: boolean;
   onCloseAlerts: () => void;
@@ -193,6 +204,11 @@ const CompassModals = (props: CompassModalsProps) => {
     onSetWaypointGroups,
     onRemoveWaypoints,
     onImportPoints,
+    routes,
+    activeRouteId,
+    onCreateRoute,
+    onActivateRoute,
+    onDeleteRoute,
     alertsVisible,
     onCloseAlerts,
     coordVisible,
@@ -297,6 +313,11 @@ const CompassModals = (props: CompassModalsProps) => {
         onSetGroups={onSetWaypointGroups}
         onRemoveMany={onRemoveWaypoints}
         onImportPoints={onImportPoints}
+        routes={routes}
+        activeRouteId={activeRouteId}
+        onCreateRoute={onCreateRoute}
+        onActivateRoute={onActivateRoute}
+        onDeleteRoute={onDeleteRoute}
       />
 
       <AlertsModal

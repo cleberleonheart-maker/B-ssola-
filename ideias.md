@@ -1873,12 +1873,10 @@ API depreciada no Kotlin), a #114 (a reescrita integral do AsyncStorage) e a
       pt/en/es; entrada `228` no `changelog.ts`; `__tests__/lowPower.test.ts`
       fixa a persistência.
 
-- [ ] **133. 🧭 Rota com vários waypoints** — selecionar dois ou mais pontos
+- [x] **133. 🧭 Rota com vários waypoints** — selecionar dois ou mais pontos
   guardados, ordenar a visita e mostrar a distância total, o próximo
-  segmento, o rumo e uma estimativa de chegada. A primeira versão pode
-  usar segmentos em linha reta e distância de haversine, com uma nota
-  explícita de que não é navegação com curvas; depois pode usar a trilha
-  gravada ou uma base cartográfica offline quando existir.
+  segmento, o rumo e uma estimativa de chegada. Segmentos em linha reta
+  (haversine), com aviso de que não é navegação por estrada.
 
 ## Ideias novas (18/12/2026, 11ª leva — trava do PIN, campo sem GPS e cache de alertas)
 
