@@ -51,8 +51,7 @@ import {
   formatCoord,
   normalizeHeading,
 } from '../utils/compass';
-import { hasLocationFix } from '../utils/geo';
-import { formatDistance } from '../utils/geo';
+import { hasLocationFix, formatDistance } from '../utils/geo';
 import { formatEstimatedArrival } from '../utils/route';
 import { formatAccuracy } from '../utils/units';
 import { parseModeUrl } from '../utils/deepLinks';
