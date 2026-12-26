@@ -169,7 +169,6 @@ const WaypointModal = ({
   const [confirmDelete, setConfirmDelete] = useState(false);
   // Ideia #133: rota com vários waypoints.
   const [routeVisible, setRouteVisible] = useState(false);
-  const [routeName, setRouteName] = useState('');
 
   // Ao fechar, a lista volta ao estado simples: sem filtro, sem seleção.
   useEffect(() => {
@@ -969,8 +968,8 @@ const WaypointModal = ({
             waypoints={waypoints}
             routes={routes}
             activeRouteId={activeRouteId}
-            onCreate={(name, ids) => {
-              void onCreateRoute(name, ids);
+            onCreate={(routeName, ids) => {
+              void onCreateRoute(routeName, ids);
               setRouteVisible(false);
             }}
             onActivate={id => {

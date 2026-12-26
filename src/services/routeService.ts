@@ -52,9 +52,9 @@ export const saveRoute = async (route: Route) => {
       // Substitui se já existir um com o mesmo ID; senão acrescenta.
       const idx = list.findIndex(r => r.id === route.id);
       if (idx >= 0) {
-        const next = [...list];
-        next[idx] = route;
-        return next;
+        const updated = [...list];
+        updated[idx] = route;
+        return updated;
       }
       return [...list, route];
     },

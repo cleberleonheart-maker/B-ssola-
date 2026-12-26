@@ -888,7 +888,7 @@ const CompassScreen = () => {
             </Text>
           </View>
           <Pressable
-            onPress={() => void activateRoute(null)}
+            onPress={() => activateRoute(null)}
             style={styles.routeBannerDismiss}
             accessibilityRole="button"
             accessibilityLabel={t('route_remove')}>

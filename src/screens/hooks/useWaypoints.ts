@@ -177,7 +177,6 @@ export const useWaypoints = ({
   const [activeRouteId, setActiveRouteIdState] = useState<string | null>(null);
   const [activeRoute, setActiveRoute] = useState<Route | null>(null);
   const [routes, setRoutes] = useState<Route[]>([]);
-  const [routesLoaded, setRoutesLoaded] = useState(false);
 
   useEffect(() => {
     const carregar = async () => {
@@ -189,7 +188,6 @@ export const useWaypoints = ({
         const route = rotas.find(r => r.id === id);
         setActiveRoute(route ?? null);
       }
-      setRoutesLoaded(true);
     };
     void carregar();
   }, []);
@@ -430,8 +428,8 @@ export const useWaypoints = ({
       }
       setActiveRouteIdState(id);
       if (id) {
-        const routes = await loadRoutes();
-        const route = routes.find(r => r.id === id);
+        const allRoutes = await loadRoutes();
+        const route = allRoutes.find(r => r.id === id);
         setActiveRoute(route ?? null);
       } else {
         setActiveRoute(null);
