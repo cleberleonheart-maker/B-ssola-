@@ -15,13 +15,12 @@ import {
   ScrollView,
   StyleSheet,
   TextInput,
-  FlatList,
 } from 'react-native';
 import Modal from './ChristmasModal';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { spacing, radius } from '../theme/colors';
-import { haversine, initialBearing, formatDistance } from '../utils/geo';
+import { haversine, formatDistance } from '../utils/geo';
 import type { Waypoint } from '../services/waypointsService';
 import type { Route } from '../utils/route';
 
@@ -57,7 +56,6 @@ const RouteModal = ({
 
   const byId = useMemo(() => new Map(waypoints.map(wp => [wp.id, wp])), [waypoints]);
 
-  const routeOf = (id: string) => routes.find(r => r.id === id);
   const isActive = (id: string) => activeRouteId === id;
 
   const toggleSelect = (id: string) => {
