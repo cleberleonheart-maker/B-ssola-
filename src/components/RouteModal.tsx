@@ -7,7 +7,7 @@
  * visita. Não há reordenação nesta versão — a ordem é a da seleção.
  */
 
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -51,7 +51,6 @@ const RouteModal = ({
 
   const [createOpen, setCreateOpen] = useState(false);
   const [routeName, setRouteName] = useState('');
-  const [selectOpen, setSelectOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const byId = useMemo(() => new Map(waypoints.map(wp => [wp.id, wp])), [waypoints]);
@@ -71,7 +70,6 @@ const RouteModal = ({
     await onCreate(routeName.trim() || null, [...selectedIds]);
     setRouteName('');
     setSelectedIds([]);
-    setSelectOpen(false);
     setCreateOpen(false);
   };
 
@@ -237,14 +235,6 @@ const RouteModal = ({
                 <ScrollView style={styles.list} showsVerticalScrollIndicator={false}>
                   {waypoints.map(wp => {
                     const selected = selectedIds.includes(wp.id);
-                    const distance = wp.latitude && wp.longitude
-                      ? haversine(
-                          waypoints[0]?.latitude ?? 0,
-                          waypoints[0]?.longitude ?? 0,
-                          wp.latitude,
-                          wp.longitude,
-                        )
-                      : null;
                     return (
                       <Pressable
                         key={wp.id}
@@ -272,11 +262,6 @@ const RouteModal = ({
                           <Text style={[styles.selectRowName, { color: colors.text }]}>
                             {wp.name}
                           </Text>
-                          {distance != null && (
-                            <Text style={[styles.selectRowMeta, { color: colors.textMuted }]}>
-                              {formatDistance(distance)}
-                            </Text>
-                          )}
                         </View>
                         <Text style={[styles.orderText, { color: colors.primary }]}>
                           {selectedIds.indexOf(wp.id) + 1}
@@ -445,11 +430,6 @@ const createStyles = () =>
       fontSize: 15,
       fontWeight: '800',
     },
-    selectRowMeta: {
-      fontSize: 12,
-      marginLeft: spacing.sm,
-      color: colors.textMuted,
-    },
     orderText: {
       fontSize: 14,
       fontWeight: '800',
@@ -479,4 +459,4 @@ const createStyles = () =>
     },
   });
 
-export default RouteModal;
+export default RouteModal;
