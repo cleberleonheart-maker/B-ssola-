@@ -148,7 +148,7 @@ export const routeProgress = (
     };
   }
 
-  // Descobre em que segmento estamos: o primeiro cujo destino ainda não foi
+  // Descobre em que segmento estamos: o primeiro segmento cujo destino ainda não foi
   // alcançado pela posição informada. Sem position, começamos no primeiro.
   let currentLegIndex = 0;
   let completedDistance = 0;
@@ -164,12 +164,9 @@ export const routeProgress = (
       );
       if (d > ARRIVE_METERS) {
         currentLegIndex = i;
-        // distância já percorrida = soma dos segmentos anteriores + do início
-        // até aqui (aproximada pelo segmento atual até o ponto mais próximo)
         completedDistance = legs.slice(0, i).reduce((sum, l) => sum + l.distance, 0);
         break;
       }
-      // Chegou ao destino deste segmento: marca como completo e avança.
       completedDistance = legs.slice(0, i + 1).reduce((sum, l) => sum + l.distance, 0);
     }
   }
@@ -206,7 +203,7 @@ export const routeProgress = (
   };
 };
 
-/** Formato amigável da distância total (usa o conversor de unidades se existir). */
+/** Formato amigável da distância total. */
 export const formatRouteDistance = (meters: number): string => {
   if (meters < 1000) return `${Math.round(meters)} m`;
   return `${(meters / 1000).toFixed(1)} km`;
