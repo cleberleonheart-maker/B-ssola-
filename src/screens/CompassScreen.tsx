@@ -241,6 +241,11 @@ const CompassScreen = () => {
     removeMany: removeWaypoints,
     importPoints,
     reload: reloadWaypoints,
+    routes,
+    activeRouteId,
+    createRoute,
+    activateRoute,
+    deleteRoute,
   } = useWaypoints({
     location,
     hasFix,
@@ -974,6 +979,11 @@ const CompassScreen = () => {
         onSetWaypointGroups={setWaypointGroups}
         onRemoveWaypoints={removeWaypoints}
         onImportPoints={importPoints}
+        routes={routes}
+        activeRouteId={activeRouteId}
+        onCreateRoute={createRoute}
+        onActivateRoute={activateRoute}
+        onDeleteRoute={deleteRoute}
         alertsVisible={alertsVisible}
         onCloseAlerts={() => setAlertsVisible(false)}
         coordVisible={coordVisible}
