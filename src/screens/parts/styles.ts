@@ -86,6 +86,39 @@ export const createStyles = (colors: ColorScheme) =>
   verifyBannerDismiss: {
     paddingVertical: 2,
   },
+  routeBanner: {
+    marginTop: spacing.sm,
+    marginHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: 12,
+    borderWidth: 1,
+    gap: spacing.xs,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  routeBannerText: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '700',
+  },
+  routeBannerActions: {
+    flex: 1,
+    gap: spacing.sm,
+  },
+  routeBannerMeta: {
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  routeBannerDismiss: {
+    paddingVertical: 2,
+    paddingHorizontal: 4,
+  },
+  routeBannerDismissText: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
   homeHeader: {
     flexDirection: 'row',
     alignItems: 'center',
