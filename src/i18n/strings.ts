@@ -1586,6 +1586,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_lowpower_title: 'Modo bateria fraca',
     wn_lowpower_desc:
       'Reduz frequência do GPS, desliga sons, EMF e AR para poupar bateria. Ative quando precisar de fazer a carga durar mais.',
+    wn_route_title: 'Rota com vários waypoints',
+    wn_route_desc:
+      'Crie uma rota selecionando dois ou mais pontos salvos. A app mostra a distância total, o próximo segmento (distância e rumo) e uma estimativa de chegada. Segmentos em linha reta: não é navegação por estrada.',
     wn_privclear_title: 'Limpeza de privacidade honesta',
     wn_privclear_desc:
       'Se as fotos não puderem ser apagadas, a central de privacidade avisa que a limpeza foi incompleta, em vez de dizer que está tudo limpo.',
@@ -3156,6 +3159,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_lowpower_title: 'Low power mode',
     wn_lowpower_desc:
       'Reduces GPS frequency, turns off sound, EMF and AR to save battery. Turn on when you need the charge to last longer.',
+    wn_route_title: 'Multi-waypoint route',
+    wn_route_desc:
+      'Create a route by selecting two or more saved points. The app shows total distance, next segment (distance and bearing) and estimated arrival. Straight-line segments: not road navigation.',
     wn_privclear_title: 'Honest privacy cleanup',
     wn_privclear_desc:
       'If photos cannot be deleted, the privacy center warns that the cleanup was incomplete, instead of saying everything is clean.',
@@ -4725,6 +4731,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_lowpower_title: 'Modo ahorro de batería',
     wn_lowpower_desc:
       'Reduce la frecuencia del GPS, desactiva sonidos, EMF y AR para ahorrar batería. Actívalo cuando necesites que la carga dure más.',
+    wn_route_title: 'Ruta con varios waypoints',
+    wn_route_desc:
+      'Crea una ruta seleccionando dos o más puntos guardados. La app muestra la distancia total, el próximo segmento (distancia y rumbo) y una estimada de llegada. Segmentos en línea recta: no es navegación por carretera.',
     wn_privclear_title: 'Limpieza de privacidad honesta',
     wn_privclear_desc:
       'Si las fotos no se pueden borrar, el centro de privacidad avisa que la limpieza fue incompleta, en vez de decir que todo está limpio.',
