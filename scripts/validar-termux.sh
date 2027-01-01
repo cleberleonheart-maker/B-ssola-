@@ -17,8 +17,8 @@ set -euo pipefail
 PKG="com.bussola.app"
 ACT="$PKG/.MainActivity"
 REPO="cleberleonheart-maker/B-ssola-"
-ASSET="${ASSET:-bussola-v228.apk}"
-SHA="${SHA:-b644a814405e057d617926668146c17864858afe2655eaf93decc02dff045147}"
+ASSET="${ASSET:-bussola-v230.apk}"
+SHA="${SHA:-4a521ad7899b8eae54b388f602fbd53db50f46b1de2a2355ae18389913ee4bc0}"
 DIR="${DIR:-$HOME/bussola}"
 
 APK="${1:-$DIR/$ASSET}"
