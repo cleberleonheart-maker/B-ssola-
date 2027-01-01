@@ -244,6 +244,7 @@ const CompassScreen = () => {
     reload: reloadWaypoints,
     routes,
     activeRouteId,
+    activeRouteProgress,
     createRoute,
     activateRoute,
     deleteRoute,
@@ -257,6 +258,8 @@ const CompassScreen = () => {
     fixStaleMs: fixStaleMinutes * 60_000,
     t,
   });
+
+  const activeRoute = routes.find(r => r.id === activeRouteId);
 
   useSafety({
     fallDetection,
@@ -1020,7 +1023,9 @@ const CompassScreen = () => {
         onImportPoints={importPoints}
         routes={routes}
         activeRouteId={activeRouteId}
-        onCreateRoute={createRoute}
+        onCreateRoute={async (name, ids) => {
+          await createRoute(name, ids);
+        }}
         onActivateRoute={activateRoute}
         onDeleteRoute={deleteRoute}
         alertsVisible={alertsVisible}

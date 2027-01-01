@@ -79,6 +79,9 @@ const render = (props: Partial<React.ComponentProps<typeof WaypointModal>> = {})
         onSetGroups={jest.fn(async () => undefined)}
         onRemoveMany={jest.fn(async () => undefined)}
         onImportPoints={jest.fn(async () => undefined)}
+        onCreateRoute={jest.fn(async () => undefined)}
+        onActivateRoute={jest.fn(async () => undefined)}
+        onDeleteRoute={jest.fn(async () => undefined)}
         {...props}
       />,
     );

@@ -73,9 +73,9 @@ type Props = {
   /** Guarda pontos vindos de fora, em lote (ideia #140). */
   onImportPoints: (points: WaypointPoint[]) => Promise<void>;
   /** Rotas salvas (ideia #133). */
-  routes: Route[];
+  routes?: Route[];
   /** ID da rota ativa. */
-  activeRouteId: string | null;
+  activeRouteId?: string | null;
   /** Cria uma rota a partir de waypoints selecionados. */
   onCreateRoute: (name: string | null, waypointIds: string[]) => Promise<void>;
   /** Define (ou limpa) a rota ativa. */
@@ -966,18 +966,18 @@ const WaypointModal = ({
             visible={routeVisible}
             onClose={() => setRouteVisible(false)}
             waypoints={waypoints}
-            routes={routes}
-            activeRouteId={activeRouteId}
-            onCreate={(routeName, ids) => {
-              void onCreateRoute(routeName, ids);
+            routes={routes ?? []}
+            activeRouteId={activeRouteId ?? null}
+            onCreate={async (routeName, ids) => {
+              await onCreateRoute(routeName, ids);
               setRouteVisible(false);
             }}
-            onActivate={id => {
-              void onActivateRoute(id);
+            onActivate={async id => {
+              await onActivateRoute(id);
               setRouteVisible(false);
             }}
-            onDelete={id => {
-              void onDeleteRoute(id);
+            onDelete={async id => {
+              await onDeleteRoute(id);
               setRouteVisible(false);
             }}
           />

@@ -123,7 +123,7 @@ const RouteModal = ({
                 const active = isActive(route.id);
                 const wps = route.waypointIds
                   .map(id => byId.get(id))
-                  .filter(Boolean);
+                  .filter((wp): wp is Waypoint => wp != null);
                 const total = wps.reduce((sum, wp, i) => {
                   if (i === 0) return sum;
                   const prev = wps[i - 1];
