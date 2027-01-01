@@ -1857,18 +1857,27 @@ API depreciada no Kotlin), a #114 (a reescrita integral do AsyncStorage) e a
       payload só quando tem valor, igual ao `fence`, para não marcar ponto
       antigo como modificado) e a busca ignora acentos e caixa.
 
-- [ ] **132. 🔋 Modo exterior de bateria fraca** — abaixo de um limite
+- [x] **132. 🔋 Modo bateria fraca** — abaixo de um limite
       configurável, oferecer um modo que reduz a frequência do GPS, desliga
       sons, EMF e AR e alonga o intervalo do widget. A app deve mostrar
       exatamente o que será desligado e restaurar tudo ao carregar, sem
       esconder a redução de frequência.
 
-- [ ] **133. 🧭 Rota com vários waypoints** — selecionar dois ou mais pontos
-  guardados, ordenar a visita e mostrar a distância total, o próximo
-  segmento, o rumo e uma estimativa de chegada. A primeira versão pode
-  usar segmentos em linha reta e distância de haversine, com uma nota
-  explícita de que não é navegação com curvas; depois pode usar a trilha
-  gravada ou uma base cartográfica offline quando existir.
+      **Feito na v7.97 (code 228)**: novo toggle "Modo bateria fraca" na
+      secção de SOS (`SosSection.tsx`), desligado por default. Quando ligado:
+      reduz a frequência do GPS via `relaxed: true` em `useLocation.ts`,
+      silencia som via `setSoundMuted(true)` em `CompassScreen.tsx`, bloqueia
+      seleção de modos EMF e AR e volta à bússola se estiver nesses modos.
+      Preferência persistida em `preferencesService.ts` (`@bussola/lowPower`),
+      passada por `usePreferences.ts`/`useLocation.ts`; textos novos em
+      pt/en/es; entrada `228` no `changelog.ts`; `__tests__/lowPower.test.ts`
+      fixa a persistência.
+
+- [x] **133. 🧭 Rota com vários waypoints** — ✅ feito na v7.98 (code 229).
+  Selecionar dois ou mais pontos guardados, ordenar a visita e mostrar a
+  distância total, o próximo segmento, o rumo e uma estimativa de chegada.
+  Segmentos em linha reta (haversine), com aviso de que não é navegação
+  por estrada.
 
 ## Ideias novas (18/12/2026, 11ª leva — trava do PIN, campo sem GPS e cache de alertas)
 

@@ -24,6 +24,8 @@ type Props = {
   nextCheckInLabel: string | null;
   fallEnabled: boolean;
   onToggleFall: (enabled: boolean) => void;
+  lowPowerEnabled: boolean;
+  onToggleLowPower: (enabled: boolean) => void;
 };
 
 /**
@@ -49,6 +51,8 @@ const SosSection = ({
   nextCheckInLabel,
   fallEnabled,
   onToggleFall,
+  lowPowerEnabled,
+  onToggleLowPower,
 }: Props) => {
   const { t } = useLanguage();
 
@@ -166,6 +170,14 @@ const SosSection = ({
         sub={t('fall_detect_hint')}
         on={fallEnabled}
         onPress={() => onToggleFall(!fallEnabled)}
+      />
+      <SwitchRow
+        divider
+        icon="🔋"
+        label={t('low_power_title')}
+        sub={t('low_power_hint')}
+        on={lowPowerEnabled}
+        onPress={() => onToggleLowPower(!lowPowerEnabled)}
       />
     </GroupCard>
   );

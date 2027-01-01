@@ -51,11 +51,12 @@ import {
   formatCoord,
   normalizeHeading,
 } from '../utils/compass';
-import { hasLocationFix } from '../utils/geo';
+import { hasLocationFix, formatDistance } from '../utils/geo';
+import { formatEstimatedArrival } from '../utils/route';
 import { formatAccuracy } from '../utils/units';
 import { parseModeUrl } from '../utils/deepLinks';
 import { parseWaypointUrl } from '../utils/waypointImport';
-import { useRepetitiveBeep, soundAvailable } from '../services/sound';
+import { useRepetitiveBeep, soundAvailable, setSoundMuted } from '../services/sound';
 import {
   updateWidget,
   widgetSupported,
@@ -168,6 +169,8 @@ const CompassScreen = () => {
     changeCheckInInterval,
     changeFixStaleMinutes,
     toggleFallDetection,
+    lowPowerEnabled,
+    toggleLowPower,
     selectVirtualWp,
     saveCalibration,
     reload: reloadPreferences,
@@ -197,7 +200,7 @@ const CompassScreen = () => {
     selectMode,
     refreshLocation,
     resetOdometer: resetLiveOdometer,
-  } = useLocation({ setMoving, t, lang });
+  } = useLocation({ setMoving, t, lang, lowPowerEnabled });
 
   const {
     baroPressure,
@@ -239,6 +242,11 @@ const CompassScreen = () => {
     removeMany: removeWaypoints,
     importPoints,
     reload: reloadWaypoints,
+    routes,
+    activeRouteId,
+    createRoute,
+    activateRoute,
+    deleteRoute,
   } = useWaypoints({
     location,
     hasFix,
@@ -426,10 +434,13 @@ const CompassScreen = () => {
 
   const openMode = useCallback(
     (mode: DisplayMode) => {
+      if (lowPowerEnabled && (mode === 'emf' || mode === 'ar')) {
+        return;
+      }
       selectDisplayMode(mode);
       setLauncherVisible(false);
     },
-    [selectDisplayMode],
+    [selectDisplayMode, lowPowerEnabled],
   );
 
   const goHome = useCallback(() => {
@@ -588,6 +599,18 @@ const CompassScreen = () => {
       temp: widgetTemp,
     });
   }, [heading, cardinalFull, baroPressure, baroAlt, location.altitude, widgetTemp]);
+
+  // Modo bateria fraca: silencia som (ideia #132)
+  useEffect(() => {
+    setSoundMuted(lowPowerEnabled);
+  }, [lowPowerEnabled]);
+
+  // Se estiver em EMF ou AR ao ativar modo bateria fraca, volta à bússola
+  useEffect(() => {
+    if (lowPowerEnabled && (displayMode === 'emf' || displayMode === 'ar')) {
+      selectDisplayMode('compass');
+    }
+  }, [lowPowerEnabled, displayMode, selectDisplayMode]);
 
   const handleVerifyPin = useCallback(async (pin: string): Promise<boolean> => {
     let stored: string | null;
@@ -829,6 +852,48 @@ const CompassScreen = () => {
         </View>
       )}
 
+      {activeRoute && activeRouteProgress && (
+        <View
+          style={[
+            styles.routeBanner,
+            { backgroundColor: colors.surfaceAlt, borderColor: colors.primary },
+          ]}>
+          <Text style={[styles.routeBannerText, { color: colors.text }]}>
+            {t('route_active')}: {activeRoute.name}
+          </Text>
+          <View style={styles.routeBannerActions}>
+            <Text style={[styles.routeBannerMeta, { color: colors.textMuted }]}>
+              {t('route_total_distance', {
+                distance: formatDistance(activeRouteProgress.totalDistance),
+              })}
+            </Text>
+            {activeRouteProgress.nextWaypoint && (
+              <Text style={[styles.routeBannerMeta, { color: colors.textMuted }]}>
+                {t('route_next_segment', {
+                  name: activeRouteProgress.nextWaypoint.name,
+                  distance: formatDistance(activeRouteProgress.currentLeg?.distance ?? 0),
+                  bearing: Math.round(activeRouteProgress.currentLeg?.bearing ?? 0),
+                })}
+              </Text>
+            )}
+            <Text style={[styles.routeBannerMeta, { color: colors.textMuted }]}>
+              {t('route_estimated_arrival', {
+                time: formatEstimatedArrival(activeRouteProgress.estimatedArrivalMinutes),
+              })}
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => activateRoute(null)}
+            style={styles.routeBannerDismiss}
+            accessibilityRole="button"
+            accessibilityLabel={t('route_remove')}>
+            <Text style={[styles.routeBannerDismissText, { color: colors.danger }]}>
+              ✕
+            </Text>
+          </Pressable>
+        </View>
+      )}
+
       {launcherVisible && (
         <CompassLauncher
           primary={colors.primary}
@@ -917,6 +982,8 @@ const CompassScreen = () => {
         onChangeFixStale={changeFixStaleMinutes}
         fallDetection={fallDetection}
         onToggleFallDetection={toggleFallDetection}
+        lowPowerEnabled={lowPowerEnabled}
+        onToggleLowPower={toggleLowPower}
         onExportBackup={handleExportBackup}
         onApplyBackup={handleApplyBackup}
         calibrationVisible={calibrationVisible}
@@ -951,6 +1018,11 @@ const CompassScreen = () => {
         onSetWaypointGroups={setWaypointGroups}
         onRemoveWaypoints={removeWaypoints}
         onImportPoints={importPoints}
+        routes={routes}
+        activeRouteId={activeRouteId}
+        onCreateRoute={createRoute}
+        onActivateRoute={activateRoute}
+        onDeleteRoute={deleteRoute}
         alertsVisible={alertsVisible}
         onCloseAlerts={() => setAlertsVisible(false)}
         coordVisible={coordVisible}

@@ -9,6 +9,7 @@ import {
   Share,
 } from 'react-native';
 import Modal from './ChristmasModal';
+import RouteModal from './RouteModal';
 import WaypointImportDialog from './WaypointImportDialog';
 import { useTheme } from '../theme/ThemeContext';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -24,6 +25,7 @@ import {
   normalizeGroupName,
 } from '../utils/waypointGroups';
 import type { Waypoint } from '../services/waypointsService';
+import type { Route } from '../utils/route';
 import {
   getGeofenceHistory,
   type GeofenceEvent,
@@ -70,6 +72,16 @@ type Props = {
   onRemoveMany: (ids: string[]) => Promise<void>;
   /** Guarda pontos vindos de fora, em lote (ideia #140). */
   onImportPoints: (points: WaypointPoint[]) => Promise<void>;
+  /** Rotas salvas (ideia #133). */
+  routes: Route[];
+  /** ID da rota ativa. */
+  activeRouteId: string | null;
+  /** Cria uma rota a partir de waypoints selecionados. */
+  onCreateRoute: (name: string | null, waypointIds: string[]) => Promise<void>;
+  /** Define (ou limpa) a rota ativa. */
+  onActivateRoute: (id: string | null) => Promise<void>;
+  /** Remove uma rota. */
+  onDeleteRoute: (id: string) => Promise<void>;
 };
 
 const ISSUE_KEYS: Record<GeofenceFailure, string> = {
@@ -133,6 +145,11 @@ const WaypointModal = ({
   onSetGroups,
   onRemoveMany,
   onImportPoints,
+  routes,
+  activeRouteId,
+  onCreateRoute,
+  onActivateRoute,
+  onDeleteRoute,
 }: Props) => {
   const { colors } = useTheme();
   const { t } = useLanguage();
@@ -142,6 +159,8 @@ const WaypointModal = ({
   const [historyOpen, setHistoryOpen] = useState(false);
   const [history, setHistory] = useState<GeofenceEvent[] | null>(null);
   const [importVisible, setImportVisible] = useState(false);
+  // Ideia #133: rota com vários waypoints.
+  const [routeVisible, setRouteVisible] = useState(false);
   // Ideia #131: busca, grupos e seleção em massa.
   const [query, setQuery] = useState('');
   const [groupFilter, setGroupFilter] = useState<string | null>(null);
@@ -335,6 +354,21 @@ const WaypointModal = ({
                       { color: selectMode ? colors.primary : colors.textMuted },
                     ]}>
                     {selectMode ? t('wp_select_done') : t('wp_select')}
+                  </Text>
+                </Pressable>
+              )}
+              {waypoints.length >= 2 && (
+                <Pressable
+                  onPress={() => setRouteVisible(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('route_create')}
+                  style={styles.selectToggle}>
+                  <Text
+                    style={[
+                      styles.selectToggleText,
+                      { color: colors.primary },
+                    ]}>
+                    🗺️ {t('route_create')}
                   </Text>
                 </Pressable>
               )}
@@ -925,6 +959,27 @@ const WaypointModal = ({
           <WaypointImportDialog
             onClose={() => setImportVisible(false)}
             onImport={onImportPoints}
+          />
+        ) : null}
+        {routeVisible ? (
+          <RouteModal
+            visible={routeVisible}
+            onClose={() => setRouteVisible(false)}
+            waypoints={waypoints}
+            routes={routes}
+            activeRouteId={activeRouteId}
+            onCreate={(routeName, ids) => {
+              void onCreateRoute(routeName, ids);
+              setRouteVisible(false);
+            }}
+            onActivate={id => {
+              void onActivateRoute(id);
+              setRouteVisible(false);
+            }}
+            onDelete={id => {
+              void onDeleteRoute(id);
+              setRouteVisible(false);
+            }}
           />
         ) : null}
       </Pressable>

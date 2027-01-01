@@ -12,6 +12,7 @@ import {
   loadFallDetectionEnabled,
   loadFixStaleMinutes,
   loadKeepAwake,
+  loadLowPowerEnabled,
   loadUnitSystem,
   loadUseMils,
   loadVirtualWp,
@@ -27,6 +28,7 @@ import {
   saveFallDetectionEnabled,
   saveFixStaleMinutes,
   saveKeepAwake,
+  saveLowPowerEnabled,
   saveUnitSystem,
   saveUseMils,
   saveVirtualWp,
@@ -71,6 +73,8 @@ export type PreferencesState = {
   /** Depois de quantos minutos o fix GPS passa a "antigo" (ideia #129). */
   fixStaleMinutes: number;
   fallDetection: boolean;
+  /** Modo bateria fraca (ideia #132): opt-in, desligado por default. */
+  lowPowerEnabled: boolean;
   virtualWpId: string | null;
 
   selectDisplayMode: (mode: DisplayMode) => void;
@@ -87,6 +91,7 @@ export type PreferencesState = {
   changeCheckInInterval: (minutes: number) => void;
   changeFixStaleMinutes: (minutes: number) => void;
   toggleFallDetection: (enabled: boolean) => void;
+  toggleLowPower: (enabled: boolean) => void;
   selectVirtualWp: (id: string | null) => void;
   saveCalibration: (cal: MagCalibration | null) => void;
   /** Relê do armazenamento — usado depois de restaurar um backup. */
@@ -125,6 +130,7 @@ export const usePreferences = (): PreferencesState => {
   );
   const [fixStaleMinutes, setFixStaleMinutes] = useState(FIX_STALE_DEFAULT_MIN);
   const [fallDetection, setFallDetection] = useState(false);
+  const [lowPowerEnabled, setLowPowerEnabled] = useState(false);
   const [virtualWpId, setVirtualWpId] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
@@ -216,6 +222,9 @@ export const usePreferences = (): PreferencesState => {
       .catch(error => logError('prefs.load', error));
     loadFallDetectionEnabled()
       .then(setFallDetection)
+      .catch(error => logError('prefs.load', error));
+    loadLowPowerEnabled()
+      .then(setLowPowerEnabled)
       .catch(error => logError('prefs.load', error));
   }, []);
 
@@ -329,6 +338,11 @@ export const usePreferences = (): PreferencesState => {
     saveFallDetectionEnabled(enabled).catch(error => logError('prefs.save', error));
   }, []);
 
+  const toggleLowPower = useCallback((enabled: boolean) => {
+    setLowPowerEnabled(enabled);
+    saveLowPowerEnabled(enabled).catch(error => logError('prefs.save', error));
+  }, []);
+
   const selectVirtualWp = useCallback((id: string | null) => {
     setVirtualWpId(id);
     saveVirtualWp(id).catch(error => logError('prefs.save', error));
@@ -359,6 +373,7 @@ export const usePreferences = (): PreferencesState => {
     checkInIntervalMinutes,
     fixStaleMinutes,
     fallDetection,
+    lowPowerEnabled,
     virtualWpId,
     selectDisplayMode,
     selectAppMode,
@@ -374,6 +389,7 @@ export const usePreferences = (): PreferencesState => {
     changeCheckInInterval,
     changeFixStaleMinutes,
     toggleFallDetection,
+    toggleLowPower,
     selectVirtualWp,
     saveCalibration: saveCalibrationValue,
     reload,
