@@ -32,7 +32,8 @@ export type DisplayMode =
   | 'odometer'
   | 'selftest'
   | 'diag'
-  | 'cadence';
+  | 'cadence'
+  | 'clinometer';
 
 export type WindCal = { zero: number; strong: number };
 
@@ -57,6 +58,7 @@ export const DISPLAY_MODES: DisplayMode[] = [
   'selftest',
   'diag',
   'cadence',
+  'clinometer',
 ];
 
 const DECLINATION_KEY = '@bussola/declination';

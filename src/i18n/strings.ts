@@ -217,6 +217,17 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     cam_graphical: 'Usar modo gráfico',
     cam_graphical_on: 'modo gráfico (sem câmera)',
     ui_level_hint: 'Mantenha o aparelho nivelado',
+    ui_mode_clinometer: '⬇️ Clínometro',
+    ui_card_clinometer: 'Ângulo de inclinação do aparelho',
+    clin_title: 'Clínometro',
+    clin_live: 'Inclinação',
+    clin_zero: 'Vertical',
+    clin_plumb: 'Prumo',
+    clin_hold: 'Travar ângulo',
+    clin_release: 'Soltar',
+    clin_clear: 'Limpar',
+    clin_hint:
+      'Segure o aparelho na vertical (como quem lê a tela). O ângulo é zero quando está alinhado com o prumo; incline para ler a desvio em graus.',
     ui_back_bearing: 'Volta',
     ui_sun_high: 'alto',
     ui_sun_low: 'abaixo do horizonte',
@@ -1584,6 +1595,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_modes_title: 'Vento, teodolito e Visão AR mais honestos',
     wn_modes_desc:
       'O vento deixa de mostrar o último índice quando o microfone morre; o teodolito aplica a convenção de inclinação, estabiliza HOLD e marcas e guarda as marcas A/B; a Visão AR não rebaixa o modo ao voltar do segundo plano e esmaece Sol e Lua abaixo do horizonte.',
+    wn_clinometer_title: 'Novo modo: Clínometro',
+    wn_clinometer_desc:
+      'Segure o aparelho na vertical e leia o ângulo de inclinação em relação ao prumo, com opção de travar a leitura.',
   },
 
   en: {
@@ -1774,6 +1788,17 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     cam_graphical: 'Use graphical mode',
     cam_graphical_on: 'graphical mode (no camera)',
     ui_level_hint: 'Keep the device level',
+    ui_mode_clinometer: '⬇️ Clinometer',
+    ui_card_clinometer: 'Device tilt angle',
+    clin_title: 'Clinometer',
+    clin_live: 'Inclination',
+    clin_zero: 'Vertical',
+    clin_plumb: 'Plumb line',
+    clin_hold: 'Hold angle',
+    clin_release: 'Release',
+    clin_clear: 'Clear',
+    clin_hint:
+      'Hold the device upright (as if reading the screen). Angle is zero when aligned with the plumb line; tilt to read the deviation in degrees.',
     ui_back_bearing: 'Back',
     ui_sun_high: 'up',
     ui_sun_low: 'below horizon',
@@ -3140,6 +3165,9 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_modes_title: 'More honest wind, theodolite and AR view',
     wn_modes_desc:
       'Wind stops showing the stale index when the microphone dies; the theodolite applies the tilt convention, stabilizes HOLD and marks and keeps A/B marks; AR view no longer downgrades when returning from background and dims Sun and Moon below the horizon.',
+    wn_clinometer_title: 'New mode: Clinometer',
+    wn_clinometer_desc:
+      'Hold the device upright and read the tilt angle relative to the plumb line, with an option to freeze the reading.',
   },
 
   es: {
@@ -3330,6 +3358,17 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     cam_graphical: 'Usar modo gráfico',
     cam_graphical_on: 'modo gráfico (sin cámara)',
     ui_level_hint: 'Mantén el dispositivo nivelado',
+    ui_mode_clinometer: '⬇️ Clínometro',
+    ui_card_clinometer: 'Ángulo de inclinación del dispositivo',
+    clin_title: 'Clínometro',
+    clin_live: 'Inclinación',
+    clin_zero: 'Vertical',
+    clin_plumb: 'Línea de plomada',
+    clin_hold: 'Mantener ángulo',
+    clin_release: 'Soltar',
+    clin_clear: 'Limpiar',
+    clin_hint:
+      'Sostenga el dispositivo en vertical (como leyendo la pantalla). El ángulo es cero cuando está alineado con la plomada; incline para leer la desviación en grados.',
     ui_back_bearing: 'Vuelta',
     ui_sun_high: 'alto',
     ui_sun_low: 'bajo el horizonte',
@@ -4695,5 +4734,8 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_modes_title: 'Viento, teodolito y Visión AR más honestos',
     wn_modes_desc:
       'El viento deja de mostrar el último índice cuando el micrófono muere; el teodolito aplica la convención de inclinación, estabiliza HOLD y marcas y guarda las marcas A/B; la Visión AR ya no baja de modo al volver en segundo plano y atenúa Sol y Lua bajo el horizonte.',
+    wn_clinometer_title: 'Nuevo modo: Clínometro',
+    wn_clinometer_desc:
+      'Sostenga el dispositivo en vertical y lea el ángulo de inclinación respecto a la plomada, con opción de congelar la lectura.',
   },
 };

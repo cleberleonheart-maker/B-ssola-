@@ -24,6 +24,7 @@ export const buildModeCards = (t: Translator): ModeCard[] => [
   { key: 'odometer', icon: '📏', label: t('ui_mode_odometer').replace(/^\S+\s*/, ''), sub: t('ui_card_odometer') },
   { key: 'cadence', icon: '👣', label: t('ui_mode_cadence').replace(/^\S+\s*/, ''), sub: t('ui_card_cadence') },
   { key: 'height', icon: '⌖', label: t('ui_mode_height').replace(/^\S+\s*/, ''), sub: t('ui_card_height') },
+  { key: 'clinometer', icon: '⬇️', label: t('ui_mode_clinometer').replace(/^\S+\s*/, ''), sub: t('ui_card_clinometer') },
   { key: 'car', icon: '🚗', label: t('ui_mode_car').replace(/^\S+\s*/, ''), sub: t('ui_card_car') },
   { key: 'tri', icon: '📐', label: t('ui_mode_tri').replace(/^\S+\s*/, ''), sub: t('ui_card_tri') },
   { key: 'selftest', icon: '🧪', label: t('ui_mode_selftest').replace(/^\S+\s*/, ''), sub: t('ui_card_selftest') },

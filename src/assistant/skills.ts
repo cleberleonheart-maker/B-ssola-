@@ -560,6 +560,10 @@ const MODE_ALIASES: { mode: DisplayMode; terms: string[] }[] = [
     terms: ['altura', 'height', 'medir altura'],
   },
   {
+    mode: 'clinometer',
+    terms: ['clinometro', 'clinometer', 'inclinacao', 'inclinacao do aparelho', 'angulo de inclinacao'],
+  },
+  {
     mode: 'car',
     terms: ['meu carro', 'carro', 'car'],
   },

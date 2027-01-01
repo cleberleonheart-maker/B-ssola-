@@ -10,6 +10,7 @@ import EmfReaderView from '../../components/EmfReaderView';
 import ErrorBoundary from '../../components/ErrorBoundary';
 import FieldNotesSheet from '../../components/FieldNotesSheet';
 import HeightView from '../../components/HeightView';
+import ClinometerView from '../../components/ClinometerView';
 import MetalDetectorView from '../../components/MetalDetectorView';
 import OdometerView from '../../components/OdometerView';
 import SensorSelfTestView from '../../components/SensorSelfTestView';
@@ -59,6 +60,7 @@ const MODE_LABEL_KEY: Record<DisplayMode, string> = {
   cadence: 'ui_mode_cadence',
   selftest: 'ui_card_selftest',
   diag: 'ui_mode_diag',
+  clinometer: 'ui_mode_clinometer',
 };
 
 export type DialMarker = {
@@ -234,6 +236,10 @@ const ModeView = (props: Props) => {
             accel={accel}
             targetDistance={target ? target.distance : null}
           />
+        </View>
+      ) : displayMode === 'clinometer' ? (
+        <View style={styles.arArea}>
+          <ClinometerView accel={accel} />
         </View>
       ) : displayMode === 'car' ? (
         <View style={styles.arArea}>
