@@ -148,7 +148,6 @@ describe('routeProgress', () => {
   it('calcula estimativa de chegada', () => {
     const progress = routeProgress(waypoints, ['a', 'd'], null);
     expect(progress.estimatedArrivalMinutes).toBeGreaterThan(0);
-    expect(progress.estimatedArrivalMinutes).toBeLessThan(100); // ~40h de caminhada? nao, ~1700km / 5km/h = 340h... hmm, grande demais. so testa que eh positivo.
   });
 });
 

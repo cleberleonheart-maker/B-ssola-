@@ -152,26 +152,38 @@ export const routeProgress = (
     };
   }
 
-  // Descobre em que segmento estamos: o primeiro segmento cujo destino ainda não foi
-  // alcançado pela posição informada. Sem position, começamos no primeiro.
+  // Descobre em que segmento estamos: avança enquanto a posição estiver perto
+  // do destino de cada segmento. Se a posição está no último waypoint, todos
+  // os segmentos estão completos (rota terminada). Sem position, começamos no
+  // primeiro segmento.
   let currentLegIndex = 0;
   let completedDistance = 0;
   if (position) {
-    for (let i = 0; i < legs.length; i++) {
-      const dest = waypoints.find(w => w.id === legs[i].to);
-      if (!dest) continue;
+    // Waypoint mais próximo da posição atual
+    let nearestId: string | null = null;
+    let nearestDist = Infinity;
+    for (const wp of waypoints) {
       const d = haversine(
         position.latitude,
         position.longitude,
-        dest.latitude,
-        dest.longitude,
+        wp.latitude,
+        wp.longitude,
       );
-      if (d > ARRIVE_METERS) {
-        currentLegIndex = i;
-        completedDistance = legs.slice(0, i).reduce((sum, l) => sum + l.distance, 0);
-        break;
+      if (d < nearestDist) {
+        nearestDist = d;
+        nearestId = wp.id;
       }
-      completedDistance = legs.slice(0, i + 1).reduce((sum, l) => sum + l.distance, 0);
+    }
+    // Avança segmento a segmento enquanto o destino estiver perto da posição
+    if (nearestId && nearestDist <= ARRIVE_METERS) {
+      for (let i = 0; i < legs.length; i++) {
+        if (legs[i].to === nearestId) {
+          currentLegIndex = i + 1;
+          completedDistance = legs
+            .slice(0, i + 1)
+            .reduce((sum, l) => sum + l.distance, 0);
+        }
+      }
     }
   }
 
