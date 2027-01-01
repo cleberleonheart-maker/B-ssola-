@@ -18,6 +18,18 @@ const CHANGELOG: Record<number, (t: Translator) => ChangelogEntry[]> = {
       desc: t('wn_clinometer_desc'),
     },
   ],
+  231: t => [
+    {
+      icon: '📍',
+      title: t('wn_quickshare_title'),
+      desc: t('wn_quickshare_desc'),
+    },
+    {
+      icon: '🔊',
+      title: t('wn_arrival_title'),
+      desc: t('wn_arrival_desc'),
+    },
+  ],
   229: t => [
     {
       icon: '🗺️',

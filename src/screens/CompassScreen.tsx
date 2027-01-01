@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useThemeColors, useTheme } from '../theme/ThemeContext';
 import { useAssistant } from '../assistant/AssistantContext';
+import { speak } from '../assistant/voice';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { TrackSummary } from '../assistant/types';
 import { spacing } from '../theme/colors';
@@ -361,6 +362,18 @@ const CompassScreen = () => {
     addWaypoint: addWaypointForAssistant,
     t,
   });
+
+  /** Anuncia a chegada ao destino por voz (só uma vez por chegada). */
+  const arrivedAnnouncedRef = useRef(false);
+  useEffect(() => {
+    if (!voiceGuide || !arrived || !activeTarget) {
+      arrivedAnnouncedRef.current = false;
+      return;
+    }
+    if (arrivedAnnouncedRef.current) return;
+    arrivedAnnouncedRef.current = true;
+    void speak(t('voice_guide_arrived', { name: activeTarget.name }));
+  }, [arrived, activeTarget, voiceGuide, t]);
 
   const dialSize = useMemo(() => {
     const maxByWidth = width - spacing.lg * 2 - spacing.md;
@@ -791,6 +804,7 @@ const CompassScreen = () => {
         onGoHome={goHome}
         onOpenSos={openSos}
         onOpenAlerts={openAlerts}
+        onOpenCoords={() => setCoordVisible(true)}
         onOpenSettings={() => setSettingsVisible(true)}
         t={t}
         styles={styles}

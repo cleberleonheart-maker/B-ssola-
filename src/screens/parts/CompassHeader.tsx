@@ -24,6 +24,8 @@ export type CompassHeaderProps = {
   onOpenAlerts: () => void;
   /** Abre as definições. */
   onOpenSettings: () => void;
+  /** Abre o modal de coordenadas (compartilhar posição). */
+  onOpenCoords: () => void;
   t: Translator;
   styles: Pick<
     ScreenStyles,
@@ -100,6 +102,14 @@ const CompassHeader = ({
       accessibilityRole="button"
       accessibilityLabel={t('a11y_open_alerts')}>
       <Text style={styles.roundButtonIcon}>🚨</Text>
+    </Pressable>
+    <Pressable
+      onPress={onOpenCoords}
+      style={styles.roundButton}
+      hitSlop={12}
+      accessibilityRole="button"
+      accessibilityLabel={t('a11y_open_coordinates')}>
+      <Text style={styles.roundButtonIcon}>📍</Text>
     </Pressable>
     <Pressable
       onPress={onOpenSettings}

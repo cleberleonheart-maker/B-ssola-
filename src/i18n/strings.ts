@@ -1621,6 +1621,12 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_clinometer_title: 'Novo modo: Clínometro',
     wn_clinometer_desc:
       'Segure o aparelho na vertical e leia o ângulo de inclinação em relação ao prumo, com opção de travar a leitura.',
+    wn_quickshare_title: 'Compartilhamento rápido',
+    wn_quickshare_desc:
+      'Botão direto no cabeçalho para copiar ou compartilhar a posição por QR, link ou app.',
+    wn_arrival_title: 'Anúncio de chegada por voz',
+    wn_arrival_desc:
+      'A Kefera avisa por voz quando você chega ao ponto de destino ativo.',
   },
 
   en: {
@@ -3214,6 +3220,12 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_clinometer_title: 'New mode: Clinometer',
     wn_clinometer_desc:
       'Hold the device upright and read the tilt angle relative to the plumb line, with an option to freeze the reading.',
+    wn_quickshare_title: 'Quick share',
+    wn_quickshare_desc:
+      'Direct button in the header to copy or share the position by QR, link or app.',
+    wn_arrival_title: 'Arrival announcement by voice',
+    wn_arrival_desc:
+      "Kefera announces by voice when you reach the active destination point.",
   },
 
   es: {
@@ -4806,5 +4818,11 @@ export const STRINGS: Record<Lang, Record<string, string>> = {
     wn_clinometer_title: 'Nuevo modo: Clínometro',
     wn_clinometer_desc:
       'Sostenga el dispositivo en vertical y lea el ángulo de inclinación respecto a la plomada, con opción de congelar la lectura.',
+    wn_quickshare_title: 'Compartir rápido',
+    wn_quickshare_desc:
+      'Botón directo en la cabecera para copiar o compartir la posición por QR, enlace o app.',
+    wn_arrival_title: 'Anuncio de llegada por voz',
+    wn_arrival_desc:
+      'La Kefera avisa por voz cuando llegas al punto de destino activo.',
   },
 };
