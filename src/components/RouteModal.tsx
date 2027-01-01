@@ -138,7 +138,7 @@ const RouteModal = ({
                     accessibilityLabel={
                       active
                         ? `${t('route_active')}: ${route.name}`
-                        : `${route.name}, ${wps.length} pontos`,
+                        : `${route.name}, ${wps.length} pontos`
                     }
                     style={[
                       styles.routeRow,
