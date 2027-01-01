@@ -27,6 +27,7 @@ export const TILE_MODES: DisplayMode[] = [
   'height',
   'car',
   'tri',
+  'clinometer',
   'selftest',
   'diag',
 ];

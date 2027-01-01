@@ -252,6 +252,7 @@ const RouteModal = ({
                         <Pressable
                           style={styles.checkbox}
                           accessibilityRole="button"
+                          accessibilityLabel={`${wp.name} · ${selected ? t('wp_select_done') : t('wp_select')}`}
                           onPress={() => toggleSelect(wp.id)}
                         >
                           <Text style={[styles.checkboxText, { color: colors.text }]}>

@@ -98,11 +98,15 @@ export const routeLegs = (
   const byId = new Map<string, Waypoint>();
   for (const wp of waypoints) byId.set(wp.id, wp);
 
+  // Waypoints ausentes da lista são ignorados: filtra só os que existem
+  // antes de calcular os segmentos, assim ['a', 'inexistente', 'b'] vira
+  // ['a', 'b'] e gera um segmento a→b em vez de pular ambos.
+  const validIds = waypointIds.filter(id => byId.has(id));
+
   const legs: RouteLeg[] = [];
-  for (let i = 0; i < waypointIds.length - 1; i++) {
-    const from = byId.get(waypointIds[i]);
-    const to = byId.get(waypointIds[i + 1]);
-    if (!from || !to) continue;
+  for (let i = 0; i < validIds.length - 1; i++) {
+    const from = byId.get(validIds[i])!;
+    const to = byId.get(validIds[i + 1])!;
     legs.push({
       from: from.id,
       to: to.id,
