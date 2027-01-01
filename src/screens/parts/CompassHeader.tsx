@@ -55,6 +55,7 @@ const CompassHeader = ({
   onGoHome,
   onOpenSos,
   onOpenAlerts,
+  onOpenCoords,
   onOpenSettings,
   t,
   styles,
